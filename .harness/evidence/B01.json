@@ -1,0 +1,47 @@
+{
+  "feature_id": "B01",
+  "criteria": [
+    {
+      "id": "B01-1",
+      "evidence": "Chỉ phần Toán giả lập lớp 3. node --test tests/math.test.js kiểm tra xếp bài và bằng chứng. Playwright Python với Edge 360x780 chạy cục bộ qua ảnh E, ảnh B, chọn trừ, nhập 36 rồi 26, kiểm tra ưu tiên tính, luyện 33 − 15 và tải lại xóa lịch sử. Chưa có OCR thật, lưu hồ sơ, duyệt rubric, chốt cohort, benchmark, checklist, luồng phụ huynh hoặc nhân vật. Bổ sung tài liệu 19/12/2026 cho phân loại, hồ sơ, ôn tập và harness. Đã đối chiếu thủ công đường đi ảnh B và dùng Python tạm kiểm tra khối JSON, cấu trúc bảng, số dạng, mã M01–M16, số học và lịch K1–K4 sau loại K2. Chưa chạy M01–M16 trên runtime, chưa có DB, benchmark provider hoặc kiểm định hiệu quả. 19/12/2026 đối chiếu Toán lớp 3 tập một KNTT qua hai mục lục công khai. Luna thu chỉ mục SGKVN. Đã trích dấu hiệu từ phần chữ của 44 bài và số trang từ SGKAI, kiểm tra mẫu bài 28. Python unittest discover -s tests -p test_textbook_reference.py -v kiểm tra liên kết 44 dòng/7 chủ đề và trạng thái nháp. 44 câu minh họa tự soạn, không lưu sách nguyên văn, chưa kiểm định sư phạm hoặc đối chiếu bản in.",
+      "files": [
+        "prototype/index.html",
+        "prototype/math.js",
+        "prototype/ui.js",
+        "tests/math.test.js",
+        "docs/15-learning-profile.md",
+        "docs/00-readme.md",
+        "docs/02-prd-mvp.md",
+        "docs/03-user-experience.md",
+        "docs/04-architecture.md",
+        "docs/05-data-and-memory.md",
+        "docs/06-safety-and-privacy.md",
+        "docs/07-delivery-plan.md",
+        "docs/08-evaluation-and-demo.md",
+        "docs/09-decisions-and-open-questions.md",
+        "docs/10-agent-harness.md",
+        "docs/11-harness-research.md",
+        "docs/12-codex-harness.md",
+        "docs/13-ai-pipeline-design.md",
+        "docs/16-readiness-review.md",
+        "docs/17-math-assessment.md",
+        "docs/18-learning-data.md",
+        "docs/19-practice-ranking.md",
+        "docs/20-learning-harness.md",
+        ".harness/features.json",
+        "docs/21-textbook-reference.md",
+        "tests/test_textbook_reference.py",
+        "docs/data/toan3-kntt-t1-index.json",
+        "docs/data/toan3-kntt-t1-signals.json",
+        "docs/data/toan3-kntt-t1-templates.csv"
+      ]
+    },
+    {
+      "id": "B01-2",
+      "evidence": "Chưa thử với người dùng thật. Kiểm tra tự động chỉ dùng dữ liệu giả lập.",
+      "files": [
+        "prototype/index.html"
+      ]
+    }
+  ]
+}

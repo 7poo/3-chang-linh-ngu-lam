@@ -1,0 +1,481 @@
+{
+  "page_source": "https://sgkai.app/sach/sgk-toan-3-tap-mot-4698702815",
+  "lessons": [
+    {
+      "lesson": 1,
+      "start_page": 6,
+      "signals": [
+        "addition",
+        "units",
+        "unknown"
+      ]
+    },
+    {
+      "lesson": 2,
+      "start_page": 9,
+      "signals": [
+        "decrease",
+        "combined",
+        "geometry",
+        "compare"
+      ]
+    },
+    {
+      "lesson": 3,
+      "start_page": 11,
+      "signals": [
+        "addition",
+        "subtraction",
+        "decrease",
+        "combined",
+        "unknown"
+      ]
+    },
+    {
+      "lesson": 4,
+      "start_page": 14,
+      "signals": [
+        "groups",
+        "multiplication",
+        "division",
+        "geometry"
+      ]
+    },
+    {
+      "lesson": 5,
+      "start_page": 16,
+      "signals": [
+        "groups",
+        "multiplication",
+        "division",
+        "increase"
+      ]
+    },
+    {
+      "lesson": 6,
+      "start_page": 19,
+      "signals": [
+        "groups",
+        "multiplication",
+        "division",
+        "increase"
+      ]
+    },
+    {
+      "lesson": 7,
+      "start_page": 21,
+      "signals": [
+        "groups",
+        "combined",
+        "scale",
+        "geometry",
+        "unknown"
+      ]
+    },
+    {
+      "lesson": 8,
+      "start_page": 24,
+      "signals": [
+        "addition",
+        "groups",
+        "multiplication",
+        "increase",
+        "scale",
+        "geometry",
+        "units"
+      ]
+    },
+    {
+      "lesson": 9,
+      "start_page": 28,
+      "signals": [
+        "groups",
+        "multiplication",
+        "division",
+        "increase"
+      ]
+    },
+    {
+      "lesson": 10,
+      "start_page": 31,
+      "signals": [
+        "groups",
+        "multiplication",
+        "division",
+        "increase",
+        "compare"
+      ]
+    },
+    {
+      "lesson": 11,
+      "start_page": 33,
+      "signals": [
+        "groups",
+        "multiplication",
+        "division"
+      ]
+    },
+    {
+      "lesson": 12,
+      "start_page": 36,
+      "signals": [
+        "groups",
+        "multiplication",
+        "division",
+        "compare",
+        "unknown"
+      ]
+    },
+    {
+      "lesson": 13,
+      "start_page": 39,
+      "signals": [
+        "groups",
+        "multiplication",
+        "division",
+        "combined",
+        "unknown"
+      ]
+    },
+    {
+      "lesson": 14,
+      "start_page": 42,
+      "signals": [
+        "groups",
+        "division",
+        "increase",
+        "fraction",
+        "geometry"
+      ]
+    },
+    {
+      "lesson": 15,
+      "start_page": 46,
+      "signals": [
+        "groups",
+        "combined",
+        "geometry",
+        "compare"
+      ]
+    },
+    {
+      "lesson": 16,
+      "start_page": 49,
+      "signals": [
+        "division",
+        "increase",
+        "geometry",
+        "unknown"
+      ]
+    },
+    {
+      "lesson": 17,
+      "start_page": 52,
+      "signals": [
+        "groups",
+        "scale",
+        "geometry",
+        "unknown"
+      ]
+    },
+    {
+      "lesson": 18,
+      "start_page": 54,
+      "signals": [
+        "groups",
+        "geometry",
+        "unknown"
+      ]
+    },
+    {
+      "lesson": 19,
+      "start_page": 56,
+      "signals": [
+        "groups",
+        "geometry",
+        "unknown"
+      ]
+    },
+    {
+      "lesson": 20,
+      "start_page": 61,
+      "signals": [
+        "scale",
+        "geometry",
+        "unknown"
+      ]
+    },
+    {
+      "lesson": 21,
+      "start_page": 63,
+      "signals": [
+        "groups",
+        "combined",
+        "geometry"
+      ]
+    },
+    {
+      "lesson": 22,
+      "start_page": 65,
+      "signals": [
+        "groups",
+        "combined",
+        "geometry",
+        "unknown"
+      ]
+    },
+    {
+      "lesson": 23,
+      "start_page": 67,
+      "signals": [
+        "groups",
+        "multiplication",
+        "increase",
+        "combined",
+        "geometry"
+      ]
+    },
+    {
+      "lesson": 24,
+      "start_page": 70,
+      "signals": [
+        "groups",
+        "increase",
+        "scale",
+        "units",
+        "unknown"
+      ]
+    },
+    {
+      "lesson": 25,
+      "start_page": 72,
+      "signals": [
+        "subtraction",
+        "groups",
+        "multiplication",
+        "division",
+        "remainder"
+      ]
+    },
+    {
+      "lesson": 26,
+      "start_page": 75,
+      "signals": [
+        "subtraction",
+        "groups",
+        "multiplication",
+        "division",
+        "remainder",
+        "geometry",
+        "unknown"
+      ]
+    },
+    {
+      "lesson": 27,
+      "start_page": 79,
+      "signals": [
+        "groups",
+        "multiplication",
+        "division",
+        "decrease",
+        "scale",
+        "reduce",
+        "geometry",
+        "unknown"
+      ]
+    },
+    {
+      "lesson": 28,
+      "start_page": 81,
+      "signals": [
+        "addition",
+        "increase",
+        "decrease",
+        "combined",
+        "scale"
+      ]
+    },
+    {
+      "lesson": 29,
+      "start_page": 83,
+      "signals": [
+        "groups",
+        "multiplication",
+        "increase",
+        "decrease",
+        "combined",
+        "scale",
+        "reduce",
+        "units"
+      ]
+    },
+    {
+      "lesson": 30,
+      "start_page": 85,
+      "signals": [
+        "groups",
+        "scale",
+        "reduce",
+        "units"
+      ]
+    },
+    {
+      "lesson": 31,
+      "start_page": 87,
+      "signals": [
+        "groups",
+        "combined",
+        "geometry",
+        "units",
+        "compare"
+      ]
+    },
+    {
+      "lesson": 32,
+      "start_page": 89,
+      "signals": [
+        "groups",
+        "decrease",
+        "geometry",
+        "units"
+      ]
+    },
+    {
+      "lesson": 33,
+      "start_page": 91,
+      "signals": [
+        "geometry",
+        "units"
+      ]
+    },
+    {
+      "lesson": 34,
+      "start_page": 93,
+      "signals": [
+        "groups",
+        "units",
+        "unknown"
+      ]
+    },
+    {
+      "lesson": 35,
+      "start_page": 95,
+      "signals": [
+        "geometry",
+        "units"
+      ]
+    },
+    {
+      "lesson": 36,
+      "start_page": 97,
+      "signals": [
+        "groups",
+        "multiplication",
+        "increase",
+        "scale",
+        "geometry",
+        "units"
+      ]
+    },
+    {
+      "lesson": 37,
+      "start_page": 99,
+      "signals": [
+        "subtraction",
+        "groups",
+        "multiplication",
+        "division",
+        "decrease",
+        "combined",
+        "geometry"
+      ]
+    },
+    {
+      "lesson": 38,
+      "start_page": 104,
+      "signals": [
+        "addition",
+        "subtraction",
+        "groups",
+        "multiplication",
+        "division",
+        "decrease",
+        "combined",
+        "scale",
+        "geometry",
+        "expression",
+        "unknown"
+      ]
+    },
+    {
+      "lesson": 39,
+      "start_page": 109,
+      "signals": [
+        "groups",
+        "division",
+        "increase",
+        "scale",
+        "geometry",
+        "unknown"
+      ]
+    },
+    {
+      "lesson": 40,
+      "start_page": 111,
+      "signals": [
+        "groups",
+        "combined",
+        "scale",
+        "units",
+        "expression"
+      ]
+    },
+    {
+      "lesson": 41,
+      "start_page": 113,
+      "signals": [
+        "groups",
+        "multiplication",
+        "division",
+        "remainder",
+        "combined",
+        "scale",
+        "unknown"
+      ]
+    },
+    {
+      "lesson": 42,
+      "start_page": 116,
+      "signals": [
+        "groups",
+        "units",
+        "expression",
+        "compare"
+      ]
+    },
+    {
+      "lesson": 43,
+      "start_page": 118,
+      "signals": [
+        "combined",
+        "scale",
+        "geometry",
+        "units",
+        "unknown"
+      ]
+    },
+    {
+      "lesson": 44,
+      "start_page": 120,
+      "signals": [
+        "groups",
+        "combined",
+        "scale",
+        "fraction",
+        "geometry",
+        "units",
+        "expression"
+      ]
+    }
+  ]
+}

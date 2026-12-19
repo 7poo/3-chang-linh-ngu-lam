@@ -1,0 +1,52 @@
+{
+  "description": "AI Companion: task context, technical handoff snapshots, and a bounded checkpoint reminder. Review in /hooks before enabling.",
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "^(startup|resume|clear|compact|fork)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python -c \"import pathlib,runpy,sys; p=pathlib.Path.cwd().resolve(); r=next(d for d in (p,*p.parents) if (d/'.harness/config.json').is_file()); sys.path.insert(0,str(r/'scripts')); runpy.run_path(str(r/'scripts/codex_hook.py'),run_name='__main__')\"",
+            "timeout": 15,
+            "additionalContextLimit": 2500,
+            "statusMessage": "Loading shared task context"
+          }
+        ]
+      }
+    ],
+    "PreCompact": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python -c \"import pathlib,runpy,sys; p=pathlib.Path.cwd().resolve(); r=next(d for d in (p,*p.parents) if (d/'.harness/config.json').is_file()); sys.path.insert(0,str(r/'scripts')); runpy.run_path(str(r/'scripts/codex_hook.py'),run_name='__main__')\"",
+            "timeout": 15
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python -c \"import pathlib,runpy,sys; p=pathlib.Path.cwd().resolve(); r=next(d for d in (p,*p.parents) if (d/'.harness/config.json').is_file()); sys.path.insert(0,str(r/'scripts')); runpy.run_path(str(r/'scripts/codex_hook.py'),run_name='__main__')\"",
+            "timeout": 15
+          }
+        ]
+      }
+    ],
+    "Interrupt": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python -c \"import pathlib,runpy,sys; p=pathlib.Path.cwd().resolve(); r=next(d for d in (p,*p.parents) if (d/'.harness/config.json').is_file()); sys.path.insert(0,str(r/'scripts')); runpy.run_path(str(r/'scripts/codex_hook.py'),run_name='__main__')\"",
+            "timeout": 3
+          }
+        ]
+      }
+    ]
+  }
+}

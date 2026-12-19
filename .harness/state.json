@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "active_task": null,
+  "tasks": {
+    "H00": {
+      "status": "done",
+      "owner": "codex",
+      "started_at": "2026-12-17T17:05:40.792154+00:00",
+      "completed_at": "2026-12-17T17:06:09.024062+00:00",
+      "evidence": ".harness/evidence/H00.json",
+      "verification": {
+        "report": ".harness/reports/46ff001723d9443c8a6f0991ed0233f3/verification.json",
+        "report_sha256": "09179a34345e28cc1ae574d71f6d84d00c0d854f640e56a67171ab31f52ef7dc",
+        "source_digest": "17f64b2f7e1ee5d342bb9b1c808349ef364ce5250004fcb38bcaedce213ab227",
+        "passed": true
+      },
+      "completion_kind": "local_checks_and_author_evidence"
+    },
+    "H01": {
+      "status": "done",
+      "owner": "codex",
+      "started_at": "2026-12-17T17:10:33.862372+00:00",
+      "completed_at": "2026-12-17T17:20:54.802181+00:00",
+      "evidence": ".harness/evidence/H01.json",
+      "verification": {
+        "report": ".harness/reports/adce1cd41fbb4d4f80570cbe30b9cfe8/verification.json",
+        "report_sha256": "1f1a76175e17713199b145492062dc15c0fca66a7574575612a9a43d3121c8b2",
+        "source_digest": "7e2783afefe8355e935510e0d19a0f36bffc8e162d7c175d7719d5522e37fcb7",
+        "passed": true
+      },
+      "completion_kind": "local_checks_and_author_evidence"
+    },
+    "B01": {
+      "status": "paused",
+      "owner": "codex",
+      "started_at": "2026-12-19T10:09:33.141346+00:00",
+      "last_checkpoint": {
+        "at": "2026-12-19T10:17:39.318485+00:00",
+        "summary": "B01 đã thêm docs/21 và bộ tham chiếu Toán lớp 3 tập một KNTT, 44 bài, 7 chủ đề và 44 ví dụ tự soạn. Verify đạt. Chưa duyệt chuyên môn hoặc thử người dùng thật.",
+        "next": "Đối chiếu bản in, duyệt mapping và rubric, chốt cohort, hoàn thiện prototype gia đình, nhân vật và quan sát có đồng ý trước khi kết thúc B01.",
+        "blocked": null,
+        "source_digest": "23515e0f8286ce3476e560af68bfe84ed7b616ca0eb71392e8c454deb7c882eb"
+      }
+    }
+  },
+  "last_verification": {
+    "report": ".harness/reports/0770e0e64b1c4a34b559cc4ad56a7a52/verification.json",
+    "report_sha256": "9f3d94f9cc6673af484a45712e645190c0995763382be9e7f83d5f99b51834fb",
+    "source_digest": "23515e0f8286ce3476e560af68bfe84ed7b616ca0eb71392e8c454deb7c882eb",
+    "passed": true
+  }
+}

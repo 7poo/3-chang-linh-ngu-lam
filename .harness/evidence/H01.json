@@ -1,0 +1,20 @@
+{
+  "feature_id": "H01",
+  "criteria": [
+    {
+      "id": "H01-1",
+      "evidence": "Codex has its own project config and hooks for SessionStart/PreCompact/Stop/Interrupt. Synthetic integration tests cover compaction context, bounded stop continuation, no interference with Claude/review, fast interrupt snapshots, path-safe session identifiers, and immutable authored progress during technical snapshots. Native CLI inspection confirms the project layer is recognized but currently disabled because project trust has not been granted; live trusted hook execution is not claimed.",
+      "files": [".codex/config.toml", ".codex/hooks.json", "scripts/codex_hook.py", "scripts/codex_integration.py", "tests/test_codex_integration.py", "docs/12-codex-harness.md"]
+    },
+    {
+      "id": "H01-2",
+      "evidence": "The adapter supports a fresh read-only review session, explicit UUID resume for implementation, native output schema and unique result paths. Tests cover invalid session IDs, unsupported provider/mode combinations, wrong or missing native results and successful reports that still leave implementation active. No code path treats native exit code zero as acceptance or task completion. No model/provider end-to-end run was performed.",
+      "files": ["scripts/harness.py", ".harness/schemas/codex-result.schema.json", "tests/test_codex_integration.py", "scripts/codex.ps1"]
+    },
+    {
+      "id": "H01-3",
+      "evidence": "Three repository skills pass the skill-creator validator. Native smoke on Codex CLI 0.177.4 checks local instruction rendering, actual skill catalog entries, supported adapter flags, config/read and hooks/list metadata, and the registered hook dispatcher from a nested directory. The smoke uses no model requests or config/trust writes. Project trust and hook review remain required before activation; diagnostics distinguish recognized config from active hooks. Raw native prompt/config data is not saved by the harness.",
+      "files": [".agents/skills/companion-implement/SKILL.md", ".agents/skills/companion-review/SKILL.md", ".agents/skills/companion-resume/SKILL.md", "scripts/codex_integration.py", "docs/12-codex-harness.md", ".harness/evidence/H01-native-smoke.json"]
+    }
+  ]
+}

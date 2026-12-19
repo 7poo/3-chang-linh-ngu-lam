@@ -1,0 +1,20 @@
+{
+  "feature_id": "H00",
+  "criteria": [
+    {
+      "id": "H00-1",
+      "evidence": "AGENTS.md is the shared entry point; CLAUDE.md imports it. Repository.start/context/checkpoint and their tests cover handoff from Codex to Claude. Native adapters pass task context on stdin and keep native permissions; tests assert no bypass flags, dry-run does not launch a model, matching ownership is required, and native exit code 0 does not complete a task. Codex local exec help was inspected. Claude CLI is not installed here, so its live hooks/provider integration are not claimed as tested.",
+      "files": ["AGENTS.md", "CLAUDE.md", "scripts/harness.py", "scripts/claude_hook.py", ".claude/settings.json", "tests/test_harness.py", "docs/10-agent-harness.md"]
+    },
+    {
+      "id": "H00-2",
+      "evidence": "Behavioral tests create isolated synthetic repositories and cover dependency/active-task gates, failed and missing verification, stale or concurrently modified source, changed/missing reports, incomplete acceptance evidence, application-check requirement, timeouts, lock cleanup, and the passing completion path. verify runs the repository check and this test suite; reports contain actual exit codes and a source digest. These gates validate workflow evidence, not application correctness or protection against an agent that can edit the harness itself.",
+      "files": ["scripts/harness.py", "tests/test_harness.py", ".harness/config.json", ".harness/features.json"]
+    },
+    {
+      "id": "H00-3",
+      "evidence": "Research notes link official OpenAI/Anthropic engineering articles, versioned upstream repository paths, arXiv records with dates/status and integration documentation. They distinguish full-text sections inspected from abstract-only candidates, state that upstream benchmarks were not reproduced, and map sources to design choices. The guide documents local commands, switching providers, required application checks, costs, permissions, hook smoke-test limits and CI status. No real provider/model run or child-user pilot was performed.",
+      "files": ["docs/10-agent-harness.md", "docs/11-harness-research.md", "README.md", ".github/workflows/harness.yml"]
+    }
+  ]
+}

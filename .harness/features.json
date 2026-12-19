@@ -1,0 +1,514 @@
+{
+  "schema_version": 1,
+  "features": [
+    {
+      "id": "H00",
+      "title": "Harness dùng chung cho Codex và Claude Code",
+      "depends_on": [],
+      "docs": [
+        "docs/10-agent-harness.md",
+        "docs/11-harness-research.md"
+      ],
+      "checks": [
+        "repository",
+        "harness-tests"
+      ],
+      "requires_application_check": false,
+      "criteria": [
+        {
+          "id": "H00-1",
+          "text": "Hai provider dùng cùng chỉ dẫn, backlog, context và checkpoint; có native CLI adapter không bypass quyền."
+        },
+        {
+          "id": "H00-2",
+          "text": "Không complete khi thiếu evidence, verification thất bại/cũ hoặc thiếu application check bắt buộc; có test các đường này."
+        },
+        {
+          "id": "H00-3",
+          "text": "Có nguồn chính thức, repo/paper được đối chiếu và hướng dẫn tái lập; phân biệt blog, demo, paper và giới hạn kiểm chứng."
+        }
+      ]
+    },
+    {
+      "id": "H01",
+      "title": "Tích hợp Codex native: config, hooks, skills và verification",
+      "depends_on": [
+        "H00"
+      ],
+      "docs": [
+        "docs/12-codex-harness.md"
+      ],
+      "checks": [
+        "repository",
+        "harness-tests",
+        "codex-integration"
+      ],
+      "requires_application_check": false,
+      "criteria": [
+        {
+          "id": "H01-1",
+          "text": "Có project config/hooks đúng schema Codex, phục hồi context, checkpoint guard và xử lý compaction/interrupt không bịa tiến độ."
+        },
+        {
+          "id": "H01-2",
+          "text": "Codex adapter có review chỉ đọc, resume bằng session ID rõ ràng, final output có schema và không tự complete theo exit code."
+        },
+        {
+          "id": "H01-3",
+          "text": "Có skills cục bộ, kiểm thử lỗi và native smoke không gọi model; ghi rõ trust/CLI nào đã kiểm và giới hạn còn lại."
+        }
+      ]
+    },
+    {
+      "id": "B01",
+      "title": "Phỏng vấn, prototype learning/việc mẫu, nhân vật",
+      "depends_on": [
+        "H00"
+      ],
+      "docs": [
+        "docs/01-product-vision.md",
+        "docs/02-prd-mvp.md",
+        "docs/03-user-experience.md",
+        "docs/14-companion-design.md",
+        "docs/17-math-assessment.md",
+        "docs/21-textbook-reference.md"
+      ],
+      "checks": [
+        "math-prototype",
+        "repository"
+      ],
+      "requires_application_check": false,
+      "criteria": [
+        {
+          "id": "B01-1",
+          "text": "Có prototype mobile cho trẻ chủ động hỏi bài Toán, checklist chuẩn bị cặp, phụ huynh giao việc/phản hồi và trạng thái nhân vật; xác định cohort, phạm vi bài Toán và bộ mẫu giả cho benchmark."
+        },
+        {
+          "id": "B01-2",
+          "text": "Có ghi nhận quan sát thử nghiệm thật theo quy trình đồng ý phù hợp, gồm điểm khó và mức trợ giúp; nếu chưa thử phải để task chưa hoàn thành, không bịa kết quả."
+        }
+      ]
+    },
+    {
+      "id": "B02",
+      "title": "Benchmark provider text/vision/OCR/reasoning",
+      "depends_on": [
+        "B01"
+      ],
+      "docs": [
+        "docs/04-architecture.md",
+        "docs/06-safety-and-privacy.md",
+        "docs/08-evaluation-and-demo.md",
+        "docs/13-ai-pipeline-design.md",
+        "docs/17-math-assessment.md",
+        "docs/20-learning-harness.md"
+      ],
+      "checks": [
+        "repository"
+      ],
+      "requires_application_check": true,
+      "criteria": [
+        {
+          "id": "B02-1",
+          "text": "Chạy cùng bộ dữ liệu giả, scope và cấu hình có version; báo kết quả từng stage, độ đúng, coverage, lỗi, latency, cost và fallback; giữ holdout riêng."
+        },
+        {
+          "id": "B02-2",
+          "text": "Ghi model/version và điều kiện provider về dữ liệu, lưu trữ, xóa, vị trí/chuyển dữ liệu; không gửi dữ liệu trẻ thật."
+        }
+      ]
+    },
+    {
+      "id": "B03",
+      "title": "Chốt ADR phạm vi, stack, auth, storage và provider",
+      "depends_on": [
+        "B02"
+      ],
+      "docs": [
+        "docs/04-architecture.md",
+        "docs/07-delivery-plan.md",
+        "docs/09-decisions-and-open-questions.md"
+      ],
+      "checks": [
+        "repository"
+      ],
+      "requires_application_check": false,
+      "criteria": [
+        {
+          "id": "B03-1",
+          "text": "Có ADR về phạm vi/curriculum, provider/pipeline, stack/deploy, auth/session, storage/retention và budget; nêu phương án thay thế, benchmark, rủi ro dữ liệu, người quyết định và điều kiện xem lại."
+        }
+      ]
+    },
+    {
+      "id": "B04",
+      "title": "Khung app, CI, migration và staging",
+      "depends_on": [
+        "B03"
+      ],
+      "docs": [
+        "docs/04-architecture.md",
+        "docs/07-delivery-plan.md"
+      ],
+      "checks": [
+        "repository"
+      ],
+      "requires_application_check": true,
+      "criteria": [
+        {
+          "id": "B04-1",
+          "text": "App build và chạy staging bằng dữ liệu giả; migration tái lập; môi trường tách; secrets chỉ ở server; CI có application check thật."
+        }
+      ]
+    },
+    {
+      "id": "B05",
+      "title": "Auth phụ huynh, hồ sơ và phiên trẻ",
+      "depends_on": [
+        "B04"
+      ],
+      "docs": [
+        "docs/02-prd-mvp.md",
+        "docs/04-architecture.md",
+        "docs/05-data-and-memory.md",
+        "docs/06-safety-and-privacy.md"
+      ],
+      "checks": [
+        "repository"
+      ],
+      "requires_application_check": true,
+      "criteria": [
+        {
+          "id": "B05-1",
+          "text": "Phụ huynh tạo hồ sơ và cấp phiên trẻ giới hạn; chuyển lại phụ huynh cần xác thực lại phía server; kiểm tra purpose consent trước xử lý."
+        },
+        {
+          "id": "B05-2",
+          "text": "Test backend chứng minh không đọc/sửa dữ liệu gia đình hoặc trẻ khác và không vượt quyền từ phiên trẻ; thu hồi consent chặn xử lý mới."
+        }
+      ]
+    },
+    {
+      "id": "B06",
+      "title": "Task service và máy trạng thái",
+      "depends_on": [
+        "B05"
+      ],
+      "docs": [
+        "docs/02-prd-mvp.md",
+        "docs/04-architecture.md"
+      ],
+      "checks": [
+        "repository"
+      ],
+      "requires_application_check": true,
+      "criteria": [
+        {
+          "id": "B06-1",
+          "text": "Chuyển trạng thái task, bước, needs_help/paused, version conflict, idempotency, edit/reopen/cancel và quyền actor được kiểm bằng test."
+        },
+        {
+          "id": "B06-2",
+          "text": "Trẻ tự báo xong khác phụ huynh xác nhận; model không tự đổi task state; lịch sử sự kiện không bị ghi đè."
+        }
+      ]
+    },
+    {
+      "id": "B07",
+      "title": "Vòng lặp gia đình không AI",
+      "depends_on": [
+        "B06",
+        "B01"
+      ],
+      "docs": [
+        "docs/02-prd-mvp.md",
+        "docs/03-user-experience.md",
+        "docs/07-delivery-plan.md",
+        "docs/14-companion-design.md"
+      ],
+      "checks": [
+        "repository"
+      ],
+      "requires_application_check": true,
+      "criteria": [
+        {
+          "id": "B07-1",
+          "text": "Giao task → trang hôm nay → tiến độ → trẻ tự báo xong → phụ huynh phản hồi/xác nhận chạy trên mobile với DB thật; có application E2E và phân biệt task với guidance session."
+        }
+      ]
+    },
+    {
+      "id": "B08",
+      "title": "LLM gateway, orchestrator và safety",
+      "depends_on": [
+        "B02",
+        "B05"
+      ],
+      "docs": [
+        "docs/04-architecture.md",
+        "docs/06-safety-and-privacy.md",
+        "docs/13-ai-pipeline-design.md",
+        "docs/20-learning-harness.md"
+      ],
+      "checks": [
+        "repository"
+      ],
+      "requires_application_check": true,
+      "criteria": [
+        {
+          "id": "B08-1",
+          "text": "Output schema, stage state, timeout, quota, injection, correctness/safety checks, fallback và kill switch được kiểm; không hiển thị output chưa xác minh."
+        }
+      ]
+    },
+    {
+      "id": "B09",
+      "title": "Checklist sinh hoạt mẫu",
+      "depends_on": [
+        "B07",
+        "B08"
+      ],
+      "docs": [
+        "docs/02-prd-mvp.md",
+        "docs/03-user-experience.md",
+        "docs/13-ai-pipeline-design.md",
+        "docs/14-companion-design.md"
+      ],
+      "checks": [
+        "repository"
+      ],
+      "requires_application_check": true,
+      "criteria": [
+        {
+          "id": "B09-1",
+          "text": "Checklist chuẩn bị cặp đã review có 3–7 bước, gợi ý nằm trong template, có đường nhờ người lớn và tiếp tục chạy khi AI lỗi; không sinh workflow sinh hoạt tự do."
+        }
+      ]
+    },
+    {
+      "id": "B10",
+      "title": "Hỏi bài text/ảnh, xác nhận đề và hướng dẫn",
+      "depends_on": [
+        "B08",
+        "B05",
+        "B01"
+      ],
+      "docs": [
+        "docs/02-prd-mvp.md",
+        "docs/03-user-experience.md",
+        "docs/05-data-and-memory.md",
+        "docs/13-ai-pipeline-design.md",
+        "docs/17-math-assessment.md",
+        "docs/18-learning-data.md",
+        "docs/20-learning-harness.md"
+      ],
+      "checks": [
+        "repository"
+      ],
+      "requires_application_check": true,
+      "criteria": [
+        {
+          "id": "B10-1",
+          "text": "Hỏi bài Toán qua text/ảnh có upload riêng tư, MIME/size checks, xác nhận version đề trước giải ảnh, xử lý ảnh mờ/thiếu dữ kiện, validator theo scope, fallback và TTL được kiểm xuyên suốt."
+        }
+      ]
+    },
+    {
+      "id": "B11",
+      "title": "Summary phụ huynh có nguồn",
+      "depends_on": [
+        "B06",
+        "B10"
+      ],
+      "docs": [
+        "docs/03-user-experience.md",
+        "docs/05-data-and-memory.md",
+        "docs/06-safety-and-privacy.md"
+      ],
+      "checks": [
+        "repository"
+      ],
+      "requires_application_check": true,
+      "criteria": [
+        {
+          "id": "B11-1",
+          "text": "Parent projection truy nguồn sự kiện, phân biệt trẻ tự báo/phụ huynh xác nhận/mở lại, không suy diễn tính cách hoặc lộ chat/ảnh ngoài consent."
+        }
+      ]
+    },
+    {
+      "id": "B12",
+      "title": "Context/profile khai báo, quản lý và lọc",
+      "depends_on": [
+        "B05",
+        "B08",
+        "B10"
+      ],
+      "docs": [
+        "docs/05-data-and-memory.md",
+        "docs/06-safety-and-privacy.md",
+        "docs/15-learning-profile.md"
+      ],
+      "checks": [
+        "repository"
+      ],
+      "requires_application_check": true,
+      "criteria": [
+        {
+          "id": "B12-1",
+          "text": "Context chỉ lấy dữ liệu khai báo/phiên đúng trẻ, purpose và consent; người dùng sửa/xóa hồ sơ được; không đưa learning snapshot hoặc inferred memory vào prompt nếu chưa có quyết định và consent."
+        }
+      ]
+    },
+    {
+      "id": "B13",
+      "title": "Đồng ý, audit, xóa hồ sơ và retention",
+      "depends_on": [
+        "B05",
+        "B06",
+        "B08",
+        "B10",
+        "B12"
+      ],
+      "docs": [
+        "docs/05-data-and-memory.md",
+        "docs/06-safety-and-privacy.md",
+        "docs/07-delivery-plan.md",
+        "docs/18-learning-data.md"
+      ],
+      "checks": [
+        "repository"
+      ],
+      "requires_application_check": true,
+      "criteria": [
+        {
+          "id": "B13-1",
+          "text": "Thu hồi chặn xử lý mới; xóa lan truyền DB/media/cache/summary/provider và dữ liệu dẫn xuất; kiểm tra retry, backup restore không hồi sinh dữ liệu đã xóa."
+        }
+      ]
+    },
+    {
+      "id": "B14",
+      "title": "Analytics, quan sát và quota",
+      "depends_on": [
+        "B06",
+        "B08",
+        "B10",
+        "B11"
+      ],
+      "docs": [
+        "docs/05-data-and-memory.md",
+        "docs/08-evaluation-and-demo.md",
+        "docs/13-ai-pipeline-design.md"
+      ],
+      "checks": [
+        "repository"
+      ],
+      "requires_application_check": true,
+      "criteria": [
+        {
+          "id": "B14-1",
+          "text": "Đo funnel, latency/cost/lỗi theo workflow và stage; quota, dashboard vận hành, kill switch hoạt động; log không có nội dung nhạy cảm hoặc secrets."
+        }
+      ]
+    },
+    {
+      "id": "B15",
+      "title": "Cổng chất lượng trước thí điểm",
+      "depends_on": [
+        "B07",
+        "B09",
+        "B10",
+        "B11",
+        "B12",
+        "B13",
+        "B14",
+        "B17"
+      ],
+      "docs": [
+        "docs/06-safety-and-privacy.md",
+        "docs/07-delivery-plan.md",
+        "docs/08-evaluation-and-demo.md",
+        "docs/15-learning-profile.md",
+        "docs/16-readiness-review.md",
+        "docs/19-practice-ranking.md",
+        "docs/20-learning-harness.md"
+      ],
+      "checks": [
+        "repository"
+      ],
+      "requires_application_check": true,
+      "criteria": [
+        {
+          "id": "B15-1",
+          "text": "Eval, cách ly dữ liệu, consent/xóa, accessibility, AI safety và các luồng mobile được kiểm bằng application evidence; không còn lỗi nghiêm trọng trong bộ ca đã chốt."
+        },
+        {
+          "id": "B15-2",
+          "text": "Có owner và quy trình an toàn/sự cố, kill switch, rà soát pháp lý/provider hiện hành, cùng quyết định go/no-go có bằng chứng; không mở pilot trẻ thật khi thiếu cổng."
+        }
+      ]
+    },
+    {
+      "id": "B16",
+      "title": "Demo và thí điểm kín",
+      "depends_on": [
+        "B15"
+      ],
+      "docs": [
+        "docs/07-delivery-plan.md",
+        "docs/08-evaluation-and-demo.md",
+        "docs/16-readiness-review.md"
+      ],
+      "checks": [
+        "repository"
+      ],
+      "requires_application_check": true,
+      "criteria": [
+        {
+          "id": "B16-1",
+          "text": "Seed/reset demo có nhãn; rehearsal hai lối vào và hồ sơ có bằng chứng/chưa đủ dữ liệu; công bố đúng giới hạn prototype/benchmark; chỉ pilot sau khi đủ gate và quy trình đồng ý."
+        }
+      ]
+    },
+    {
+      "id": "B17",
+      "title": "Hồ sơ năng lực Toán và lịch sử tiến bộ",
+      "depends_on": [
+        "B01",
+        "B02",
+        "B05",
+        "B10",
+        "B12",
+        "B13"
+      ],
+      "docs": [
+        "docs/02-prd-mvp.md",
+        "docs/05-data-and-memory.md",
+        "docs/06-safety-and-privacy.md",
+        "docs/07-delivery-plan.md",
+        "docs/08-evaluation-and-demo.md",
+        "docs/15-learning-profile.md",
+        "docs/17-math-assessment.md",
+        "docs/18-learning-data.md",
+        "docs/19-practice-ranking.md",
+        "docs/20-learning-harness.md",
+        "docs/21-textbook-reference.md"
+      ],
+      "checks": [
+        "repository"
+      ],
+      "requires_application_check": true,
+      "criteria": [
+        {
+          "id": "B17-1",
+          "text": "Có mapping chương trình/task bank/rubric được chuyên gia Toán và đo lường review; observation có provenance, skill/difficulty/support level, kết quả trước/sau gợi ý và trạng thái chưa đủ dữ liệu."
+        },
+        {
+          "id": "B17-2",
+          "text": "Kiểm tra độ nhất quán, sai lệch OCR/nhóm tuổi, consent và cách trẻ/phụ huynh hiểu hồ sơ; chỉ hiện kết luận/trend khi ngưỡng đã review, không có điểm tổng hoặc xếp hạng."
+        }
+      ]
+    }
+  ]
+}

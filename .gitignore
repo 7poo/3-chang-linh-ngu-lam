@@ -1,0 +1,23 @@
+# Credentials and local configuration
+.env
+.env.*
+!.env.example
+*.pem
+.claude/settings.local.json
+CLAUDE.local.md
+
+# Generated files and local harness evidence logs
+__pycache__/
+*.py[cod]
+.venv/
+node_modules/
+.next/
+dist/
+coverage/
+.harness/reports/
+.harness/local/
+.harness/write.lock
+
+# OS/editor local files
+.DS_Store
+Thumbs.db

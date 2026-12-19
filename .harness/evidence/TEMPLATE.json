@@ -1,0 +1,10 @@
+{
+  "feature_id": "REPLACE_WITH_TASK_ID",
+  "criteria": [
+    {
+      "id": "REPLACE_WITH_CRITERION_ID",
+      "evidence": "Describe what was observed, the exact command/test, and any limits. Do not claim a test was run when it was not.",
+      "files": ["docs/02-prd-mvp.md"]
+    }
+  ]
+}

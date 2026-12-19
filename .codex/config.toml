@@ -1,0 +1,8 @@
+# Project defaults. Codex loads these only from a trusted project layer.
+# Keep model/reasoning choices in the user's own configuration.
+sandbox_mode = "workspace-write"
+approval_policy = "on-request"
+project_doc_max_bytes = 32768
+
+[features]
+hooks = true

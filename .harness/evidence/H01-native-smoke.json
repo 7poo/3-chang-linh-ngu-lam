@@ -1,0 +1,37 @@
+{
+  "project": {
+    "ok": true,
+    "events": [
+      "Interrupt",
+      "PreCompact",
+      "SessionStart",
+      "Stop"
+    ],
+    "skills": [
+      "companion-implement",
+      "companion-review",
+      "companion-resume"
+    ],
+    "output_schema": "valid"
+  },
+  "model_requests": 0,
+  "cli_version": "codex-cli 0.177.4",
+  "adapter_flags_available": true,
+  "prompt_render_exit_code": 0,
+  "shared_guidance_loaded": true,
+  "raw_prompt_saved": false,
+  "native_skill_catalog": {
+    "companion-implement": true,
+    "companion-review": true,
+    "companion-resume": true
+  },
+  "native_configuration": {
+    "project_layer_recognized": true,
+    "project_layer_active": false,
+    "project_hook_events": [],
+    "hook_trust_states": [],
+    "activation_note": "Inspect project trust and /hooks; harness never grants trust automatically"
+  },
+  "nested_hook_dispatcher": true,
+  "ok": true
+}

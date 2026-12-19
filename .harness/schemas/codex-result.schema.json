@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Codex work report; not a completion authority",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["task_id", "mode", "claimed_status", "summary", "checks_run", "limitations", "next_action"],
+  "properties": {
+    "task_id": {"type": "string", "minLength": 1},
+    "mode": {"type": "string", "enum": ["implement", "review"]},
+    "claimed_status": {"type": "string", "enum": ["ready_for_verification", "in_progress", "blocked", "reviewed"]},
+    "summary": {"type": "string"},
+    "checks_run": {"type": "array", "items": {"type": "string"}},
+    "limitations": {"type": "array", "items": {"type": "string"}},
+    "next_action": {"type": "string"}
+  }
+}

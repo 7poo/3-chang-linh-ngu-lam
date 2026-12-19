@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "checks": [
+    {
+      "id": "math-prototype",
+      "scope": "application",
+      "argv": ["node", "--test", "tests/math.test.js"],
+      "timeout_seconds": 30
+    },
+    {
+      "id": "repository",
+      "scope": "harness",
+      "argv": ["{python}", "scripts/harness.py", "check"],
+      "timeout_seconds": 30
+    },
+    {
+      "id": "codex-integration",
+      "scope": "harness",
+      "argv": ["{python}", "scripts/codex_integration.py", "check"],
+      "timeout_seconds": 30
+    },
+    {
+      "id": "harness-tests",
+      "scope": "harness",
+      "argv": ["{python}", "-m", "unittest", "discover", "-s", "tests", "-p", "test_*.py", "-v"],
+      "timeout_seconds": 90
+    }
+  ],
+  "providers": {
+    "codex": {"binary": "codex", "sandbox": "workspace-write"},
+    "claude": {"binary": "claude", "max_turns": 30, "max_budget_usd": 3.0}
+  }
+}
