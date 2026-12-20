@@ -33,13 +33,13 @@
     "B01": {
       "status": "paused",
       "owner": "codex",
-      "started_at": "2026-12-19T10:09:33.141346+00:00",
+      "started_at": "2026-12-20T14:17:12.638377+00:00",
       "last_checkpoint": {
-        "at": "2026-12-19T10:17:39.318485+00:00",
-        "summary": "B01 đã thêm docs/21 và bộ tham chiếu Toán lớp 3 tập một KNTT, 44 bài, 7 chủ đề và 44 ví dụ tự soạn. Verify đạt. Chưa duyệt chuyên môn hoặc thử người dùng thật.",
-        "next": "Đối chiếu bản in, duyệt mapping và rubric, chốt cohort, hoàn thiện prototype gia đình, nhân vật và quan sát có đồng ý trước khi kết thúc B01.",
+        "at": "2026-12-20T14:18:27.258261+00:00",
+        "summary": "Đã nghiên cứu nguồn và viết đề xuất Hành trình khám phá tại docs/22; chưa triển khai hoặc thử với trẻ.",
+        "next": "Rà soát đề xuất, chốt phạm vi B01 và kiểm chứng prototype theo tiêu chí B01.",
         "blocked": null,
-        "source_digest": "23515e0f8286ce3476e560af68bfe84ed7b616ca0eb71392e8c454deb7c882eb"
+        "source_digest": "0b9457770cd28419c83c153148f302f8630b7c783a0e70ad283b8c4f9af34ddf"
       }
     }
   },
