@@ -2,6 +2,34 @@
 
 **Trạng thái:** nghiên cứu và đề xuất cho B01, chưa phải quyết định sản phẩm; cập nhật 20/12/2026. Phạm vi ban đầu: prototype Toán lớp 3 bằng dữ liệu giả. Các quyết định về phạm vi vẫn theo [09](09-decisions-and-open-questions.md).
 
+## Một hành trình mẫu cho bản thử
+
+**Đề xuất thử nghiệm, chưa thêm vào P0.** Dùng đúng một câu chuyện từ hỏi bài đến gia đình. Lấy dữ kiện tổng hợp ở [02](02-prd-mvp.md). Bắt đầu bằng hai nhánh lỗi, sau đó cho trẻ chọn một hoạt động. Mỗi bước đều có lối thoát. Trên điện thoại luôn có cách chạm hoặc chọn thay cho kéo thả.
+
+```mermaid
+flowchart TD
+    A["Xác nhận đề 42 nhãn, tặng 16"] --> B{"Trẻ chọn cách làm"}
+    B -->|"Chọn cộng"| C["Chuyển nhãn sang hộp bạn"]
+    B -->|"Chọn trừ, ra 36"| D["Tách 16 thành 10 và 6"]
+    C --> E["Tự thử lại hoặc xem cách làm"]
+    D --> E
+    E --> F["Dấu chân của lượt này"]
+    F --> G["Dạy Lạc · tùy chọn"]
+    F --> H["Một phút cùng con · tùy chọn"]
+    F --> I["Nghỉ"]
+```
+
+| Mã | Trải nghiệm và đầu ra | Trường hợp cần chặn |
+|---|---|---|
+| X1 · Minh họa | A chuyển 16 nhãn từ 42 nhãn, B bớt 10 rồi bớt 6. Bộ hiển thị kiểm tổng hai vùng luôn là 42, có làm lại | Không gán lỗi “quên mượn” từ đáp số. Hiện 26 trước khi trẻ trả lời phải tính là đã lộ kết quả |
+| X2 · Dạy Lạc | Mở thẻ **Trò chơi tìm lỗi**. Với 3 hộp, mỗi hộp 4 bút, Lạc đưa cách sai 3 + 4. Cho chọn lỗi, xếp 3 nhóm, xem 4 + 4 + 4 = 12 kể cả khi bỏ qua thử | Chỉ dùng thẻ soạn sẵn đã rà. Khi đóng thẻ bỏ lời giải sai. Không chấm trò chơi thành PLAN/CALC hay tự suy khả năng giải thích |
+| X3 · Dấu chân | “Con chọn đúng phép trừ. Con tính lại đúng sau một gợi ý.” Mở lại được bước và mức giúp khi còn quyền. Bài mới hiện ở dòng khác | Không ghép bài khác độ khó thành xu hướng. Xem lời giải trước hoặc dừng thì ghi đúng sự kiện |
+| X4 · Một phút cùng con | Gợi ý ba mẹ dùng 12 bút xếp vào 3 hộp, hỏi “Mỗi hộp có mấy bút?”. Đây là hoạt động mở rộng, tách khỏi bài nhân. Nếu chọn chuẩn bị cặp, vào đúng luồng checklist ở [03](03-user-experience.md) | Không tự giao việc hoặc thông báo. Trẻ báo xong và người lớn xác nhận riêng. Không yêu cầu chụp bằng chứng |
+| X5 · Giảm dần trợ giúp | Khi có lần tự làm phù hợp, mời thử trước. Nút gợi ý, cách làm và nghỉ vẫn hiện. Thử bằng hai lịch sử giả | Không hạ trợ giúp bắt buộc, không dùng lịch sử khi thiếu quyền. Chưa bật xếp bài thật trước ADR-008 |
+| X6 · Vườn | Sau chặng đủ điều kiện ở mục 6, một bông hoa mở lại dấu chân trong tab | Bấm lặp chỉ có một hoa. Nghỉ không mất hoa, không suy năng lực từ số hoa |
+
+**Thứ tự thử.** Làm X1–X3 trước. X4 nối phụ huynh. Tách X5 và X6 thành hai thử nghiệm sau để nhận biết thay đổi nào có ích. Xem [phiếu T01–T14 theo người](23-chia-task.md) và [kịch bản 5 phút](08-evaluation-and-demo.md).
+
 ## 1. Ý tưởng
 
 Một chặng học ngắn cho phép trẻ chọn một bài, tự thử hoặc xin hỗ trợ, xem cách làm, rồi chọn làm tiếp hay nghỉ. Sau chặng, một **Dấu chân học tập** tóm tắt hành động thực tế và bước Toán vừa luyện; một chi tiết trong khu vườn xuất hiện để ghi nhận đã tham gia. Không có bảng xếp hạng, streak, tiền ảo hay phạt khi cần hỗ trợ.
@@ -57,6 +85,10 @@ Một chặng học ngắn cho phép trẻ chọn một bài, tự thử hoặc 
 | [Duolingo: Time Spent Learning Well](https://blog.duolingo.com/time-spent-learning-well/) | Mô tả cách điều chỉnh thiết kế để quan tâm thời gian học có chất lượng | Số lượt và thời gian dùng không đủ để kết luận hiệu quả học |
 
 Các trang sản phẩm là nguồn mô tả tính năng của nhà cung cấp, không phải nghiên cứu độc lập về hiệu quả. Khảo sát này không bao quát toàn bộ thị trường.
+
+### Phân biệt hai bản thử
+
+Phần mô tả ở mục 6 nói về bản JavaScript cũ. [Web B01](../web/README.md) đã có 4 mức hỗ trợ, kiểm tra hiểu, Lạc và khu phụ huynh giả lập. [Luồng hiện tại](../web/app/%28child%29/hoi-bai/flow.ts) khớp nguyên đề với mẫu sau chuẩn hóa. Thử bằng dữ liệu giả trong tab, chưa có nhận dạng ảnh hay AI thật. Kiểm lại trước khi giao việc để tránh xây lại phần đã có.
 
 ## 6. Gắn vào repo và MVP
 

@@ -33,20 +33,20 @@
     "B01": {
       "status": "paused",
       "owner": "codex",
-      "started_at": "2026-12-20T14:17:12.638377+00:00",
+      "started_at": "2026-12-21T13:18:38.886994+00:00",
       "last_checkpoint": {
-        "at": "2026-12-20T14:18:27.258261+00:00",
-        "summary": "Đã nghiên cứu nguồn và viết đề xuất Hành trình khám phá tại docs/22; chưa triển khai hoặc thử với trẻ.",
-        "next": "Rà soát đề xuất, chốt phạm vi B01 và kiểm chứng prototype theo tiêu chí B01.",
+        "at": "2026-12-21T13:26:26.314432+00:00",
+        "summary": "Phân công lại A/B/C ở docs 23, đồng bộ sổ tay và Excel riêng 88 phiếu. Đã kiểm đồ thị, số giờ, lọc, xuất CSV và Edge 360/1366. Verify đạt 6/6 lần chạy lại. Không đánh dấu hoàn tất việc triển khai.",
+        "next": "B01f cho A, B01a/c/e cho B, B01b/d/g cho C. Chốt nhóm và mẫu, rà khả năng tiếp cận, hoàn thiện quy trình và quan sát thật trước nghiệm thu B01.",
         "blocked": null,
-        "source_digest": "0b9457770cd28419c83c153148f302f8630b7c783a0e70ad283b8c4f9af34ddf"
+        "source_digest": "19a02d22aeccb007536e58e2146ee48355861c5f4feb264f2692deab462161b2"
       }
     }
   },
   "last_verification": {
-    "report": ".harness/reports/0770e0e64b1c4a34b559cc4ad56a7a52/verification.json",
-    "report_sha256": "9f3d94f9cc6673af484a45712e645190c0995763382be9e7f83d5f99b51834fb",
-    "source_digest": "23515e0f8286ce3476e560af68bfe84ed7b616ca0eb71392e8c454deb7c882eb",
+    "report": ".harness/reports/3eb551fc800347bea3dbd45bf115e418/verification.json",
+    "report_sha256": "0be18323e875213bb2a7923d5afec17f8fea227936d2fc1e2bcc3992267f7ac2",
+    "source_digest": "19a02d22aeccb007536e58e2146ee48355861c5f4feb264f2692deab462161b2",
     "passed": true
   }
 }

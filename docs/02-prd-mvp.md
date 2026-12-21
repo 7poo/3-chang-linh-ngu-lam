@@ -6,6 +6,31 @@ Web responsive tiếng Việt, dành cho trẻ 8–12 tuổi và phụ huynh. T�
 
 P0 là yêu cầu để có MVP thí điểm; prototype dùng dữ liệu giả có thể đi trước một số hạng mục vận hành, nhưng phải ghi rõ phạm vi và chưa dùng dữ liệu trẻ thật.
 
+## Bài toán cần giải quyết
+
+**Mục tiêu kiểm chứng** là giúp trẻ tiến từ làm cùng tới tự làm trên một tình huống mới, đồng thời giúp người lớn chọn đúng lúc để hỗ trợ. D01–D05 ở [09](09-decisions-and-open-questions.md) là phần đã xác nhận. Các mức P0/P1 dưới đây thuộc phương án 0.3. Lớp 3 và các thử nghiệm X ở [22](22-hanh-trinh-kham-pha.md) còn cần chốt.
+
+| Vấn đề quan sát được | Thay đổi cần thấy trên màn hình | Cách nghiệm thu và đo | Yêu cầu → nhóm việc |
+|---|---|---|---|
+| Trẻ chưa biết bắt đầu, ảnh đề dễ thiếu số | Trẻ sửa được đề, xác nhận rồi mới nhận hướng dẫn | Thử ảnh rõ, thiếu số, nhiều câu. Đếm số trẻ tự xác nhận đúng trên số trẻ thử, ghi riêng lần cần người lớn | F05/13/14 → B01/02/08/10 |
+| Cùng trả lời sai nhưng vướng ở bước khác nhau | Tách chọn biểu thức (PLAN) và tính (CALC). Gợi ý theo bước, cho nghỉ hoặc xem cách làm | Chạy hai nhánh bên dưới. Ghi số lần hỗ trợ, không chấm dây chuyền | F05/15 → B10/17 |
+| Trả lời sau gợi ý dễ bị hiểu là tự làm | Dấu chân ghi đúng lần thử đầu, hỗ trợ và lần sửa. Bài mới tương đương là một lượt riêng | Kiểm từng dòng về nguồn, phân biệt ảnh với bài chuẩn. Đối chiếu bài mới làm đúng ngay trên tổng bài mới có lần thử độc lập, báo riêng lượt chỉ xem và bỏ dở | F08/15 → B12/13/17 |
+| Trẻ cần giúp lúc chuẩn bị cặp, ba mẹ chưa rõ ai xác nhận | Trẻ tự mở mẫu hoặc nhận việc. Ba mẹ thấy bước cần giúp, tự báo xong và xác nhận riêng | Gửi lặp không nhân đôi. Kết thúc hướng dẫn giữ nguyên việc. Quan sát ba mẹ có nói được bước cần giúp | F03/04/06/07/10 → B06/07/09/11 |
+| Thiết bị dùng chung, gia đình cần kiểm soát chia sẻ | Khóa khu phụ huynh, giải thích dữ liệu được dùng, tắt hồ sơ vẫn học được nếu còn quyền học | Thử hai gia đình, hai trẻ cùng nhà, đổi vai và thu hồi giữa phiên. Không đọc chéo hoặc còn gợi ý từ nguồn bị thu hồi | F01/02/08/09/14 → B05/08/12/13/14/15 |
+
+### Ca xuyên suốt để thiết kế và kiểm thử
+
+Đề giả B dùng cho cả UX, API, DB và QA. “Có 42 nhãn vở, tặng bạn 16. Còn bao nhiêu?” Dùng **hai phiên riêng**. Cho chọn biểu thức đầy đủ khi đo PLAN theo [17](17-math-assessment.md). Bản web hiện chọn dấu nên chỉ kiểm được lựa chọn dấu.
+
+| Lần thử | Lạc làm gì | Điều được phép ghi nhận |
+|---|---|---|
+| A chọn 42 + 16 | Hỏi số nhãn tăng hay giảm, minh họa chuyển nhãn đi. Nếu muốn kiểm tính, cấp riêng biểu thức 42 − 16 | PLAN chưa đúng. 58 là tổng đúng của phép cộng, chưa biết khả năng tính trừ |
+| B chọn 42 − 16, trả lời 36, nhận gợi ý tách 16 rồi sửa thành 26 | Ghi nhận bước chọn đúng. Mời tự thử bài mới 33 − 15 khi có nội dung phù hợp | CALC đúng sau hỗ trợ. Chưa xác định nguyên nhân sai. Xem các dòng A1–A3 trong [18](18-learning-data.md) |
+| Ảnh thiếu số lượng đã tặng | Hỏi lại phần thiếu hoặc cho dừng | Chưa chấm, chưa mở cơ hội đo, không ghi là sai |
+| Thiếu quyền hồ sơ nhưng còn quyền học | Hướng dẫn trong phiên, không cá nhân hóa từ lịch sử | Không ghi lượt thử vào hồ sơ, không bổ sung hồi tố |
+
+**Giới hạn bản thử.** Ưu tiên TAKE_END và GROUP/TOTAL với dữ liệu giả. Chưa nhận đề ngoài bộ mẫu, không coi 44 dòng tham khảo ở [21](21-textbook-reference.md) là ngân hàng đã duyệt. PO và giáo viên chốt lại ở B01a/h. Các tỷ lệ trên là cách đo dự kiến, xem thiết kế so sánh ở [08](08-evaluation-and-demo.md) và [19](19-practice-ranking.md).
+
 ## Yêu cầu chức năng
 
 | ID | Mức | Chức năng | Tiêu chí nghiệm thu chính |

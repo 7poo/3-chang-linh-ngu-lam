@@ -8,6 +8,57 @@ Hệ thống biến một nhu cầu của trẻ thành bước hỗ trợ đúng
 
 P0 tập trung vào toán tiếng Việt phạm vi hẹp (toán lời văn ngắn, các phép tính cơ bản một hoặc hai bước được chốt tại B01–B02), cùng checklist chuẩn bị cặp mẫu. Chưa hỗ trợ mọi môn, mọi câu hỏi đời sống, công cụ web hoặc tự động hành động bên ngoài.
 
+## Kiến trúc agent và quyền quyết định
+
+Một orchestrator backend điều phối theo stage cố định. Tách ba vai trò AI bằng schema, prompt và quyền đầu vào. Có thể dùng chung model qua gateway. Không cần ba tiến trình tự chủ, hội thoại nội bộ hoặc một agent quản lý tự quyết định gọi tool nào.
+
+| Thành phần | Được đọc | Trả ra | Kiểm tra và giới hạn |
+|---|---|---|---|
+| Intake và policy, code | Principal, session, task, quyền, media đã kiểm | Scope, stage, input đã giảm dữ liệu | Chặn sai scope trước dispatch. Áp dụng safety ở đầu vào và đầu ra |
+| Reader, AI/OCR | Một ảnh đã xử lý hoặc đoạn đề, ngôn ngữ | Danh sách câu, text, facts kèm vị trí, uncertainty theo 13 | Không giải. Thiếu hoặc nhiều câu thì cho trẻ sửa/chọn. Text rõ có thể bỏ qua model |
+| Math planner, AI khi parser không đủ | Một đề đã xác nhận, ID fact, danh sách template được phép và schema | Đề xuất template, vai trò, thứ tự bước và kế hoạch phép tính | Không ghi DB, không tự duyệt D. Không nhận lịch sử, ID gia đình, token hoặc toàn bộ đáp án ngân hàng |
+| Validator và mapper, code | Fact gốc, phương trình mẫu, release, output planner | verified_in_scope hoặc lý do dừng, map bước theo 17 | So khớp ngữ nghĩa trong mẫu hỗ trợ, kiểm từng toán hạng, đơn vị, ẩn, đáp số, DAG và D. Tính đúng số học chưa đủ |
+| Tutor, template trước, AI tùy chọn | Bước hiện tại, hint level tối đa, dữ kiện được phép, chỉ dẫn đã kiểm | Một câu hỏi hoặc gợi ý theo 13 | Không gửi đáp án của bước chưa cho phép. Kiểm lộ đáp án kể cả chữ, số và gợi ý lựa chọn. Khó kiểm thì chỉ dùng template |
+| Scorer, code | Câu trả lời có cấu trúc, rubric và log hỗ trợ | Attempt, outcome, support_before | Không chấm lời văn tự do bằng suy đoán. Tách event gợi ý khỏi kết quả |
+| Profile worker, code | Phiên completed còn quyền, attempt, release | Observation và snapshot | Kiểm quyền lại khi commit. Dùng transaction ở 18. Không gọi LLM |
+| Practice service, code | Track, evidence, grant, ngân hàng | Tối đa ba bài kèm lý do | Xếp theo 19. Nhãn từ reason_code đã duyệt. Không dùng model sinh đề trực tiếp cho trẻ |
+
+Ngoại tuyến có thể dùng model nháp đề giả, đáp án và phản ví dụ. Lưu vào vùng draft riêng. Chỉ phát hành sau kiểm tra tự động và hai vai trò duyệt ở 17. Không đưa ảnh hoặc hội thoại thật vào quy trình biên soạn.
+
+### Luồng thực thi cho một yêu cầu
+
+```mermaid
+flowchart TD
+    U["Trẻ · văn bản hoặc ảnh"] --> A{"API · kiểm phiên, quyền, quota, an toàn"}
+    A -->|"Đủ quyền"| R["Reader qua gateway hoặc parser"]
+    R --> C["Trẻ chọn, sửa, xác nhận đề"]
+    C --> P["Parser hoặc Math planner qua gateway"]
+    P --> V{"Code kiểm quan hệ, số, đơn vị, phiên bản"}
+    V -->|"Đạt"| T["Tutor · mẫu trước, model nếu cần"]
+    V -->|"Mơ hồ"| F["Hỏi lại hoặc dừng"]
+    T --> K{"Kiểm an toàn và lộ đáp án"}
+    K -->|"Đạt"| I["Web · câu hỏi hoặc mô hình X1"]
+    I --> S["Scorer · kiểm lần thử, mức trợ giúp"]
+    S -->|"Cần hỗ trợ"| T
+    S -->|"Kết thúc hợp lệ và còn quyền"| J["Worker hồ sơ → gợi ý có điều kiện"]
+    K -->|"Không đạt"| F
+    A -->|"Sai quyền"| X["Từ chối trước khi gọi model"]
+```
+
+Các cạnh quay lại Tutor chỉ chạy sau thao tác của trẻ. Mỗi lượt tối đa hai lần gọi model, gồm cả kiểm tra hoặc sửa bằng model. Xác nhận đề bắt đầu lượt mới. Không để model gọi model khác. Mỗi lần trả kết quả phải đối chiếu lại quyền, phiên bản và hạn. Không chờ provider khi đang giữ khóa DB.
+
+### Ai xử lý từng nhánh?
+
+| Tình huống | Điều phối và kết quả | Khi có lỗi |
+|---|---|---|
+| Ảnh B | Reader trích 42 và 16. Trẻ xác nhận B-v1. Planner đề xuất TAKE_END với hai fact. Validator tự tính 26, tách PLAN/CALC | Thiếu số thì hỏi lại. Planner đảo 16 − 42 hoặc kết quả về sau khi đổi đề thì loại bỏ |
+| Chọn cộng hoặc tính ra 36 | Scorer đối chiếu từng bước. Tutor nhận giới hạn hỗ trợ và dữ kiện cần dùng. FE chỉ nhận hướng dẫn đã kiểm | Nếu output vượt mức, dùng mẫu đã duyệt hoặc dừng. Không gửi đáp án bước sau xuống máy |
+| X1, X2 thử nghiệm | Backend chọn mẫu đã duyệt. FE hiển thị thao tác. Trò tìm lỗi mở sau bài, tách khỏi chấm điểm | Mẫu không khớp thì quay về chữ. Không sinh tự do lời giải sai |
+| Chuẩn bị cặp, X4 | Task service xử lý hành động có chủ thể. Hướng dẫn mẫu theo checklist. Summary ghép câu từ sự kiện được phép | Không có sự kiện thì không kết luận đã làm. Gợi ý gia đình không tự tạo task |
+| Hồ sơ và X5 | Worker kiểm grant, bộ quy tắc [19](19-practice-ranking.md) chọn bài. Trình bày lý do theo mẫu | Thiếu quyền cá nhân hóa thì chỉ cho ôn chung nếu được phép. Hết bài cho dừng |
+
+**Giao diện tích hợp.** Trong một backend, A quản lý phiên ứng dụng, quyền, giao dịch và chặn kết quả cũ. B sở hữu adapter Reader và schema OCR. C quản lý trình tự gọi AI, gateway, Planner, Tutor, validator, scorer và ngân sách. B/C đo chất lượng từng bước theo [23](23-chia-task.md). Toán duyệt đáp án, QA giữ ca đối chứng. FE chỉ gửi thao tác, không tự xác nhận quyền hay năng lực. Xem [04](04-architecture.md) cho API, [05](05-data-and-memory.md) cho sơ đồ DB và [20](20-learning-harness.md) cho payload và ca M01–M16.
+
 ## Runtime theo workflow
 
 ```mermaid

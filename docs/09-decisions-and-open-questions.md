@@ -31,6 +31,10 @@ Cập nhật: 18/12/2026. Đây là nguồn trạng thái quyết định. Đặ
 
 Các P chưa chốt. Code prototype có thể dùng giả định đã ghi; trước phần tích hợp sản phẩm có dependency cần ADR/đồng ý phạm vi liên quan.
 
+## Đề xuất trải nghiệm ngày 21/12/2026
+
+[22](22-hanh-trinh-kham-pha.md) gom X1–X6 thành phương án thử. Ưu tiên minh họa, Dạy Lạc, Dấu chân và gợi ý cho gia đình. PO và giáo viên chốt nhánh thử với B01a/h, UX và QA ghi phần chưa kiểm chứng. Trước tích hợp, ghi phạm vi vào ADR-001, duyệt nội dung và cách đo theo ADR-007, xét dùng lịch sử theo ADR-008. Chưa tự nâng thành P0, chưa thay đổi D04 hoặc tiêu chí của harness. [23](23-chia-task.md) tách phiếu T thử nghiệm và V01–V04 cho Voice khỏi nhóm nghiệm thu. Voice vẫn ở P1 đề xuất.
+
 ## Cần chốt trước từng phần code
 
 | Câu hỏi | Người phụ trách đề xuất | Mốc | Có thể làm trước |

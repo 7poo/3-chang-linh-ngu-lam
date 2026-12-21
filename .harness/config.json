@@ -2,6 +2,18 @@
   "schema_version": 1,
   "checks": [
     {
+      "id": "web-logic",
+      "scope": "application",
+      "argv": ["node", "--test", "web/tests/logic.test.ts"],
+      "timeout_seconds": 30
+    },
+    {
+      "id": "web-build",
+      "scope": "application",
+      "argv": ["node", "web/node_modules/next/dist/bin/next", "build", "web"],
+      "timeout_seconds": 300
+    },
+    {
       "id": "math-prototype",
       "scope": "application",
       "argv": ["node", "--test", "tests/math.test.js"],

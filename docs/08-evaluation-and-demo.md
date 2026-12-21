@@ -93,6 +93,21 @@ Profile chỉ được chấm trên task được map trước tới competency/
 
 Tính cost/active family = tổng chi phí AI + storage + infra/telemetry được phân bổ hợp lý / số gia đình có hoạt động trong kỳ; báo cost per OCR/extraction, hint/solution và mỗi phiên. Không đưa nội dung nhạy cảm vào analytics. Chỉ số chi phí chưa bao gồm khoản chi chưa đo (nêu rõ phạm vi).
 
+## Kịch bản thử 5 phút khi có X1–X4
+
+Dùng thay cho phần trình diễn dài nếu các nhánh đã chạy được. Giữ bài kiểm tra đầy đủ ở phần sau khi nghiệm thu. Đặt nhãn **bản thử · dữ liệu giả** suốt buổi và phân biệt thao tác trực tiếp, kết quả dựng sẵn, đoạn ghi hình. Chưa có thể lệ cuộc thi cụ thể.
+
+| Mốc | Thao tác trực tiếp | BGK kiểm được gì |
+|---|---|---|
+| 0:00–0:30 | Đưa hai thẻ bài giả “42 nhãn, tặng 16” và hỏi “Hai bạn cùng sai, mình giúp giống nhau được không?” | Vấn đề được đặt trước khi giới thiệu tính năng |
+| 0:30–1:40 | Đổi giữa hai phiên đúng quyền, chọn cộng ở A và chọn trừ rồi nhập 36 ở B | X1 chuyển nhãn ở A, tách số ở B. B sửa thành 26 sau hỗ trợ |
+| 1:40–2:35 | Mời người xem sửa thẻ 3 hộp, mỗi hộp 4 bút của Lạc | X2 có phản hồi và đáp án đã kiểm. Nếu chưa xây, chỉ trình bày bản vẽ có nhãn |
+| 2:35–3:30 | Xem X3 rồi vào khu phụ huynh đúng quyền, mở X4. Dùng 12 bút và 3 hộp thật | Một gợi ý cụ thể, không tự cộng điểm hoặc đánh dấu hoàn thành |
+| 3:30–4:20 | Mở việc chuẩn bị cặp đã giao, trẻ báo xong và ba mẹ xác nhận ở hai phiên riêng | Hai tác nhân, hai sự kiện. Phân biệt rõ mô phỏng đổi vai ở web |
+| 4:20–5:00 | Đưa đề thiếu số, cho thấy hệ thống hỏi lại. Công bố phần chạy thật và phần chưa đo | Khả năng dừng và giới hạn. Kết bằng câu hỏi “Ở bài mới, con tự làm được đến đâu?” |
+
+Nếu chỉ có web hiện tại, dùng ảnh mẫu B, chọn dấu trừ, nhập 36 rồi 26, xem bài ôn, checklist và xác nhận. Dùng đề ngoài mẫu cho nhánh từ chối. Không trình bày đề ngoài mẫu như minh chứng đọc ảnh mờ.
+
 ## Kịch bản demo 5–7 phút
 
 Dùng hai hồ sơ và ảnh toán tự tạo, nhãn dữ liệu demo. Đăng nhập đúng vai trò; không bỏ kiểm quyền.

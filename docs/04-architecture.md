@@ -25,6 +25,16 @@ flowchart TD
 
 Modular monolith: một backend với boundary module và API nội bộ rõ ràng, cơ sở dữ liệu quan hệ, kho object cho ảnh, job nền. Không tạo microservice hoặc nhiều agent tự trị nếu chưa có dữ liệu về tải/năng lực đội. Các workflow là logic có kiểm soát, không gọi lẫn nhau theo vòng lặp mở.
 
+## Đường đi từ màn hình đến dữ liệu
+
+| Nút hoặc hành động | API chính dưới /api/v1 | Thành phần xử lý và nguồn đọc/ghi |
+|---|---|---|
+| Chụp đề, xác nhận | POST /uploads, /uploads/{id}/complete, /guidance-sessions, /guidance-sessions/{id}/messages và /guidance-sessions/{id}/problem-confirmations | Media kiểm file. Orchestrator gọi Reader, lưu bản đề và kiểm lời giải theo [13](13-ai-pipeline-design.md) |
+| Thử trả lời | POST /guidance-sessions/{id}/attempts | Scorer kiểm version, rubric, quyền và thứ tự hỗ trợ. Trả hành động được phép theo [18](18-learning-data.md) |
+| Báo đã chuẩn bị cặp, xác nhận | POST /tasks/{id}/actions | Task service ghi tasks và task_events trong cùng giao dịch. Hai lệnh dùng hai chủ thể |
+| Xem tóm tắt | GET /children/{id}/summary và /children/{id}/learning-profile dưới quyền tương ứng | Parent Projection đọc sự kiện. Profile đọc nguồn hợp lệ. Xem [sơ đồ DB](05-data-and-memory.md) |
+| Thu hồi | PATCH /children/{id}/consents | Identity và worker chặn dữ liệu ngay, dọn theo mục đích. Chạy lại ca M09–M14 của [20](20-learning-harness.md) |
+
 ## Module và ranh giới
 
 | Module | Trách nhiệm | Ràng buộc |

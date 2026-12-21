@@ -1,8 +1,24 @@
 # 00 — Bản đồ tài liệu AI Companion
 
-**Phiên bản đặc tả: 0.3 — 18/12/2026. Trạng thái: đề xuất để chốt với chủ sản phẩm, chưa chứng minh đã triển khai.**
+**Đặc tả 0.3 · Cập nhật hướng dẫn ngày 21/12/2026.** Phạm vi đang đề xuất, xem quyết định ở 09.
 
 Đây là đặc tả một trợ lý AI dành cho trẻ 8–12 tuổi và gia đình. Trẻ có thể chủ động nhờ hỗ trợ, phụ huynh có thể giao việc và phối hợp. Tính năng đầu tiên kiểm chứng giá trị là hỗ trợ bài tập qua chữ/ảnh; hồ sơ năng lực và tiến bộ phản ánh bằng chứng toán học trong phạm vi hỗ trợ; một số nhiệm vụ sinh hoạt giới hạn thể hiện khả năng đồng hành ngoài học tập.
+
+**[Mở checklist 23 để nhận việc và cập nhật tiến độ nhóm](23-chia-task.md)** · [Lọc theo A/B/C](lac.html#viec)
+
+## Đọc bản gộp theo công việc
+
+**[Mở sổ tay Lạc ngoại tuyến](lac.html)** · [Dữ liệu](lac.html#db) · [Agent](lac.html#ai) · [Đánh dấu việc theo vai trò](lac.html#viec). Mở file bằng trình duyệt. Bản gộp 21/12/2026 là ảnh chụp tài liệu, khi có thay đổi đọc file nguồn bên dưới.
+
+| Cần quyết định gì? | Nơi sửa chính | Phần chi tiết giữ riêng |
+|---|---|---|
+| Vì sao làm, ưu tiên ai, đánh giá bằng gì? | [02 · Bài toán và yêu cầu](02-prd-mvp.md) | 01 tầm nhìn, 09 quyết định, 16 mức sẵn sàng |
+| Người dùng chạm vào đâu? | [03 · Luồng sản phẩm](03-user-experience.md) | 14 nhân vật, [22 · X1–X6 đề xuất](22-hanh-trinh-kham-pha.md) |
+| API ghi gì và DB cần bảng nào? | [04 · API](04-architecture.md) và [05 · Sơ đồ dữ liệu](05-data-and-memory.md) | 06 quyền, [18 · Khóa và giao dịch F15](18-learning-data.md) |
+| Agent được làm gì? | [13 · Vai trò AI](13-ai-pipeline-design.md) | 20 hợp đồng và test, 17 rubric, 19 chọn bài, 15 diễn giải, 21 dữ liệu nháp |
+| Ai làm, bàn giao cho ai, demo thế nào? | [07 · Phiếu việc](07-delivery-plan.md) và [08 · Kiểm chứng](08-evaluation-and-demo.md) | 10–12 chỉ dành cho công cụ lập trình |
+
+Web hiện có giao diện dùng dữ liệu giả. B01 còn thiếu chốt nhóm thử, bộ mẫu và quan sát thực tế. Các sơ đồ mô tả thiết kế đích. Giữ nguyên đường dẫn 00–22 để các tiêu chí trong harness và bảng giao việc tiếp tục trỏ đúng tài liệu.
 
 ## Cách sử dụng bộ tài liệu
 
@@ -29,6 +45,8 @@
 | [19 — Hồ sơ và bài ôn](19-practice-ranking.md) | Cách đếm, ưu tiên, lịch ôn, ví dụ tính lại và đánh giá | Viết hàm tổng hợp và xếp bài |
 | [20 — AI và harness học tập](20-learning-harness.md) | Vai trò, hợp đồng, giới hạn gọi model và 16 ca kiểm thử | Viết orchestrator, replay và test tích hợp |
 | [21 — Nguồn Toán 3 tập một](21-textbook-reference.md) | 44 bài, 7 chủ đề, số trang, dấu hiệu và ví dụ tự soạn | Đối chiếu dạng bài trước khi duyệt |
+| [22 — Hành trình khám phá](22-hanh-trinh-kham-pha.md) | Minh họa, Dạy Lạc, Dấu chân và gia đình | Chọn thử nghiệm X1–X6 |
+| [23 — Phân công](23-chia-task.md) | Checklist A/B/C, việc chờ, giờ và người kiểm | Giao việc và đánh dấu tiến độ chung |
 
 **Bổ sung thiết kế ngày 19/12/2026.** Khi code phần Toán, đọc 09 và F15 ở 02 rồi dùng 17–20 theo bảng. Lần theo ca ảnh B từ 17 đến 20. Đặc tả đề xuất này chi tiết hơn [bản thử B01](../prototype/index.html), vốn chỉ lưu trong tab. Không lấy thuật toán tạm trong bản thử làm quy tắc sản phẩm.
 
@@ -40,7 +58,7 @@
 
 ## Nguồn sự thật và thứ tự đọc
 
-01 xác định mục tiêu; 02 xác định yêu cầu. 03/04/05/06/13/14/15/17–20 cụ thể hóa cách đáp ứng. 07 phân chia công việc, 08 nêu cách kiểm chứng. 09 xác định quyết định nào đã được xác nhận, quyết định nào chưa. Không tự coi một mô tả kiến trúc là quyết định công nghệ đã duyệt.
+01 xác định mục tiêu; 02 xác định yêu cầu. 03/04/05/06/13/14/15/17–20 cụ thể hóa cách đáp ứng. 07 nêu mốc và 23 phân công theo người, 08 nêu cách kiểm chứng. 09 xác định quyết định nào đã được xác nhận, quyết định nào chưa. Không tự coi một mô tả kiến trúc là quyết định công nghệ đã duyệt.
 
 Khi thay đổi yêu cầu, cập nhật các tài liệu bị ảnh hưởng cùng ID tương ứng. Giữ riêng quyết định, giả thuyết, kết quả đo và dữ liệu demo.
 
@@ -55,6 +73,20 @@ flowchart TD
     E --> F["Điều chỉnh hỗ trợ lần sau"]
     F --> C
 ```
+
+## Khi cần tạo lại sổ tay HTML
+
+Chỉ mở `lac.html` thì không cần cài gì. Để cập nhật nội dung, sửa Markdown nguồn và phần chọn mục trong [script dựng sổ tay](../scripts/build_handbook.py). Script đọc các khối phiếu bốn dòng của 23, dùng CSV cũ để bổ sung tham chiếu và không sao chép ghi chú minh chứng. Giữ nguyên định dạng bốn dòng khi sửa. Kiểm lại ngày bản gộp, tên mục, số phiếu, số sơ đồ và các mã trước khi dựng. Chỉ dùng đầu vào nội bộ đã rà soát vì script kết xuất Markdown thành HTML.
+
+Trên máy có Edge, Python với Playwright, openpyxl và npm, chạy ở gốc repo bằng PowerShell. Thư viện dựng trang ở ngoài ứng dụng.
+
+```powershell
+$env:LAC_DOC_TOOLS = Join-Path $env:TEMP 'lac-docs-1221'
+npm.cmd install --prefix $env:LAC_DOC_TOOLS --ignore-scripts --no-audit --no-fund marked@15.0.12 mermaid@11.6.0
+python scripts/build_handbook.py
+```
+
+Sau khi dựng, mở ngoại tuyến cả năm mục. Mở [Excel mới](23-phan-cong.xlsx) và so số phiếu từng người với 23. Thử lọc A, BE và nhóm Thử nghiệm, đánh dấu T05, tải lại và tải CSV. Bỏ đánh dấu thử nếu dùng hồ sơ cá nhân.
 
 ## Tài liệu này không phải bằng chứng phát hành
 

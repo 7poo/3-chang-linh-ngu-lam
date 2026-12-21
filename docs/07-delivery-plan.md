@@ -1,10 +1,30 @@
 # 07 — Backlog, kế hoạch và cổng phát hành
 
+## Phân công cho ba người
+
+**[23 · Checklist chung](23-chia-task.md)** là nguồn về người làm, người kiểm, số giờ và đầu vào từng phiếu. Xem [Excel theo A/B/C](23-phan-cong.xlsx). Mở [sổ tay](lac.html#viec) để lọc người làm, người kiểm hoặc nhóm, xem đầu ra và xuất CSV. Dấu tích của sổ tay lưu riêng trên trình duyệt. [Excel](phan-cong.xlsx) và [CSV ban đầu](phan-cong.csv) là bản tham khảo 64 phiếu trước khi chia lại. Không nhập tiến độ vào cả ba nơi.
+
+| Khi cần bàn giao | Người chịu trách nhiệm | Người nhận và cách kiểm |
+|---|---|---|
+| Quyền, API, giao dịch và DB | A | B/C dùng mock B03g, thử sai quyền và gửi lặp |
+| Trải nghiệm, nhập liệu, OCR, màn hình phụ huynh B11b/B12b | B | A ghép camera, C đối chiếu dữ kiện Reader |
+| Pipeline AI, chấm và quy tắc hồ sơ | C | B kiểm phản hồi, A đối chiếu bộ sự kiện và tích hợp |
+| Thử X1–X4 | B phụ trách màn hình và demo, C soạn logic Dạy Lạc, A dựng Dấu chân | T01–T07 → T14 → T10–T13. T08 và T09 là nhánh riêng |
+| Nghiệm thu | Người kiểm của từng phiếu, người có thẩm quyền tại cổng B15 | Lưu minh chứng đã loại dữ liệu riêng. Harness chỉ nhận mã nhóm |
+
+## Giao việc ngay
+
+A chạy B01f trên [web B01](../web/README.md) và đối chiếu [bản cũ](../prototype/index.html). B làm B01a/c/e. C làm B01b/d/g. Dùng [44 mẫu nháp](21-textbook-reference.md) để chọn phạm vi. Chỉ sửa phần web còn thiếu.
+
+- B01a + b + g → h → k. Chốt cách chấm và bộ đề giả.
+- B01c + f → i và j. Kết hợp e, h, i, j để chạy B01l trên điện thoại.
+- B01a + d + e → m. Cần l, m và đồng ý thực tế trước B01n. B01k và n hội tụ ở B01o để đối chiếu tiêu chí trước B02.
+
 ## Cách lập kế hoạch
 
 Ưu tiên kiểm chứng AI và trải nghiệm trẻ trước khi đầu tư hệ thống đầy đủ. Làm theo lát cắt chạy xuyên suốt, giữ an toàn/dữ liệu từ đầu. Prototype dữ liệu giả được tách khỏi MVP dành cho trẻ thật.
 
-Khung tham chiếu 6–8 tuần cho nhóm khoảng hai lập trình viên và hỗ trợ bán thời gian sản phẩm/thiết kế/QA, nếu phạm vi P0 khả thi và điều kiện ngoài kỹ thuật sẵn sàng. Chưa xác nhận nhân lực, ngân sách, stack/provider, ngày bắt đầu, nên không hứa hạn. Thí điểm trẻ thật đề xuất thêm 2 tuần sau cổng phát hành. Nếu một người làm hoặc benchmark không đạt, ước lượng lại khi có lát cắt đầu tiên.
+Ước lượng trong 23 là giờ công theo từng vai trò. Chốt lịch sau khi đo tải thực tế ở B01, cộng thời gian kiểm, sửa và chờ duyệt. Thí điểm trẻ thật đề xuất thêm 2 tuần sau cổng phát hành. Nếu một người làm hoặc benchmark không đạt, ước lượng lại khi có lát cắt đầu tiên.
 
 ## Các mốc theo đầu ra
 
@@ -24,7 +44,7 @@ Giữ ID B01–B16 để truy vết với tài liệu cũ và bổ sung B17 cho 
 
 | ID | Đầu việc | Phụ thuộc | Yêu cầu / nghiệm thu |
 | --- | --- | --- | --- |
-| B01 | Phỏng vấn, prototype learning/việc mẫu, nhân vật | Không | F13: bản mẫu mobile, quan sát, xác định phạm vi toán và nhóm tuổi thử, cập nhật PRD; dữ liệu giả cho B02 |
+| B01 | Phỏng vấn, prototype learning/việc mẫu, nhân vật | H00 đã xong | F13: bản mẫu mobile, quan sát, xác định phạm vi toán và nhóm tuổi thử, cập nhật PRD; dữ liệu giả cho B02 |
 | B02 | Benchmark provider cho text/vision/OCR/reasoning | B01 (bộ dữ liệu và phạm vi) | F05/F14: so các ứng viên trên cùng bộ, báo độ đúng/stage, cost/latency, fallback và điều kiện provider; chọn/thu hẹp có căn cứ |
 | B03 | ADR stack, auth, session/data, provider và deploy | B02 | Chốt stack theo năng lực, contract, quyền, storage/retention, rủi ro và phương án đổi; provider chỉ dùng trẻ thật sau cổng privacy |
 | B04 | Khung app, CI, migration, môi trường | B03 | Staging dữ liệu giả, môi trường tách, secret server; app checks được đăng ký riêng |

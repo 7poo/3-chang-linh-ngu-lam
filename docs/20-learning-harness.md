@@ -4,20 +4,7 @@
 
 ## 1. Tổ chức agent
 
-Một orchestrator backend điều phối theo stage cố định. Tách ba vai trò AI bằng schema, prompt và quyền đầu vào. Có thể dùng chung model qua gateway. Không cần ba tiến trình tự chủ, hội thoại nội bộ hoặc một agent quản lý tự quyết định gọi tool nào.
-
-| Thành phần | Được đọc | Trả ra | Kiểm tra và giới hạn |
-|---|---|---|---|
-| Intake và policy, code | Principal, session, task, quyền, media đã kiểm | Scope, stage, input đã giảm dữ liệu | Chặn sai scope trước dispatch. Áp dụng safety ở đầu vào và đầu ra |
-| Reader, AI/OCR | Một ảnh đã xử lý hoặc đoạn đề, ngôn ngữ | Danh sách câu, text, facts kèm vị trí, uncertainty theo 13 | Không giải. Thiếu hoặc nhiều câu thì cho trẻ sửa/chọn. Text rõ có thể bỏ qua model |
-| Math planner, AI khi parser không đủ | Một đề đã xác nhận, ID fact, danh sách template được phép và schema | Đề xuất template, vai trò, thứ tự bước và kế hoạch phép tính | Không ghi DB, không tự duyệt D. Không nhận lịch sử, ID gia đình, token hoặc toàn bộ đáp án ngân hàng |
-| Validator và mapper, code | Fact gốc, phương trình mẫu, release, output planner | verified_in_scope hoặc lý do dừng, map bước theo 17 | So khớp ngữ nghĩa trong mẫu hỗ trợ, kiểm từng toán hạng, đơn vị, ẩn, đáp số, DAG và D. Tính đúng số học chưa đủ |
-| Tutor, template trước, AI tùy chọn | Bước hiện tại, hint level tối đa, dữ kiện được phép, chỉ dẫn đã kiểm | Một câu hỏi hoặc gợi ý theo 13 | Không gửi đáp án của bước chưa cho phép. Kiểm lộ đáp án kể cả chữ, số và gợi ý lựa chọn. Khó kiểm thì chỉ dùng template |
-| Scorer, code | Câu trả lời có cấu trúc, rubric và log hỗ trợ | Attempt, outcome, support_before | Không chấm lời văn tự do bằng suy đoán. Tách event gợi ý khỏi kết quả |
-| Profile worker, code | Phiên completed còn quyền, attempt, release | Observation và snapshot | Kiểm quyền lại khi commit. Dùng transaction ở 18. Không gọi LLM |
-| Practice service, code | Track, evidence, grant, ngân hàng | Tối đa ba bài kèm lý do | Xếp theo 19. Nhãn từ reason_code đã duyệt. Không dùng model sinh đề trực tiếp cho trẻ |
-
-Ngoại tuyến có thể dùng model nháp đề giả, đáp án và phản ví dụ. Lưu vào vùng draft riêng. Chỉ phát hành sau kiểm tra tự động và hai vai trò duyệt ở 17. Không đưa ảnh hoặc hội thoại thật vào quy trình biên soạn.
+Xem [13 — phân vai agent và ranh giới quyền](13-ai-pipeline-design.md) để biết dữ liệu từng vai trò được đọc và trả. Dùng trình tự dưới đây để kiểm hợp đồng, lỗi và replay với cùng dữ kiện.
 
 ## 2. Hợp đồng thực thi
 

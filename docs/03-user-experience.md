@@ -4,6 +4,8 @@
 
 Giọng điệu theo [Companion Design](14-companion-design.md). Trẻ luôn thấy mình đang làm gì, có thể chọn bước tiếp theo, nhờ người lớn hoặc dừng. Ưu tiên hành động ngoài màn hình. Nhân vật AI tạo sự thân thiện và nhất quán, không ép duy trì tương tác.
 
+**Ca thiết kế chung.** Xem hai nhánh lỗi ở [02](02-prd-mvp.md). Nếu thử X1–X4 theo [22](22-hanh-trinh-kham-pha.md), mở minh họa tại bước đang vướng, mời Dạy Lạc sau khi kết thúc rồi cho chọn nghỉ. Thẻ phụ huynh nằm trong phiên phụ huynh. Không bắt trẻ qua trò chơi mới xem được cách làm.
+
 ## Bản đồ màn hình
 
 | Khu vực trẻ | Khu vực phụ huynh |

@@ -4,6 +4,77 @@
 
 Cá nhân hóa phục vụ cách hỗ trợ trẻ. MVP dùng hồ sơ khai báo, ngữ cảnh phiên/task và hồ sơ năng lực học tập giới hạn theo [15](15-learning-profile.md). Không suy ra hồ sơ tâm lý hay đặc điểm bền vững. Tách sự kiện quan sát khỏi nhận định; profile là dữ liệu riêng, có scope/consent/retention, không phải memory prompt.
 
+## Kiến trúc dữ liệu và thứ tự dựng DB
+
+**Đề xuất cho B03, B04 và các migration sau.** Dùng một CSDL quan hệ (ứng viên PostgreSQL), kho tệp riêng cho ảnh và worker đọc hàng đợi trong DB. Trình duyệt gọi API, không cầm khóa kho dữ liệu. Chưa cần CSDL vector cho luồng này. Bản web B01 dùng dữ liệu giả trong tab. Các bảng dưới đây là thiết kế đích.
+
+| Mốc · người làm | Dữ liệu cần dựng | Điều kiện chuyển bước |
+|---|---|---|
+| B04a, B05a · BE | Khóa, phiên bản migration, parent_users, families, child_profiles, consents, child_sessions, audit_events, action_requests | Tạo hai gia đình giả, hai trẻ cùng nhà. Chặn đọc và nối chéo ngay cả khi biết ID. Thử thu hồi phiên |
+| B06a, B07a · BE + FE | tasks, task_steps, task_events, parent_feedback | Mỗi lệnh hợp lệ đổi phiên bản và ghi sự kiện trong một giao dịch. Hai lần gửi cùng mã có một kết quả |
+| B08d, B09b, B10i/c · A nhận đầu vào từ B/C | guidance_sessions, guidance_events, messages, content_reports, media_assets, problem_versions, solution_versions | Luồng độc lập cho phép task_id rỗng. Sửa đề chặn lời giải cũ. Kho ảnh riêng chỉ giữ object trong hạn |
+| B11a, B12a, B13a/b · BE + Ops | Truy vấn tóm tắt từ sự kiện, khai báo của trẻ, deletion_requests, audit và dọn dữ liệu | Không lưu thêm bản sao chat vào báo cáo. Thử xóa, phục hồi bản sao lưu và kiểm tra không hiện dữ liệu cũ |
+| B17a/b · Toán + BE | Danh mục, release, rubric, bảng map và lượt thử theo [18](18-learning-data.md) | Đề cá nhân tách khỏi ngân hàng chung. Chỉ mở cơ hội khi có quyền, mỗi lượt nộp chấm một lần |
+| B17d/e/g · BE + AI + QA | Nguồn, hồ sơ, khiếu nại, lịch ôn, hàng đợi và gợi ý theo [18](18-learning-data.md) | Truy từ gợi ý về từng bước. Khi hết hạn, thu hồi hoặc báo sai thì chặn kết quả cũ trước khi tính lại |
+
+### Sơ đồ 1 · Ai sở hữu dữ liệu nào?
+
+Đọc từ trên xuống. Đường nối thể hiện quan hệ logic chính, khóa ghép vẫn mang đủ phạm vi. Một cha có thể có nhiều dòng con. Một phiên hướng dẫn gắn tối đa một việc.
+
+```mermaid
+flowchart TD
+    U["parent_users · chủ tài khoản"] --> F["families · gia đình"]
+    F --> C["child_profiles · từng trẻ"]
+    C --> A["consents · quyền từng mục đích"]
+    C --> L["child_sessions · phiên đăng nhập"]
+    C --> T["tasks · việc được giao"]
+    C --> G["guidance_sessions · phiên hướng dẫn"]
+    T -. "tùy chọn" .-> G
+    T --> TE["task_steps · task_events · parent_feedback"]
+    G --> GE["guidance_events · messages"]
+    G --> V["problem_versions · từng bản đề"]
+    V --> W["solution_versions · lời giải đã kiểm"]
+    C --> M["media_assets · mã tệp và hạn xóa"]
+    M -. "tệp tạm" .-> B[("Kho ảnh riêng")]
+```
+
+**Khóa bắt buộc.** Với dữ liệu của một trẻ, S = (family_id, child_id) lấy từ phiên đã kiểm. Tạo UNIQUE(family_id,id) trên child_profiles, UNIQUE(S,id) trên tasks và guidance_sessions. Ví dụ FK (family_id,child_id,task_id) của task_events trỏ (family_id,child_id,id) của tasks. Khi có step_ref, kiểm cả task_id cùng S. Menu ẩn ở FE không thay được kiểm quyền ở API. Dùng khóa theo cấp gia đình cho bản ghi chỉ thuộc gia đình.
+
+**Đường đọc chính.** Đề xuất chỉ mục tasks(S,scheduled_date,status,id), task_events(S,task_id,resulting_version), guidance_events(S,session_id,session_seq), consents(S,purpose,sequence) và media_assets(status,expires_at). Dùng UNIQUE cho thứ tự sự kiện phiên, thứ tự consent và khóa gửi lại theo phạm vi + tác nhân + client_action_id. Xem chỉ mục F15 ở [18](18-learning-data.md). Kiểm kế hoạch truy vấn trên dữ liệu giả trước khi chốt.
+
+### Sơ đồ 2 · Từ bài Toán đến thẻ tiến bộ
+
+```mermaid
+flowchart TD
+    A["Đề đã xác nhận + lời giải đã kiểm"] --> B["problem_maps · dạng TAKE_END"]
+    R["Danh mục đã duyệt · release, template, rubric"] --> B
+    B --> C["mapped_steps · PLAN và CALC"]
+    C --> D["learning_opportunities · một cơ hội mỗi bước"]
+    E["guidance_events · thứ tự nộp và gợi ý"] --> H["learning_attempts · từng lần nộp"]
+    D --> H
+    H --> O["learning_observations · kết quả có nguồn"]
+    O -->|"Bài ngân hàng hợp lệ"| S["snapshot_sources → learning_profile_snapshots"]
+    O -->|"Ảnh chỉ gợi ý kiểm lại"| K["recommendation_sources"]
+    S --> K
+    K --> N["recommendation_lines · thuộc một run"]
+    N --> P["recommendation_events · hiện, bắt đầu, bỏ qua, kết thúc"]
+```
+
+Mũi tên thể hiện dữ liệu được sử dụng, không phải thứ tự INSERT. Xem thêm [sơ đồ khóa ngoại F15](18-learning-data.md). Snapshot đếm bài chuẩn theo [19](19-practice-ranking.md). Ảnh chỉ tạo bằng chứng hỗ trợ. Xem khóa từng bảng và bảng nối ở [18](18-learning-data.md).
+
+### Ví dụ đọc và ghi cho phiên SB
+
+| Thao tác giả lập | Ghi / đọc trong DB | Kết quả cho người dùng |
+|---|---|---|
+| Trẻ tự hỏi, xác nhận đề B | Phiên SB, task_id rỗng. B-v1 → SOL-B → map MB → bước SP và SC | Trẻ được thử. Không có việc nào tự sinh |
+| Chọn 42 − 16, nhập 36 | Có quyền hồ sơ thì mở OP, OC. Ghi E1/A1 và E2/A2 theo thứ tự | Chọn đúng. Phần tính cần xem lại |
+| Xem gợi ý rồi sửa 26 | E3 là gợi ý, E4/A3 là lần nộp sau gợi ý. Khi kết thúc hợp lệ, worker tạo O1 và O2 | Hiện đúng sau gợi ý. Không tăng số bài chuẩn |
+| Xin ôn với cả hai quyền | Một run có dòng L1, nguồn O2, lý do CHECK_PHOTO nếu có bài đủ điều kiện | Mời thử phép tính mới. Hết bài hiển thị lựa chọn khác hoặc nghỉ |
+| Tắt dùng hồ sơ để chọn bài | Tăng access_epoch, chặn và dọn run, dòng và nguồn gợi ý. O2 chỉ giữ khi còn quyền hồ sơ và còn hạn | Có thể chọn bài chung. Không hiện lại gợi ý cá nhân kể cả từ cache |
+| Thu hồi hồ sơ hoặc xóa đề | Chặn nguồn và dẫn xuất liên quan ngay, hủy job cũ, dọn theo mục 4 của [18](18-learning-data.md) | Không phục hồi từ kết quả cũ khi cấp quyền lại |
+
+**Ranh giới lưu trữ.** Đề xuất ảnh tối đa 24 giờ, đề và lời giải 30 ngày. Hồ sơ trần 90 ngày nhưng không vượt hạn nguồn nên chuỗi phụ thuộc đề 30 ngày cũng tối đa 30 ngày. Quyền có thể hết trước. Các hạn này còn chờ duyệt. X1–X6 ở [22](22-hanh-trinh-kham-pha.md) chỉ dùng dữ liệu giả trong tab. Chưa cần bảng lưu thao tác kéo thả, ảnh làm việc nhà hay điểm “tự lập”.
+
 ## Mô hình dữ liệu P0
 
 Đây là schema logic, chưa phải migration. ID ngẫu nhiên; các đối tượng nghiệp vụ có created_at/updated_at. Mọi đối tượng thuộc gia đình/trẻ phải được kiểm nhất quán bằng khóa ngoại phù hợp (ưu tiên composite key khi cần) và query scope. Không cho gắn task, session, media khác child/family. Thời gian hệ thống lưu theo UTC, lịch ngày theo timezone gia đình.
@@ -39,26 +110,6 @@ Learning Profile Service dựng trạng thái từ learning_observations đã h�
 ### Phần cần bổ sung cho migration học tập
 
 Bảng trên là bản rút gọn. Khi viết migration F15 dùng [18 — dữ liệu và API](18-learning-data.md) cho khóa ghép, cột chi tiết và thời hạn. Chuỗi truy vết là phiên → phiên bản đề → phân loại → bước → cơ hội → lượt trả lời → quan sát → nguồn snapshot → lý do chọn bài. Danh mục và đề do đội nội dung duyệt tách khỏi đề riêng của từng trẻ. Ảnh có hạn 24 giờ, đề đã xác nhận có hạn riêng. Không suy từ trần 90 ngày rằng mọi bằng chứng đều sống đủ 90 ngày.
-
-## Quan hệ quan trọng
-
-```mermaid
-erDiagram
-    FAMILY ||--o{ CHILD : owns
-    CHILD ||--o{ TASK : has
-    CHILD ||--o{ GUIDANCE_SESSION : starts
-    TASK o|--o{ GUIDANCE_SESSION : links
-    TASK ||--o{ TASK_EVENT : records
-    GUIDANCE_SESSION ||--o{ GUIDANCE_EVENT : records
-    GUIDANCE_SESSION ||--o{ PROBLEM_VERSION : contains
-    PROBLEM_VERSION ||--o{ SOLUTION_VERSION : supports
-    CHILD ||--o{ LEARNING_OBSERVATION : demonstrates
-    COMPETENCY_INDICATOR ||--o{ LEARNING_OBSERVATION : measured_by
-    CHILD ||--o{ LEARNING_PROFILE_SNAPSHOT : has
-    COMPETENCY_INDICATOR ||--o{ LEARNING_PROFILE_SNAPSHOT : summarizes
-```
-
-Learning Profile Service tổng hợp observations từ task/session; chỉ xuất snapshot theo rule_version đã review. Liên kết evidence với task/session phải cùng trẻ và còn quyền. Snapshot không được đưa vào prompt như sự thật về trẻ.
 
 Liên kết task/session là tùy chọn, phải cùng trẻ. Với checklist độc lập, tiến độ được dựng từ guidance_events/step_ref và template version; không tạo task. Task event mới phải nằm trong transaction mutation; unique request xử lý retry. Không sửa lịch sử để “chỉnh” số liệu; tạo sự kiện mở lại/đính chính theo nghiệp vụ.
 

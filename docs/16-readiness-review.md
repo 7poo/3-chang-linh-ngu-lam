@@ -2,6 +2,10 @@
 
 **Ngày rà soát: 18/12/2026. Phạm vi: đối chiếu AI_Companion_docs_v0.3.zip với tài liệu trong repo và rà soát nguồn pháp lý chính thức được nêu ở dưới. Đây là review tài liệu, không phải kiểm toán bảo mật, tư vấn pháp lý, benchmark, thử nghiệm người dùng hay kiểm tra ứng dụng.**
 
+## Cập nhật ngày 21/12/2026
+
+Đã có [web B01](../web/README.md) chạy bằng dữ liệu giả và [minh chứng trước đây](../.harness/evidence/B01.json) cho một số kiểm tra giao diện. Chưa chốt phạm vi, chưa có quan sát với người dùng thật, DB, AI thực hoặc kết quả thí điểm. Các mục bên dưới ghi nhận thời điểm rà soát ban đầu. Theo dõi việc tiếp theo ở [07](07-delivery-plan.md).
+
 ## Kết luận
 
 Đặc tả đủ chi tiết để tiếp tục prototype và benchmark bằng dữ liệu giả. Repo chưa sẵn sàng cho một MVP vận hành với trẻ thật: chưa có quyết định phạm vi cuối, chưa có ứng dụng hoặc kiểm thử ứng dụng, chưa benchmark provider, chưa quan sát trẻ/phụ huynh dùng prototype và chưa có biên bản rà soát pháp lý, an toàn hay vận hành.

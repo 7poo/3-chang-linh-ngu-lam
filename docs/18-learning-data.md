@@ -2,6 +2,34 @@
 
 **Đặc tả logic đề xuất cho F15, ADR-004/005/007.** Chưa có migration hoặc database ứng dụng trong repo. [05](05-data-and-memory.md) đã có gia đình, consent, phiên, đề, lời giải, indicator, observation và snapshot. Các bảng đó đủ phác thảo lịch sử, còn thiếu liên kết tới tiêu chí từng bước, ngân hàng bài đã duyệt, lần trả lời trước gợi ý, phiên bản chính sách và phản hồi sau đề xuất. Tài liệu này mở rộng cùng các bảng, không tạo hồ sơ thứ hai.
 
+## Sơ đồ quan hệ cho người viết migration
+
+Đọc cùng [05 · Sơ đồ quyền sở hữu và vòng đời dữ liệu](05-data-and-memory.md). Sơ đồ rút gọn các liên kết chính của F15. Ký hiệu `||` là đúng một, `o{` là từ không đến nhiều, `o|` là không hoặc một. Tên trên đường nối là cột tham chiếu ở bảng con. Khóa cá nhân còn mang S theo mục 1.
+
+```mermaid
+erDiagram
+    guidance_sessions ||--o{ problem_versions : session_id
+    problem_versions ||--o{ solution_versions : problem_version_id
+    problem_versions ||--o{ problem_maps : problem_version_id
+    solution_versions o|--o{ problem_maps : solution_version_id
+    problem_maps ||--o{ mapped_steps : map_id
+    math_rubrics ||--o{ mapped_steps : rubric_id
+    math_item_steps o|--o{ mapped_steps : item_step_id
+    mapped_steps ||--o| learning_opportunities : mapped_step_id
+    learning_opportunities ||--o{ learning_attempts : opportunity_id
+    guidance_events ||--o| learning_attempts : event_id
+    learning_opportunities ||--o{ learning_observations : opportunity_id
+    learning_observations ||--o{ snapshot_sources : observation_id
+    learning_profile_snapshots ||--o{ snapshot_sources : snapshot_id
+    learning_observations ||--o{ recommendation_sources : observation_id
+    recommendation_lines ||--o{ recommendation_sources : line_id
+    recommendation_runs ||--o{ recommendation_lines : run_id
+```
+
+**Ví dụ ràng buộc cần thử trên DB giả.** Hai trẻ cùng nhà C1, C2 có hai phiên khác nhau. Gắn một attempt của C2 vào cơ hội OC của C1 phải bị FK ghép từ chối. Gắn A1 của OP vào post_attempt_id của OC cũng phải thất bại dù cùng trẻ. Gửi lại A3 với cùng mã lệnh không thêm lượt. Với OC có nhiều revision, chỉ một dòng được đánh dấu hiện hành. Chạy thêm tình huống ảnh B ở mục 3.
+
+**Thứ tự tạo bảng.** Dựng danh mục và bảng phiên trước map. Tạo opportunity trước attempt, sau đó tạo observation và hai bảng nguồn khi cả hai đầu đã có. Với tham chiếu vòng như phiên và phiên bản đề đang chọn, thêm FK cho active_problem_version sau khi cả hai bảng tồn tại. Cho phép giá trị rỗng khi chưa có đề. Khóa ghép phải bảo đảm cùng phiên.
+
 ## 1. Quy ước khi viết migration
 
 - ID ngẫu nhiên, thời gian UTC, ngày luyện theo timezone gia đình chụp tại thời điểm ghi. Mặc định NOT NULL, dấu ? là nullable. Mỗi bảng có id làm PK trừ bảng nối ghi PK riêng. Mọi phiên bản nội dung đã phát hành bất biến, tham chiếu **ID của phiên bản**, không resolve sang latest. Dùng release mới khi sửa. Trạng thái duyệt có lịch sử.
