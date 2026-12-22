@@ -20,7 +20,7 @@
 | B | 26 / 173 | 24 | 24 | 197 | 6 | 38 | 27 |
 | C | 22 / 184 | 26 | 12 | 196 | 4 | 10 | 32 |
 
-**70 phiếu B · 551 giờ.** Giữ 60 mã cũ, thêm 5 phiếu hợp đồng B03d–h và 5 phiếu tách trách nhiệm B08d, B10i/j/k, B16c. Giờ là ước lượng công thực hiện, chưa tính kiểm chéo, họp, vòng sửa hoặc thời gian chờ duyệt. Đo lại sau B01. Phạm vi sản phẩm và điều kiện B17 vẫn theo [09](09-decisions-and-open-questions.md) và harness.
+**67 phiếu B · 519 giờ.** MVP: bỏ B02a, B02c, B02d, chọn nhà cung cấp mặc định ở B03c; B02b giữ lại để dựng adapter. Giữ 60 mã cũ, thêm 5 phiếu hợp đồng B03d–h và 5 phiếu tách trách nhiệm B08d, B10i/j/k, B16c. Giờ là ước lượng công thực hiện, chưa tính kiểm chéo, họp, vòng sửa hoặc thời gian chờ duyệt. Đo lại sau B01. Phạm vi sản phẩm và điều kiện B17 vẫn theo [09](09-decisions-and-open-questions.md) và harness.
 
 **14 phiếu T · 61 giờ.** T01 chọn cảnh thử. T01–T07 và T10–T14 tạo bản thử X1–X4 với dữ liệu giả (51 giờ). T14 tách phần giao diện phụ huynh khỏi T07, làm trước T10. T08 và T09 thử riêng X5–X6 (+10 giờ). Các phiếu T không chặn B01 hoặc cấp phép thử với trẻ. Xem [22](22-hanh-trinh-kham-pha.md).
 
@@ -408,21 +408,6 @@
   - AI · Kiểm A · Chờ phiếu B01h (C)
   - Bàn giao — Tạo đề chữ, ảnh tự dựng rõ, mờ và nhiều câu, kèm đáp án và ca phải hỏi lại. Lập danh sách phần cần bổ sung ở B02.
   - Đạt khi — Mở được bộ giả có mã ca, phiên bản, nguồn, đáp án và kỳ vọng. Không tính đây là benchmark đầy đủ.
-
-### B02 · So sánh nhà cung cấp AI — Chờ nhóm B01
-
-- [ ] **B02a · Hoàn thiện bộ đánh giá và tập giữ lại** (16h)
-  - QA · Kiểm A · Chờ phiếu —
-  - Bàn giao — Từ bộ giả B01, lập ma trận 120 ca đề xuất ở 08. Tách họ biến thể và khóa tập kiểm cuối trước khi đo.
-  - Đạt khi — Có phân bố ca, đáp án đã rà, phiên bản, tiêu chí đạt và cách quản lý ca tranh chấp.
-- [ ] **B02c · Lập bảng điều kiện nhà cung cấp** (6h)
-  - An toàn · Kiểm B · Chờ phiếu —
-  - Bàn giao — Ghi phiên bản model, chính sách lưu, xóa, vị trí xử lý, chuyển dữ liệu và căn cứ từ tài liệu nhà cung cấp.
-  - Đạt khi — Mỗi lựa chọn có nguồn, ngày kiểm và điểm chưa rõ. Không gửi dữ liệu trẻ thật.
-- [ ] **B02d · Đo và đề xuất phương án AI** (10h)
-  - AI · Kiểm A · Chờ phiếu B02a (C), B02b (B), B02c (C)
-  - Bàn giao — Chạy cùng bộ giả đã khóa trong hạn mức được phép. Tách kết quả mô phỏng khỏi gọi thật. A giữ tập kiểm cuối đã khóa, đối chiếu kết quả chạy với cấu hình. B không chỉnh adapter theo tập này.
-  - Đạt khi — Báo độ đúng, độ phủ, từ chối, lỗi nghiêm trọng, p95 và chi phí theo từng đường. Đề xuất chọn hoặc thu hẹp.
 
 ### B03 · Chốt phạm vi và kiến trúc — Chờ nhóm B02
 
