@@ -1,0 +1,24 @@
+.night { display: flex; flex-direction: column; gap: 10px; padding: 10px 10px 8px; border: 2.5px solid #253653; border-radius: 26px; background: #2b3766; color: #fff; }
+.stars { width: 100%; }
+.row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 5rem), 1fr)); gap: 6px; }
+.row button { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; min-height: 48px; padding: 0 2px 8px; border: 2px solid transparent; border-radius: 18px; background: none; color: #fff; font: inherit; font-weight: 800; cursor: pointer; }
+.row button:nth-child(2) { translate: 0 14px; }
+.row button:disabled { cursor: default; }
+.row button:focus-visible { outline: 3px solid #fff; }
+.row button[aria-expanded="true"] { border-color: #fff; background: rgba(255, 255, 255, .12); }
+.row svg { width: 100%; max-width: 92px; }
+.paper { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; padding: 12px; border-radius: 16px; background: #fff8e3; color: #253653; }
+.paper p { margin: 0; font-weight: 700; text-align: center; }
+.paper label { display: flex; flex-direction: column; gap: 4px; font-weight: 800; }
+.paper input { width: 100%; min-height: 50px; padding: 8px 14px; border: 2px solid #253653; border-radius: 14px; background: #fff; font: inherit; color: #253653; }
+.paper .seen { font-weight: 800; }
+.done { margin: 0; font-weight: 800; text-align: center; }
+.done:empty { display: none; }
+.month { padding: 12px 14px; border: 2.5px solid #2b3766; border-radius: 20px; background: #fff8e3; color: #253653; }
+.month h2 { margin: 0 0 4px; }
+.month dl { margin: 0 0 6px; }
+.month dt { display: flex; align-items: center; gap: 6px; font-weight: 800; font-size: .9375rem; }
+.month dt i { width: 14px; height: 16px; border: 2px solid #253653; border-radius: 50%; }
+.month dd { margin: 0 0 6px 20px; overflow-wrap: anywhere; }
+.reply { display: inline-block; margin: 0 0 8px; padding: 4px 10px; border: 2px dashed #9c1d55; border-radius: 10px; background: #fdeaf1; color: #7a1442; font-weight: 800; }
+.seek { display: flex; justify-content: center; min-height: 48px; margin: 0 0 8px; text-decoration: none; }

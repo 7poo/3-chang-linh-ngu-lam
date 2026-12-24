@@ -14,6 +14,18 @@
       "timeout_seconds": 300
     },
     {
+      "id": "web-typecheck",
+      "scope": "application",
+      "argv": ["node", "web/node_modules/typescript/bin/tsc", "-p", "web/tsconfig.json", "--noEmit"],
+      "timeout_seconds": 90
+    },
+    {
+      "id": "web-tests",
+      "scope": "application",
+      "argv": ["node", "web/scripts/run-tests.mjs"],
+      "timeout_seconds": 180
+    },
+    {
       "id": "math-prototype",
       "scope": "application",
       "argv": ["node", "--test", "tests/math.test.js"],
@@ -35,7 +47,7 @@
       "id": "harness-tests",
       "scope": "harness",
       "argv": ["{python}", "-m", "unittest", "discover", "-s", "tests", "-p", "test_*.py", "-v"],
-      "timeout_seconds": 90
+      "timeout_seconds": 240
     }
   ],
   "providers": {

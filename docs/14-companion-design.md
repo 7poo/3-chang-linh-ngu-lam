@@ -61,6 +61,8 @@ State UI lấy từ runtime/result đã kiểm và task/session state, không t�
 
 Cách xưng hô (ví dụ “mình” – “con”) cần thử mức tự nhiên với người dùng/độ tuổi; thống nhất sau khi chốt persona. Giảm từ chuyên môn với trẻ, giải thích trạng thái thay vì thông tin triển khai. Không yêu cầu trẻ đọc disclaimer dài; cung cấp giải thích ngắn theo ngữ cảnh và đường xem lại.
 
+**Hiểu bằng hình, ít chữ.** Lạc truyền ý bằng tư thế, hình đồ vật và biểu tượng trước, chữ sau. Mỗi lượt thoại một ý, tối đa khoảng tám từ, không đọc lại tên nút. Lạc không đứng trong thẻ chữ dài: ở màn chính hình lớn 128–144 px, trong danh sách nhỏ ≤ 64 px. Trạng thái trống là Lạc kèm một nút. Giải thích đầy đủ nằm sau `ⓘ`. Xem ngân sách chữ ở [23](23-chia-task.md#ux-ba-me).
+
 ## Điều chỉnh theo nhóm tuổi (giả thuyết để thử)
 
 | Nhóm | Trình bày | Tương tác |

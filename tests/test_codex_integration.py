@@ -23,7 +23,7 @@ class CodexIntegrationTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory(prefix="codex-native-harness-")
         self.root = Path(self.temp.name) / "repo with spaces"
         shutil.copytree(ROOT, self.root, ignore=shutil.ignore_patterns(
-            ".git", ".venv", "node_modules", "__pycache__", "reports", "local", "write.lock",
+            ".git", ".venv", "node_modules", ".next", ".data", "__pycache__", "reports", "local", "write.lock",
             ".env", ".env.*", "*.pem", "settings.local.json", "CLAUDE.local.md"))
         atomic_json(self.root / ".harness/state.json", {"schema_version": 1, "active_task": None,
                     "tasks": {"H00": {"status": "done"}}, "last_verification": None})

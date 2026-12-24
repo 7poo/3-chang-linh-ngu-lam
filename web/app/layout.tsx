@@ -13,6 +13,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="vi">
       <body>
+        <a className="skip" href="#noi-dung">Bỏ qua, tới nội dung</a>
         <StoreProvider>{children}</StoreProvider>
       </body>
     </html>

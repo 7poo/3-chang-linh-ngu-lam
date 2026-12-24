@@ -1,0 +1,1443 @@
+# Hợp đồng API đã khớp mã máy chủ trong web/server và web/app/api. Nhóm /api/agent không thuộc phạm vi này (việc của người B/C).
+# Dữ liệu trong ví dụ là giả. Không có route /api/context: server/context là thư viện nội bộ cho tầng AI về sau.
+# Quy ước cho fixtures.test.ts: mỗi schema cấp 1 viết "required: [a, b]" trên MỘT dòng, operationId viết một dòng.
+openapi: 3.1.0
+info:
+  title: Lạc API
+  version: 0.6.0
+  description: |
+    Quyền suy ra ở server từ cookie phiên httpOnly (Principal: familyId, role, childId?, purposes, accessEpoch).
+    Không route nào dùng familyId, role, purposes hay accessEpoch do client gửi làm căn cứ quyền. Route khai báo additionalProperties false
+    gặp trường lạ trả 400 unknown_field. Id trong đường dẫn chỉ là tham chiếu và luôn được đối chiếu với Principal.
+    Tài nguyên ngoài phạm vi (gia đình khác, trẻ khác) trả 404 như không tồn tại. Sai vai trò: 403 forbidden_role hoặc forbidden.
+    Lỗi luôn có dạng {error:{code,message}}. 401 chưa/hết phiên, 403 sai vai trò hoặc đồng ý bị thu hồi, 404 ngoài phạm vi, 409 xung đột hoặc sai trạng thái,
+    413 quá lớn, 415 sai content-type, 422 sai đầu vào, 429 hạn mức hoặc khóa đăng nhập, 500 lỗi máy chủ.
+    Gửi lại an toàn: tạo việc và lời nhắn cần header Idempotency-Key; hành động trên việc cần client_action_id trong body.
+    Cùng khóa cùng nội dung trả kết quả cũ. Cùng khóa khác nội dung: 409 idempotency_conflict. Việc có version cần expected_version; lệch: 409 version_conflict.
+    R3-01 (cookie dùng chung giữa các tab): client gửi header `x-lac-expect: {role}|{familyId}|{childId hoặc rỗng}|{expiresAt của phiên}` (danh tính tab đang tin, lấy từ /api/auth/me)
+    với mọi API trừ /api/auth/*. Không khớp principal thực của cookie: 409 session_changed, không trả dữ liệu. Không có header: hành vi cũ. Client nhận 409/401 hoặc khi tab được focus thì
+    xác minh /api/auth/me và xóa dữ liệu tab. R4-01: nếu vai trò hoặc gia đình đổi (ví dụ tab trẻ gặp cookie phụ huynh) tab KHÔNG tự nhận danh tính mới: khóa ở màn "Phiên đã thay đổi" và
+    chỉ vào khu ba mẹ sau khi nhập lại PIN. Chỉ trẻ → trẻ khác cùng gia đình (giao máy) được nạp lại thẳng. Header là lớp nhất quán của client; quyền thật vẫn theo cookie
+    (không có header: API trả đúng dữ liệu của principal, tương thích client cũ).
+    Máy trạng thái việc chạy tất định ở server. Không có đường nào cho AI hay agent xác nhận hoàn thành; chỉ phiên phụ huynh gọi được parent_confirm.
+servers:
+  - url: http://localhost:3000
+security:
+  - sessionCookie: []
+paths:
+  /api/health:
+    get:
+      operationId: getHealth
+      tags: [health]
+      summary: "Kiểm tra sống và DB. Quyền - công khai, không dữ liệu người dùng."
+      security: []
+      responses:
+        "200": {description: "Ổn", content: {application/json: {schema: {$ref: "#/components/schemas/HealthResponse"}}}}
+        "500": {$ref: "#/components/responses/Error"}
+  /api/auth/register:
+    post:
+      operationId: registerFamily
+      tags: [auth]
+      summary: "Phụ huynh tạo gia đình (login, PIN 6-12 chữ số). Quyền - công khai. Đặt cookie phiên phụ huynh."
+      security: []
+      requestBody: {required: true, content: {application/json: {schema: {$ref: "#/components/schemas/RegisterRequest"}}}}
+      responses:
+        "201": {description: "Đã tạo", content: {application/json: {schema: {$ref: "#/components/schemas/LoginResponse"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+  /api/auth/login:
+    post:
+      operationId: parentLogin
+      tags: [auth]
+      summary: "Phụ huynh đăng nhập bằng login + PIN. Quyền - công khai. Sai 5 lần bị khóa tạm 429."
+      security: []
+      requestBody: {required: true, content: {application/json: {schema: {$ref: "#/components/schemas/LoginRequest"}}}}
+      responses:
+        "200": {description: "Đã đăng nhập", content: {application/json: {schema: {$ref: "#/components/schemas/LoginResponse"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "429": {$ref: "#/components/responses/Error"}
+  /api/auth/logout:
+    post:
+      operationId: logout
+      tags: [auth]
+      summary: "Kết thúc phiên hiện tại (trẻ hoặc phụ huynh), thu hồi phía server và xóa cookie."
+      responses:
+        "200": {description: "Đã kết thúc", content: {application/json: {schema: {$ref: "#/components/schemas/OkResponse"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+  /api/auth/me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      summary: "Principal do server suy ra từ cookie. Phiên trẻ có thêm nickname và ageBand của chính trẻ (không có tuổi chính xác). Tham số client bị bỏ qua."
+      responses:
+        "200": {description: "OK", content: {application/json: {schema: {$ref: "#/components/schemas/MeResponse"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+  /api/auth/switch-to-parent:
+    post:
+      operationId: switchToParent
+      tags: [auth]
+      summary: "Quyền - trẻ. Kết thúc phiên trẻ; phụ huynh phải đăng nhập lại bằng PIN."
+      responses:
+        "200": {description: "Đã kết thúc phiên trẻ", content: {application/json: {schema: {$ref: "#/components/schemas/SwitchResponse"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+  /api/family:
+    get:
+      operationId: getFamily
+      tags: [family]
+      summary: "Quyền - parent. Gia đình và các hồ sơ trẻ kèm trạng thái đồng ý."
+      responses:
+        "200": {description: "OK", content: {application/json: {schema: {$ref: "#/components/schemas/FamilyResponse"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+  /api/family/children:
+    get:
+      operationId: listChildren
+      tags: [family]
+      summary: "Quyền - parent. Tất cả trẻ trong nhà."
+      responses:
+        "200": {description: "OK", content: {application/json: {schema: {$ref: "#/components/schemas/ChildListResponse"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+    post:
+      operationId: createChild
+      tags: [family]
+      summary: "Quyền - parent. Không nhận family_id. Mọi đồng ý ban đầu là chưa cấp. R3-03: kiểm lại phiên phụ huynh trong giao dịch ghi (phiên bị thu hồi giữa chừng - 401, không tạo hồ sơ). Vòng 27: header Idempotency-Key tùy chọn (8-100 ký tự A-Za-z0-9_-). Cùng nhà + cùng khóa + cùng nickname/age - 200 và trả lại hồ sơ đã tạo (không tạo bản thứ hai, an toàn khi mất phản hồi POST); cùng khóa khác nội dung - 409 idempotency_conflict."
+      parameters: [{name: Idempotency-Key, in: header, required: false, schema: {type: string, pattern: "^[A-Za-z0-9_-]{8,100}$"}}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: "#/components/schemas/CreateChildRequest"}}}}
+      responses:
+        "200": {description: "Phát lại: hồ sơ đã tạo bằng cùng Idempotency-Key", content: {application/json: {schema: {$ref: "#/components/schemas/ChildEnvelope"}}}}
+        "201": {description: "Đã tạo", content: {application/json: {schema: {$ref: "#/components/schemas/ChildEnvelope"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+  /api/family/children/{childId}:
+    parameters: [{$ref: "#/components/parameters/ChildId"}]
+    patch:
+      operationId: updateChild
+      tags: [family]
+      summary: "Quyền - parent cùng nhà. Sửa nickname và/hoặc ageBand. Đổi nhóm tuổi chỉ đổi tuổi khi tuổi hiện tại chưa nằm trong nhóm mới. Trẻ gọi - 403, nhà khác - 404."
+      requestBody: {required: true, content: {application/json: {schema: {$ref: "#/components/schemas/UpdateChildRequest"}}}}
+      responses:
+        "200": {description: "Đã sửa", content: {application/json: {schema: {$ref: "#/components/schemas/ChildEnvelope"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "422": {$ref: "#/components/responses/Error"}
+  /api/family/children/{childId}/consents:
+    parameters: [{$ref: "#/components/parameters/ChildId"}]
+    put:
+      operationId: setChildConsent
+      tags: [family]
+      summary: "Quyền - parent. Bật/tắt một mục đích. Cùng một dịch vụ với PATCH /api/consent/{childId}: tăng access_epoch (vô hiệu phiên đang chạy), ghi sổ cái + audit, hủy job của mục đích bị thu hồi. policy_version tùy chọn (mặc định p0.1). Trẻ đang/đã bị xóa: 404."
+      requestBody: {required: true, content: {application/json: {schema: {$ref: "#/components/schemas/SetConsentRequest"}}}}
+      responses:
+        "200": {description: "Đã ghi", content: {application/json: {schema: {$ref: "#/components/schemas/ChildEnvelope"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+  /api/family/children/{childId}/session:
+    parameters: [{$ref: "#/components/parameters/ChildId"}]
+    post:
+      operationId: createChildSession
+      tags: [family]
+      summary: "Quyền - parent. Cấp phiên trẻ giới hạn (TTL mặc định 30 phút, tối đa 120; purposes là tập con đồng ý hiện có). Thu hồi phiên phụ huynh của thiết bị này nên quay lại phải nhập PIN."
+      requestBody: {required: true, content: {application/json: {schema: {$ref: "#/components/schemas/ChildSessionRequest"}}}}
+      responses:
+        "201": {description: "Đã cấp, đặt cookie phiên trẻ", content: {application/json: {schema: {$ref: "#/components/schemas/ChildSessionResponse"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+    delete:
+      operationId: revokeChildSessions
+      tags: [family]
+      summary: "Quyền - parent. Thu hồi mọi phiên của trẻ và tăng access_epoch."
+      responses:
+        "200": {description: "Đã thu hồi", content: {application/json: {schema: {$ref: "#/components/schemas/RevokedResponse"}}}}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+  /api/auth/child-login:
+    post:
+      operationId: childLogin
+      tags: [auth]
+      summary: "Không cần đăng nhập. MÁY CỦA BÉ đăng nhập bằng tài khoản riêng của bé (tên đăng nhập + PIN 4-6 số, do phụ huynh tạo) và nhận cookie phiên trẻ httpOnly riêng của máy đó; phiên phụ huynh ở máy khác không bị ảnh hưởng. Thời lượng phiên là sessionMinutes của tài khoản (mặc định 30, tối đa 120); purposes = đồng ý HIỆN HÀNH; access_epoch lấy lúc đăng nhập nên thu hồi/đổi đồng ý cắt phiên. Sai (tên lạ, PIN sai, tài khoản tạm khóa, trẻ đang xóa) đều trả cùng 401 bad_credentials. Khóa: 5 lần sai/tài khoản thì khóa 5 phút, 10 lần sai/10 phút/IP; đang khóa thì kể cả PIN đúng cũng 429 login_locked. Máy đang mang phiên phụ huynh còn sống: 409 device_has_parent (không đè), kể cả khi tab gửi danh tính cũ (x-lac-expect lệch); chỉ các lỗi 'chưa có/hết/bị thu hồi phiên' mới được bỏ qua, mọi lỗi khác được trả về. Kiểm khóa và đếm sai nằm trong giao dịch ghi: giữ chỗ một lượt thử TRƯỚC khi băm PIN (số lượt sai + đang chạy không bao giờ vượt 5) và kiểm lại khóa SAU khi băm, nên yêu cầu đồng thời không dò quá giới hạn và PIN đúng đến sau khi tài khoản vừa bị khóa vẫn bị 429. Không bao giờ cấp vai phụ huynh. Mỗi bé một máy đang đăng nhập: đăng nhập lại thay máy cũ."
+      requestBody: {required: true, content: {application/json: {schema: {$ref: "#/components/schemas/LoginRequest"}}}}
+      security: []
+      responses:
+        "201": {description: "Đã đăng nhập, đặt cookie phiên trẻ", content: {application/json: {schema: {$ref: "#/components/schemas/ChildSessionResponse"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "429": {$ref: "#/components/responses/Error"}
+  /api/family/children/{childId}/account:
+    parameters: [{$ref: "#/components/parameters/ChildId"}]
+    get:
+      operationId: getChildAccount
+      tags: [family]
+      summary: "Quyền - parent. Trạng thái tài khoản của bé: có chưa, tên đăng nhập (không bao giờ có PIN), tạm khóa, đang khóa vì nhập sai, máy của bé đang đăng nhập."
+      responses:
+        "200": {description: "OK", content: {application/json: {schema: {$ref: "#/components/schemas/ChildAccountStatus"}}}}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+    post:
+      operationId: createChildAccount
+      tags: [family]
+      summary: "Quyền - parent. Tạo tài khoản cho bé (mỗi bé một tài khoản). login tùy chọn (3-30 ký tự a-z0-9 . _ -, duy nhất toàn hệ thống kể cả tên phụ huynh, không phân biệt hoa thường; bỏ trống thì máy chủ gợi ý dạng be-4821); pin tùy chọn 4-6 số, không nhận PIN dễ đoán (1111, 1234, 4321), bỏ trống thì máy chủ sinh 6 số. PIN chỉ lưu băm scrypt và chỉ trả MỘT lần ở phản hồi này. Phiên phụ huynh không đổi."
+      requestBody: {required: false, content: {application/json: {schema: {$ref: "#/components/schemas/CreateChildAccountRequest"}}}}
+      responses:
+        "201": {description: "Đã tạo", content: {application/json: {schema: {$ref: "#/components/schemas/ChildAccountSecret"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "422": {$ref: "#/components/responses/Error"}
+    patch:
+      operationId: updateChildAccount
+      tags: [family]
+      summary: "Quyền - parent. disabled=true tạm khóa và cắt mọi phiên đang mở của bé; disabled=false bật lại; sessionMinutes đổi thời lượng cho các lần đăng nhập sau."
+      requestBody: {required: true, content: {application/json: {schema: {$ref: "#/components/schemas/UpdateChildAccountRequest"}}}}
+      responses:
+        "200": {description: "Đã đổi", content: {application/json: {schema: {$ref: "#/components/schemas/ChildAccountStatus"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+    delete:
+      operationId: deleteChildAccount
+      tags: [family]
+      summary: "Quyền - parent. Xóa tài khoản đăng nhập của bé (hồ sơ và việc của bé giữ nguyên) và cắt mọi phiên."
+      responses:
+        "200": {description: "Đã xóa", content: {application/json: {schema: {type: object, properties: {deleted: {type: boolean}}}}}}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+  /api/family/children/{childId}/account/reset-pin:
+    parameters: [{$ref: "#/components/parameters/ChildId"}]
+    post:
+      operationId: resetChildPin
+      tags: [family]
+      summary: "Quyền - parent. Đặt lại PIN của bé (tự sinh 6 số nếu không gửi pin). PIN mới chỉ hiện một lần; mọi phiên đang mở của bé bị cắt; đếm sai và khóa tạm được xóa. \"Đăng xuất máy của con\" dùng DELETE /api/family/children/{childId}/session."
+      requestBody: {required: false, content: {application/json: {schema: {type: object, properties: {pin: {type: string, pattern: "^[0-9]{4,6}$"}}}}}}
+      responses:
+        "200": {description: "Đã đặt lại", content: {application/json: {schema: {$ref: "#/components/schemas/ChildAccountSecret"}}}}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "422": {$ref: "#/components/responses/Error"}
+  /api/tasks:
+    get:
+      operationId: listTasks
+      tags: [tasks]
+      summary: "Quyền - parent (lọc child_id tùy chọn, thuộc nhà) hoặc trẻ (chỉ việc không phải nháp của mình, bỏ qua child_id). Dùng date hoặc from+to (gồm hai đầu, tối đa 62 ngày), không dùng cả hai."
+      parameters:
+        - {name: date, in: query, required: false, schema: {type: string, format: date}, description: Một ngày. Bắt buộc nếu không có from/to}
+        - {name: from, in: query, required: false, schema: {type: string, format: date}}
+        - {name: to, in: query, required: false, schema: {type: string, format: date}}
+        - {name: child_id, in: query, required: false, schema: {type: string}, description: Chỉ để lọc cho parent. Không phải căn cứ quyền.}
+      responses:
+        "200": {description: "OK", content: {application/json: {schema: {$ref: "#/components/schemas/TaskListResponse"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+    post:
+      operationId: createTask
+      tags: [tasks]
+      summary: "Quyền - parent. Tạo bản nháp hoặc giao ngay (assign). Việc cap có 3-7 bước (mặc định bộ bước chuẩn bị cặp)."
+      parameters:
+        - {$ref: "#/components/parameters/IdempotencyKey"}
+      requestBody: {required: true, content: {application/json: {schema: {$ref: "#/components/schemas/CreateTaskRequest"}}}}
+      responses:
+        "201": {description: "Đã tạo", content: {application/json: {schema: {$ref: "#/components/schemas/Task"}}}}
+        "200": {description: "Gửi lại cùng Idempotency-Key, trả kết quả cũ", content: {application/json: {schema: {$ref: "#/components/schemas/Task"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "422": {$ref: "#/components/responses/Error"}
+  /api/tasks/suggest:
+    post:
+      operationId: suggestTask
+      tags: [tasks]
+      summary: "Quyền - parent; child_id phải thuộc nhà. Gợi ý tên, loại việc và các bước từ một câu. Không tạo hay lưu việc, không ghi log câu gõ. Tối đa 20 lần / 10 phút mỗi gia đình. Mặc định dùng mẫu soạn sẵn (LAC_AI_MODE=mock)."
+      requestBody: {required: true, content: {application/json: {schema: {$ref: "#/components/schemas/SuggestTaskRequest"}}}}
+      responses:
+        "200": {description: "Gợi ý", content: {application/json: {schema: {$ref: "#/components/schemas/TaskSuggestion"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "429": {$ref: "#/components/responses/Error"}
+  /api/tasks/{taskId}:
+    parameters: [{$ref: "#/components/parameters/TaskId"}]
+    get:
+      operationId: getTask
+      tags: [tasks]
+      summary: "Quyền - parent cùng nhà hoặc trẻ được giao (bản nháp là 404 với trẻ). Có events đã lọc."
+      responses:
+        "200": {description: "OK", content: {application/json: {schema: {$ref: "#/components/schemas/Task"}}}}
+        "404": {$ref: "#/components/responses/Error"}
+    patch:
+      operationId: updateTask
+      tags: [tasks]
+      summary: "Quyền - parent. Chỉ ở trạng thái draft, assigned, in_progress. Cần expected_version."
+      requestBody: {required: true, content: {application/json: {schema: {$ref: "#/components/schemas/UpdateTaskRequest"}}}}
+      responses:
+        "200": {description: "Đã sửa", content: {application/json: {schema: {$ref: "#/components/schemas/Task"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "422": {$ref: "#/components/responses/Error"}
+  /api/tasks/{taskId}/actions:
+    parameters: [{$ref: "#/components/parameters/TaskId"}]
+    post:
+      operationId: taskAction
+      tags: [tasks]
+      summary: "Máy trạng thái tất định (lib/tasks.ts applyAction); vai trò lấy từ phiên. Parent - assign, parent_confirm, reopen, reopen_confirmed (cần reason và step_id), cancel. Trẻ - start, pause, resume, request_help, resolve_help, child_report_done, reopen (chỉ từ child_reported_done, tùy chọn step_id để mở lại bước của mình), cancel (việc tự chọn), set_plan (kế hoạch Khi… thì…, cần plan là mã hoặc null; chỉ việc assigned hoặc in_progress; 422 invalid_plan). Trẻ không thể parent_confirm (403 forbidden). Mô hình/agent không gọi route này."
+      requestBody: {required: true, content: {application/json: {schema: {$ref: "#/components/schemas/TaskActionRequest"}}}}
+      responses:
+        "200": {description: "Đã ghi (hoặc kết quả cũ khi gửi lại)", content: {application/json: {schema: {$ref: "#/components/schemas/Task"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "422": {$ref: "#/components/responses/Error"}
+  /api/tasks/{taskId}/steps/{stepId}/actions:
+    parameters: [{$ref: "#/components/parameters/TaskId"}, {$ref: "#/components/parameters/StepId"}]
+    post:
+      operationId: taskStepAction
+      tags: [tasks]
+      summary: "Quyền - trẻ được giao, việc đang in_progress. mark_step_done, undo_step, hoặc ask_hint (ghi sự kiện xem gợi ý, không đổi trạng thái bước)."
+      requestBody: {required: true, content: {application/json: {schema: {$ref: "#/components/schemas/StepActionRequest"}}}}
+      responses:
+        "200": {description: "Đã ghi", content: {application/json: {schema: {$ref: "#/components/schemas/Task"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "422": {$ref: "#/components/responses/Error"}
+  /api/tasks/{taskId}/feedback:
+    parameters: [{$ref: "#/components/parameters/TaskId"}]
+    post:
+      operationId: sendTaskFeedback
+      tags: [tasks]
+      summary: "Quyền - parent. Lời nhắn 1-280 ký tự, đã lọc ký tự điều khiển."
+      parameters:
+        - {$ref: "#/components/parameters/IdempotencyKey"}
+      requestBody: {required: true, content: {application/json: {schema: {$ref: "#/components/schemas/FeedbackRequest"}}}}
+      responses:
+        "201": {description: "Đã ghi", content: {application/json: {schema: {$ref: "#/components/schemas/Task"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "422": {$ref: "#/components/responses/Error"}
+  /api/journal/{childId}:
+    parameters: [{$ref: "#/components/parameters/ChildId"}]
+    get:
+      operationId: listJournal
+      tags: [journal]
+      summary: "Quyền - parent cùng nhà. Sự kiện hành trình trong khoảng from..to (tối đa 366 ngày), gộp nhật ký (chỉ khi đồng ý growth_journal), việc đã xong và bài Toán (chỉ khi đồng ý learning_profile)."
+      parameters:
+        - {name: from, in: query, required: true, schema: {type: string, format: date}}
+        - {name: to, in: query, required: true, schema: {type: string, format: date}}
+      responses:
+        "200": {description: "OK", content: {application/json: {schema: {$ref: "#/components/schemas/JournalRange"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+    post:
+      operationId: createJournalNote
+      tags: [journal]
+      summary: "Quyền - parent cùng nhà và đồng ý growth_journal. Ghi điều ba mẹ đã thấy. Cùng khóa cùng nội dung trả 200; đã xóa rồi gửi lại là 409 entry_deleted; hơn 60 lần ghi trong 10 phút là 429 rate_limited."
+      parameters:
+        - {name: Idempotency-Key, in: header, required: true, schema: {type: string, minLength: 8, maxLength: 100}}
+      requestBody: {required: true, content: {application/json: {schema: {$ref: "#/components/schemas/ParentNoteRequest"}}}}
+      responses:
+        "200": {description: "Gửi lại", content: {application/json: {schema: {$ref: "#/components/schemas/JournalEntryEnvelope"}}}}
+        "201": {description: "Đã ghi", content: {application/json: {schema: {$ref: "#/components/schemas/JournalEntryEnvelope"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "422": {$ref: "#/components/responses/Error"}
+        "429": {$ref: "#/components/responses/Error"}
+  /api/journal/{childId}/year:
+    parameters: [{$ref: "#/components/parameters/ChildId"}]
+    get:
+      operationId: getJournalYear
+      tags: [journal]
+      summary: "Quyền - parent cùng nhà. Tổng hợp một năm (12 trạm, cột mốc, cặp Hồi đó và Bây giờ). Có aspect thì thêm dòng thời gian của mảng đó, tối đa 200 sự kiện. Không điểm, phần trăm hay xếp hạng."
+      parameters:
+        - {name: year, in: query, required: true, schema: {type: integer}}
+        - {name: aspect, in: query, required: false, schema: {type: string, enum: [hoc_tap, tam_tu, ki_nang, so_thich, quan_he, suc_khoe]}}
+      responses:
+        "200": {description: "OK", content: {application/json: {schema: {$ref: "#/components/schemas/JournalYear"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+  /api/journal/entries/{entryId}:
+    parameters: [{name: entryId, in: path, required: true, schema: {type: string}}]
+    patch:
+      operationId: updateJournalNote
+      tags: [journal]
+      summary: "Quyền - parent cùng nhà và đồng ý growth_journal. Chỉ sửa ghi chú của ba mẹ; không sửa được lời con (403)."
+      requestBody: {required: true, content: {application/json: {schema: {$ref: "#/components/schemas/UpdateNoteRequest"}}}}
+      responses:
+        "200": {description: "Đã sửa", content: {application/json: {schema: {$ref: "#/components/schemas/JournalEntryEnvelope"}}}}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "422": {$ref: "#/components/responses/Error"}
+        "429": {$ref: "#/components/responses/Error"}
+    delete:
+      operationId: deleteJournalEntry
+      tags: [journal]
+      summary: "Quyền - parent xóa mọi mục của con trong nhà; phiên con chỉ xóa mục của chính mình (mục khác trả 404). Cần đồng ý growth_journal."
+      responses:
+        "200": {description: "Đã xóa", content: {application/json: {schema: {$ref: "#/components/schemas/DeletedResponse"}}}}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+  /api/journal/mine:
+    get:
+      operationId: listMyJournal
+      tags: [journal]
+      summary: "Quyền - phiên con có growth_journal. 120 mục gần nhất (mục chưa mở luôn có mặt): điều con chia sẻ và ghi chú ba mẹ chọn Con cùng xem. Kèm unread từng mục và hasNewMail; cố ý không đếm số."
+      responses:
+        "200": {description: "OK", content: {application/json: {schema: {$ref: "#/components/schemas/MyJournal"}}}}
+        "403": {$ref: "#/components/responses/Error"}
+    post:
+      operationId: shareJournal
+      tags: [journal]
+      summary: "Quyền - phiên con có growth_journal. Gửi chuyện kể (kind moment: aspect và text bắt buộc, mood tùy chọn), tâm trạng hoặc bản nhìn lại tháng (mỗi tháng một lần, 409 reflection_exists). safety=true khi câu có từ khóa cần người lớn; nội dung không vào log và không gửi cho AI."
+      parameters:
+        - {name: Idempotency-Key, in: header, required: true, schema: {type: string, minLength: 8, maxLength: 100}}
+      requestBody: {required: true, content: {application/json: {schema: {$ref: "#/components/schemas/ChildShareRequest"}}}}
+      responses:
+        "200": {description: "Gửi lại", content: {application/json: {schema: {$ref: "#/components/schemas/ChildShareResult"}}}}
+        "201": {description: "Đã ghi", content: {application/json: {schema: {$ref: "#/components/schemas/ChildShareResult"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "422": {$ref: "#/components/responses/Error"}
+        "429": {$ref: "#/components/responses/Error"}
+  /api/journal/mine/seen:
+    post:
+      operationId: markJournalSeen
+      tags: [journal]
+      summary: "Quyền - phiên con có growth_journal. Đánh dấu con đã mở thư: xóa dấu chưa mở. Ba mẹ không đọc được việc này."
+      responses:
+        "200": {description: "OK", content: {application/json: {schema: {type: object, properties: {seen: {type: boolean}}}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+  /api/journal/entries/{entryId}/reply:
+    parameters: [{name: entryId, in: path, required: true, schema: {type: string}}]
+    put:
+      operationId: replyJournalEntry
+      tags: [journal]
+      summary: "Quyền - parent cùng nhà và đồng ý growth_journal. Đáp điều con kể bằng lời có sẵn; null để bỏ. Lời mới hoặc khác làm mục thành chưa mở với con; giống lời đang có thì không đổi."
+      requestBody: {required: true, content: {application/json: {schema: {$ref: "#/components/schemas/ReplyRequest"}}}}
+      responses:
+        "200": {description: "Đã lưu", content: {application/json: {schema: {$ref: "#/components/schemas/JournalEntryEnvelope"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "422": {$ref: "#/components/responses/Error"}
+        "429": {$ref: "#/components/responses/Error"}
+  /api/tasks/self:
+    post:
+      operationId: createSelfTask
+      tags: [tasks]
+      summary: "Quyền - phiên con (không cần mục đích đồng ý, như thao tác việc). Con tự chọn một thẻ trong danh sách an toàn; máy chủ lấy tên và bước, bỏ qua mọi trường khác. 409 self_pick_limit (tối đa 3 việc tự chọn đang mở, việc quá ngày không tính), 409 self_pick_duplicate, 422 invalid_template."
+      parameters:
+        - {$ref: "#/components/parameters/IdempotencyKey"}
+      requestBody: {required: true, content: {application/json: {schema: {$ref: "#/components/schemas/SelfTaskRequest"}}}}
+      responses:
+        "200": {description: "Gửi lại", content: {application/json: {schema: {$ref: "#/components/schemas/Task"}}}}
+        "201": {description: "Đã tạo", content: {application/json: {schema: {$ref: "#/components/schemas/Task"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "422": {$ref: "#/components/responses/Error"}
+  /api/tasks/{taskId}/like:
+    parameters: [{name: taskId, in: path, required: true, schema: {type: string}}]
+    put:
+      operationId: likeTask
+      tags: [tasks]
+      summary: "Quyền - phiên con có growth_journal. Đánh dấu con thích một việc đã xong của mình; không đổi trạng thái hay version."
+      requestBody: {required: true, content: {application/json: {schema: {$ref: "#/components/schemas/LikeRequest"}}}}
+      responses:
+        "200": {description: "Đã lưu", content: {application/json: {schema: {$ref: "#/components/schemas/LikeRequest"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "429": {$ref: "#/components/responses/Error"}
+  /api/summary/{childId}:
+    parameters: [{$ref: "#/components/parameters/ChildId"}]
+    get:
+      operationId: getSummary
+      tags: [summary]
+      summary: "Quyền - parent cùng nhà. Dựng từ sự kiện việc theo mẫu cố định, không chứa lý do, lời nhắn hay chat. Phiên trẻ - 403."
+      parameters:
+        - {name: date, in: query, required: true, schema: {type: string, format: date}}
+      responses:
+        "200": {description: "OK", content: {application/json: {schema: {$ref: "#/components/schemas/Summary"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+  /api/media/uploads:
+    post:
+      operationId: createUpload
+      tags: [media]
+      summary: "Quyền - phiên trẻ có đồng ý ảnh còn hiệu lực. Tạo yêu cầu tải ảnh (png, jpeg, webp)."
+      parameters:
+        - {name: Idempotency-Key, in: header, required: false, schema: {type: string}}
+      requestBody: {required: true, content: {application/json: {schema: {$ref: "#/components/schemas/CreateUploadRequest"}}}}
+      responses:
+        "201": {description: "Đã cấp", content: {application/json: {schema: {$ref: "#/components/schemas/Upload"}}}}
+        "403": {$ref: "#/components/responses/Error"}
+        "413": {$ref: "#/components/responses/Error"}
+        "422": {$ref: "#/components/responses/Error"}
+        "429": {$ref: "#/components/responses/Error"}
+  /api/media/uploads/{uploadId}/content:
+    parameters: [{$ref: "#/components/parameters/UploadId"}]
+    put:
+      operationId: putUploadContent
+      tags: [media]
+      summary: "Quyền - chủ upload. Gửi byte ảnh (application/octet-stream) vào vùng cách ly; MIME xác định theo chữ ký byte."
+      responses:
+        "200": {description: "Đã nhận", content: {application/json: {schema: {$ref: "#/components/schemas/Upload"}}}}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "413": {$ref: "#/components/responses/Error"}
+        "422": {$ref: "#/components/responses/Error"}
+    get:
+      operationId: getUploadContent
+      tags: [media]
+      summary: "Quyền - chủ upload. Trả ảnh (private, no-store)."
+      responses:
+        "200": {description: "Byte ảnh"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+  /api/media/uploads/{uploadId}/complete:
+    parameters: [{$ref: "#/components/parameters/UploadId"}]
+    post:
+      operationId: completeUpload
+      tags: [media]
+      summary: "Quyền - chủ upload. Xác minh MIME thật và kích thước; trả kết quả trích xuất đề (có thể awaiting_extraction)."
+      responses:
+        "200": {description: "Đã xác minh", content: {application/json: {schema: {$ref: "#/components/schemas/ProblemExtraction"}}}}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "422": {$ref: "#/components/responses/Error"}
+  /api/media/uploads/{uploadId}/extraction:
+    parameters: [{$ref: "#/components/parameters/UploadId"}]
+    get:
+      operationId: getUploadExtraction
+      tags: [media]
+      summary: "Quyền - chủ upload có đồng ý photo. Hỏi lại trạng thái trích xuất đề (awaiting_extraction hoặc có kết quả). Ảnh chưa xác minh: 409. Không trả ảnh."
+      responses:
+        "200": {description: "Trạng thái", content: {application/json: {schema: {$ref: "#/components/schemas/ProblemExtraction"}}}}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+  /api/media/uploads/{uploadId}/problem-confirmation:
+    parameters: [{$ref: "#/components/parameters/UploadId"}]
+    post:
+      operationId: confirmProblem
+      tags: [media]
+      summary: "Quyền - chủ upload. Xác nhận hoặc sửa đề ở extraction_version hiện hành. Số thiếu phải do trẻ nhập (422 missing_number), hệ thống không tự điền."
+      requestBody: {required: true, content: {application/json: {schema: {$ref: "#/components/schemas/ProblemConfirmationRequest"}}}}
+      responses:
+        "200": {description: "Đã xác nhận", content: {application/json: {schema: {$ref: "#/components/schemas/ConfirmedProblem"}}}}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "422": {$ref: "#/components/responses/Error"}
+  /api/media/problems:
+    post:
+      operationId: createTextProblem
+      tags: [media]
+      summary: "Quyền - phiên trẻ có đồng ý hướng dẫn. Đề gõ chữ; có problem_key thì là sửa đề (version tăng, cần expected_version)."
+      requestBody: {required: true, content: {application/json: {schema: {$ref: "#/components/schemas/TextProblemRequest"}}}}
+      responses:
+        "201": {description: "Đã ghi", content: {application/json: {schema: {$ref: "#/components/schemas/ConfirmedProblem"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "422": {$ref: "#/components/responses/Error"}
+  /api/media/study-sessions:
+    post:
+      operationId: startStudySession
+      tags: [media]
+      summary: "Quyền - phiên trẻ có đồng ý hướng dẫn. Mở phiên hỏi bài cho một đề đã xác nhận."
+      requestBody: {required: true, content: {application/json: {schema: {$ref: "#/components/schemas/StartStudySessionRequest"}}}}
+      responses:
+        "201": {description: "Đã mở", content: {application/json: {schema: {$ref: "#/components/schemas/StudySession"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+  /api/media/study-sessions/{sessionId}/events:
+    parameters: [{$ref: "#/components/parameters/SessionId"}]
+    post:
+      operationId: appendStudyEvent
+      tags: [media]
+      summary: "Quyền - chủ phiên. Ghi sự kiện (hint, attempt, solution_viewed, stopped) với thứ tự seq do server gán; đề đã đổi - 409 version_conflict. Header Idempotency-Key (tùy chọn): gửi lại cùng khóa và cùng nội dung trả lại đúng seq cũ, không ghi thêm (cả khi phiên đã kết thúc bằng stopped); cùng khóa khác nội dung - 409 idempotency_conflict. Nội dung so sánh gồm cả answer và step_key (R4-04, qua dấu vân tay bất biến req_hash). Dữ liệu chấm graded_step/graded_outcome/graded_hash và req_hash không bao giờ có trong phản hồi (R4-05); chúng thuộc mục đích learning_profile: bị xóa khi xóa hồ sơ học tập hoặc xóa toàn bộ, và biến mất theo sự kiện khi phiên hết hạn."
+      parameters:
+        - {name: Idempotency-Key, in: header, required: false, schema: {type: string}}
+      requestBody: {required: true, content: {application/json: {schema: {$ref: "#/components/schemas/StudyEventRequest"}}}}
+      responses:
+        "201": {description: "Đã ghi", content: {application/json: {schema: {$ref: "#/components/schemas/StudyEventResult"}}}}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "422": {$ref: "#/components/responses/Error"}
+    get:
+      operationId: listStudyEvents
+      tags: [media]
+      summary: "Quyền - chủ phiên."
+      responses:
+        "200": {description: "OK", content: {application/json: {schema: {$ref: "#/components/schemas/StudyEventList"}}}}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+  /api/media/study-sessions/{sessionId}/lesson:
+    parameters: [{$ref: "#/components/parameters/SessionId"}]
+    post:
+      operationId: lessonAction
+      tags: [media]
+      summary: "Quyền - chủ phiên (trẻ, purpose guidance); phiên, đề và bài do server tra, client chỉ nêu hành động. TRÌNH DUYỆT KHÔNG CHỨA ĐÁP ÁN: mọi 'đúng/chưa đúng' và mọi phần giải thích đến từ đây. action=facts: dữ kiện minh họa (không có kết quả). action=check (step plan|calc, answer): sai thì CHỈ trả {verdict: incorrect}; đúng bước plan trả prompt (câu hỏi bước 2), đúng bước calc trả equation và quiz (câu hỏi nhỏ). action=hint (step, level 1-4): server ghi sự kiện hint hoặc solution_viewed (mức 4) TRƯỚC khi trả lines; mức 1-3 không chứa kết quả; mức 4 kèm reveal (prompt, equation, quiz). action=quiz (answer): chỉ mở sau khi đã tính đúng bước calc hoặc đã xem cách làm (409 quiz_locked), tối đa 3 lần. Chống dò: tối đa 30 lần check/phút/phiên (429 too_many_checks) và 12 lần SAI mỗi bước mỗi phiên bản đề (429 check_limit, kể cả khi đoán đúng sau đó; trẻ được mời xem cách làm); đề chưa có hướng dẫn: 422 not_gradable; phiên bản đề lệch: 409 version_conflict. Sự kiện attempt kèm answer cũng bị giới hạn 40 lần chấm mỗi bước mỗi phiên (429 check_limit). Giới hạn tốc độ giữ trong bộ nhớ một tiến trình (chưa chia sẻ giữa nhiều máy chủ)."
+      requestBody: {required: true, content: {application/json: {schema: {$ref: "#/components/schemas/LessonRequest"}}}}
+      responses:
+        "200": {description: "OK (hình dạng theo action)", content: {application/json: {schema: {$ref: "#/components/schemas/LessonResponse"}}}}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "422": {$ref: "#/components/responses/Error"}
+        "429": {$ref: "#/components/responses/Error"}
+  /api/consent/{childId}:
+    parameters: [{$ref: "#/components/parameters/ChildId"}]
+    get:
+      operationId: getConsents
+      tags: [consent]
+      summary: "Quyền - parent cùng nhà. Trạng thái hiện hành theo mục đích (theo sổ cái)."
+      responses:
+        "200": {description: "OK", content: {application/json: {schema: {$ref: "#/components/schemas/ConsentState"}}}}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+    patch:
+      operationId: updateConsent
+      tags: [consent]
+      summary: "Quyền - parent. Ghi sổ cái, tăng access_epoch, hủy job của mục đích khi thu hồi. Không đổi thì không tăng epoch."
+      requestBody: {required: true, content: {application/json: {schema: {$ref: "#/components/schemas/UpdateConsentRequest"}}}}
+      responses:
+        "200": {description: "Đã ghi", content: {application/json: {schema: {$ref: "#/components/schemas/ConsentState"}}}}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "422": {$ref: "#/components/responses/Error"}
+  /api/consent/{childId}/deletion-requests:
+    parameters: [{$ref: "#/components/parameters/ChildId"}]
+    post:
+      operationId: createDeletionRequest
+      tags: [consent]
+      summary: "Quyền - parent. Tạo và chạy yêu cầu xóa; chặn đọc ngay (thu hồi phiên trẻ, tăng epoch). Đang có yêu cầu mở cùng phạm vi thì trả lại yêu cầu đó."
+      parameters:
+        - {name: Idempotency-Key, in: header, required: false, schema: {type: string}}
+      requestBody: {required: true, content: {application/json: {schema: {$ref: "#/components/schemas/DeletionRequestCreate"}}}}
+      responses:
+        "202": {description: "Đã nhận", content: {application/json: {schema: {$ref: "#/components/schemas/DeletionRequest"}}}}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "422": {$ref: "#/components/responses/Error"}
+  /api/consent/deletion-requests:
+    get:
+      operationId: listDeletionRequests
+      tags: [consent]
+      summary: "Quyền - parent. Yêu cầu xóa của gia đình, độc lập danh sách trẻ (trẻ đang xóa không còn trong /api/family/children) để FE khôi phục panel sau khi tải lại. Mặc định chỉ yêu cầu chưa xong (pending, running, partial, failed); ?include=done thêm yêu cầu đã xong. Máy chủ cũng tự tiếp tục yêu cầu pending/partial dang dở (tối đa 5 lần thử); yêu cầu failed cần phụ huynh bấm thử lại. R3-05: yêu cầu running đã stale (quá 10 phút không hoạt động) ở lần chạy cuối (attempts = 5) được chuyển sang failed khi liệt kê, xem hoặc khi maintenance chạy, để có đường Thử lại."
+      parameters:
+        - {name: include, in: query, required: false, schema: {type: string, enum: [done]}}
+      responses:
+        "200": {description: "OK", content: {application/json: {schema: {type: object, required: [requests], properties: {requests: {type: array, items: {$ref: "#/components/schemas/DeletionRequestListItem"}}}}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+  /api/consent/deletion-requests/{requestId}:
+    parameters: [{$ref: "#/components/parameters/RequestId"}]
+    get:
+      operationId: getDeletionRequest
+      tags: [consent]
+      summary: "Quyền - parent cùng nhà. Trạng thái và từng bước."
+      responses:
+        "200": {description: "OK", content: {application/json: {schema: {$ref: "#/components/schemas/DeletionRequest"}}}}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+  /api/consent/deletion-requests/{requestId}/retry:
+    parameters: [{$ref: "#/components/parameters/RequestId"}]
+    post:
+      operationId: retryDeletion
+      tags: [consent]
+      summary: "Quyền - parent cùng nhà. Chạy lại các bước chưa xong (bước đã xong không chạy lại)."
+      responses:
+        "202": {description: "Đã nhận", content: {application/json: {schema: {$ref: "#/components/schemas/DeletionRequest"}}}}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+  /api/learning/events:
+    post:
+      operationId: recordLearningEvent
+      tags: [learning]
+      summary: "Quyền - phiên trẻ có đồng ý learning_profile. Ghi một lần thử. Khóa lạ như familyId, childId, purpose bị bỏ qua. Gửi lại cùng clientActionId trả kết quả cũ (200). Nguồn chuẩn do máy chủ xác minh (xem LearningEventRequest): không xác minh được thì chỉ lưu dạng hỗ trợ và counts_toward_standard=false. Đáp án gắn bất biến với attempt (R3-04): answer chỉ được chấp nhận khi khớp bản chấm đã ghi trong sự kiện attempt lúc tạo (bước và băm đáp án), khác thì 409 attempt_answer_mismatch; attempt không có bản chấm thì không vào mẫu chuẩn. Gửi lại đáp án khác cho cùng eventSeq và bước đã chấm trả 409 attempt_already_scored. Idempotency (R3-06) theo băm của payload bất biến do client gửi (không gồm answer, không gồm giá trị server suy ra): gửi lại nguyên payload sau khi xem lời giải trả 200 replayed với kết quả cũ, khác payload bất biến thì 409 idempotency_conflict; hỗ trợ (gợi ý, lời giải) ghi sau sự kiện thử nhưng trước lúc gửi vẫn tính, nên không còn là lần đầu độc lập. R4-03: \"lần đầu\" do máy chủ quyết định từ lịch sử attempt đã chấm của (phiên, bước, đề): attempt đã chấm có seq nhỏ hơn mà hồ sơ chưa có (mất mạng, gửi sai thứ tự) được ghi trước, nên lần đúng sau lần sai không là đúng độc lập. R4-02: sau khi xóa hồ sơ học tập (hoặc xóa toàn bộ), sự kiện/phiên có trước mốc xóa bị từ chối 409 evidence_revoked, kể cả khi cấp lại phiên hoặc đồng ý; bằng chứng mới sau mốc ghi bình thường. R5: căn cứ chặn là THẾ HỆ bằng chứng đơn điệu theo trẻ (xóa hồ sơ học tập hoặc media tăng thế hệ; không dùng đồng hồ), kiểm trước mọi nhánh hạ cấp: bằng chứng thế hệ cũ hoặc có phiên nguồn đã bị xóa (khi trẻ đã có thu hồi) trả 409 evidence_revoked. Attempt tạo lúc quyền learning_profile đang tắt không lưu bản chấm và không đủ điều kiện hồ sơ, kể cả sau khi cấp lại quyền: 409 evidence_ineligible. Gửi bù nhiều attempt đã chấm được ghi theo seq trong cùng giao dịch; lần đúng sau lần đóng cơ hội là lần ôn, không 409 và không rollback. Nâng cấp CSDL: drain hàng đợi trước khi áp dụng migration 850 (850 hủy mọi job queued/running); migration 860 thêm bảng evidence_generations và cột generation/profile_eligible. R6: bằng chứng gắn vào LẦN CẤP QUYỀN (grant_id, migration 870): mỗi lần cấp learning_profile sinh grant mới; thu hồi, xóa hồ sơ học tập, xóa media và xóa toàn bộ đóng grant và tăng thế hệ trong cùng giao dịch. Sự kiện/phiên/lần thử/quan sát ghi grant_id và thế hệ lúc tạo; chỉ ghi bản chấm và băm đáp án khi grant đang mở VÀ phiên hiện tại có purpose learning_profile (phiên chỉ có guidance thì không, và không lưu detail đúng/sai). Bằng chứng của grant đã đóng (thu hồi rồi cấp lại) trả 409 evidence_revoked. Gợi ý/lời giải của grant hoặc thế hệ khác không tính vào mức hỗ trợ. Bằng chứng lịch sử trước 870 không có grant_id nên không bao giờ vào mẫu chuẩn (chỉ lưu dạng hỗ trợ). Cơ hội đã đóng: lần gửi bù/lần ôn sau đó chỉ ghi như lần thử, initial_outcome/post_outcome của quan sát đã đóng bất biến. Xóa media xóa luôn lần thử/quan sát/ảnh chụp hồ sơ dẫn xuất từ các phiên hỏi bài bị xóa. R7 (migration 880): mọi đường đọc (hồ sơ, truy vết, Dấu chân, tranh chấp/khôi phục, tổng hợp attempt) chỉ thấy bằng chứng trong phạm vi grant đang mở và thế hệ hiện hành (view evidence_in_scope); cơ hội/phiên bản đề gắn grant nên thu hồi rồi cấp lại sinh cơ hội và quan sát MỚI. Attempt lịch sử (không có grant_id) bị từ chối 409 evidence_legacy, không ghi gì (không còn dạng hỗ trợ), nên không gây 409 problem_mismatch cho attempt hợp lệ sau. Tranh chấp/khôi phục/truy vết bằng chứng ngoài phạm vi: 404 hoặc 409 evidence_out_of_scope. Xóa media xóa mọi dữ liệu dẫn xuất kể cả quan sát mồ côi; xóa learning_profile đặt NULL cả detail ok/wrong của sự kiện; bước xóa kiểm hậu điều kiện cả dữ liệu dẫn xuất trước khi báo done. R8 (sửa trực tiếp 880, tiền phát hành): 880 tách phiên bản đề theo grant (mỗi grant một dòng, dòng gốc cho grant đang mở, bản sao nghỉ hưu cho grant khác) rồi mới dọn mồ côi theo cơ hội; view cơ hội bắt buộc phiên bản đề cha cùng grant (R8-01). detail theo tập mã cố định, attempt không lưu detail khi thiếu grant, xóa hồ sơ NULL mọi detail của attempt (R8-02). Phiên bản đề còn dòng con ngoài phạm vi (grant NULL/đã đóng) bị nghỉ hưu để học tiếp không 500 (R8-03). eventSeq nêu ra mà không tồn tại: 404 not_found; sự kiện không phải attempt của đúng phiên bản đề: 409 event_mismatch; cả hai TRƯỚC khi tạo bất kỳ bản ghi nào (R8-04). R9: quan sát chỉ vào phạm vi khi MỖI lần thử nó tham chiếu (initial/post) nằm trong phạm vi (cùng grant, thế hệ, cơ hội), nên kết quả lần thử của grant đã thu hồi không đóng góp hồ sơ hiện hành (R9-01). Bằng chứng chỉ ở dạng hỗ trợ (thiếu eventSeq, phiên lạ, thiếu answer, itemKey lệch) dùng khóa phiên bản đề riêng, không chiếm phiên bản đề chuẩn: attempt đúng thật gửi sau vẫn 201 và vào mẫu chuẩn (R9-02). Xóa hồ sơ học tập NULL mọi detail ngoài tập mã hướng dẫn được giữ của MỌI loại sự kiện (hint l1-l4, solution_viewed l4, stopped child|done|left; attempt/started/problem_edited không giữ detail nào) và hậu điều kiện kiểm cùng tiêu chí (R9-03).  R10: định danh phiên bản đề được chuẩn hóa tại máy chủ (`:v01` thành `:v1`) nên mọi đường vô hiệu hóa khi sửa đề khớp; sửa đề loại cả bằng chứng hỗ trợ (`#support:`) và bản nghỉ hưu của phiên bản cũ; bằng chứng đến muộn cho phiên bản đã bị thay trả 409 stale_problem_version (R10-02). Quan sát chỉ vào phạm vi khi kết quả lưu (initial_outcome/post_outcome) khớp outcome của lần thử nguồn, hoặc là unobserved khi không có nguồn (R10-01). Mỗi lần thử ghi phiên nguồn (session_id); cùng (cơ hội, phiên, eventSeq) chỉ được chấm một lần, kể cả khi hai phiên học dùng chung đề: gửi lại sự kiện đã chấm với clientActionId mới trả 409 attempt_already_scored (R10-04). R11: sửa đề loại cả dữ liệu lịch sử lưu dạng `:v01` (R11-01). Phiên bản đề của chính phiên học không tồn tại (ví dụ v99) trả 404 not_found trước khi tạo bất kỳ bản ghi nào, kể cả dạng hỗ trợ (R11-02). 880 ghi source_session_hint cho lần thử lịch sử trùng để giữ truy vết phiên nguồn (R11-03). R12: problemVersionId sai dạng hoặc có khóa đề không khớp phiên của sự kiện trả 404 not_found, không tạo bản ghi nào, kể cả dạng hỗ trợ (R12-01); Dấu chân của một phiên gồm quan sát có lần thử thuộc phiên đó, kể cả khi đề do phiên khác tạo (R12-02). R13: sessionId phải là phiên học thật của trẻ (máy chủ xác thực); phiên không tồn tại/ngoài phạm vi trả 404 not_found trước mọi bản ghi, kể cả dạng hỗ trợ (R13-01; riêng trẻ đã có thu hồi mà phiên nguồn đã mất vẫn 409 evidence_revoked). Dấu chân của một phiên suy kết quả từ các lần thử của chính phiên đó, không dùng quan sát gộp: hai phiên cùng đề có thể một sai một đúng (R13-02). R14: mức hỗ trợ của lần thử là của CHÍNH phiên (gợi ý của phiên khác không nâng mức), và kết quả suy theo thứ tự xảy ra (event_seq), không theo thứ tự gửi giữa các phiên (R14-01). Không đổi dạng phản hồi."
+      requestBody: {required: true, content: {application/json: {schema: {$ref: "#/components/schemas/LearningEventRequest"}}}}
+      responses:
+        "201": {description: "Đã ghi", content: {application/json: {schema: {$ref: "#/components/schemas/LearningEventResult"}}}}
+        "200": {description: "Gửi lại", content: {application/json: {schema: {$ref: "#/components/schemas/LearningEventResult"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+  /api/learning/{childId}/profile:
+    parameters: [{$ref: "#/components/parameters/ChildId"}]
+    get:
+      operationId: getLearningProfile
+      tags: [learning]
+      summary: "Quyền - parent cùng nhà hoặc phiên trẻ đúng trẻ, và đồng ý learning_profile còn hiệu lực. Bị thu hồi - 403, không trả dữ liệu cũ."
+      parameters:
+        - {name: domain, in: query, required: false, schema: {type: string, enum: [math]}}
+      responses:
+        "200": {description: "OK", content: {application/json: {schema: {$ref: "#/components/schemas/LearningProfile"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+  /api/learning/observations/{observationId}/disputes:
+    parameters: [{$ref: "#/components/parameters/ObservationId"}]
+    post:
+      operationId: disputeObservation
+      tags: [learning]
+      summary: "Quyền - parent cùng nhà hoặc trẻ sở hữu. Vô hiệu hóa dẫn xuất liên quan. Bắt buộc Idempotency-Key."
+      parameters:
+        - {$ref: "#/components/parameters/IdempotencyKey"}
+      requestBody: {required: true, content: {application/json: {schema: {$ref: "#/components/schemas/DisputeRequest"}}}}
+      responses:
+        "202": {description: "Đã nhận", content: {application/json: {schema: {$ref: "#/components/schemas/DisputeResult"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+  /api/bag:
+    get:
+      operationId: getBag
+      tags: [tasks]
+      summary: "Quyền - phiên con (luôn là chính con, bỏ qua child_id) hoặc parent với child_id trong gia đình. Thời khóa biểu theo thứ (1 = Thứ 2 ... 6 = Thứ 7) và các món đã cho vào cặp."
+      parameters: [{name: child_id, in: query, required: false, schema: {type: string}, description: "Bắt buộc với parent."}]
+      responses:
+        "200": {description: "OK", content: {application/json: {schema: {type: object, properties: {days: {type: object, additionalProperties: {type: array, items: {type: string}}}, packed: {type: object, nullable: true, properties: {for_date: {type: string, format: date}, items: {type: array, items: {type: string}}}}}}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+  /api/bag/day:
+    put:
+      operationId: setBagDay
+      tags: [tasks]
+      summary: "Quyền - như getBag. Lưu môn của một thứ; danh sách rỗng nghĩa là hôm đó không học. Mã môn cố định trong lib/bag.ts."
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [weekday, subjects], properties: {child_id: {type: string}, weekday: {type: integer, minimum: 1, maximum: 6}, subjects: {type: array, items: {type: string, enum: [toan, tieng_viet, tieng_anh, khoa_hoc, su_dia, dao_duc, mi_thuat, am_nhac, the_duc, tin_hoc]}}}}}}}
+      responses:
+        "200": {description: "OK", content: {application/json: {schema: {type: object, properties: {weekday: {type: integer}, subjects: {type: array, items: {type: string}}}}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "422": {$ref: "#/components/responses/Error"}
+  /api/bag/packed:
+    put:
+      operationId: setBagPacked
+      tags: [tasks]
+      summary: "Quyền - như getBag. Ghi đè các món đã cho vào cặp; for_date phải là ngày mai theo giờ gia đình."
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [for_date, items], properties: {child_id: {type: string}, for_date: {type: string, format: date}, items: {type: array, maxItems: 40, items: {type: string}}}}}}}
+      responses:
+        "200": {description: "OK", content: {application/json: {schema: {type: object, properties: {for_date: {type: string}, items: {type: array, items: {type: string}}}}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "422": {$ref: "#/components/responses/Error"}
+components:
+  securitySchemes:
+    sessionCookie: {type: apiKey, in: cookie, name: lac_session, description: "Cookie httpOnly, SameSite=Lax, chứa token ký trỏ tới phiên ở server. Yêu cầu đổi dữ liệu có header Origin khác host bị 403 cross_origin."}
+  parameters:
+    IdempotencyKey: {name: Idempotency-Key, in: header, required: true, schema: {type: string, pattern: "^[A-Za-z0-9_-]{8,100}$"}}
+    ChildId: {name: childId, in: path, required: true, schema: {type: string}, description: Chỉ là tham chiếu, được đối chiếu với Principal}
+    TaskId: {name: taskId, in: path, required: true, schema: {type: string}}
+    StepId: {name: stepId, in: path, required: true, schema: {type: string}}
+    UploadId: {name: uploadId, in: path, required: true, schema: {type: string}}
+    SessionId: {name: sessionId, in: path, required: true, schema: {type: string}}
+    RequestId: {name: requestId, in: path, required: true, schema: {type: string}}
+    ObservationId: {name: observationId, in: path, required: true, schema: {type: string}}
+  responses:
+    Error:
+      description: "Lỗi dạng {error:{code,message}}. Mã HTTP và code xem mô tả chung ở đầu tài liệu."
+      content: {application/json: {schema: {$ref: "#/components/schemas/ErrorResponse"}}}
+  schemas:
+    ErrorResponse:
+      required: [error]
+      type: object
+      properties:
+        error: {$ref: "#/components/schemas/Error"}
+    Error:
+      required: [code, message]
+      type: object
+      properties:
+        code: {type: string, description: "Ví dụ login_locked, device_has_parent, login_taken, account_exists, invalid_login, invalid_pin, weak_pin, unauthenticated, session_expired, session_revoked, session_changed, attempt_answer_mismatch, evidence_revoked, evidence_ineligible, evidence_legacy, evidence_out_of_scope, invalid_session, bad_credentials, login_locked, forbidden, forbidden_role, purpose_denied, consent_missing, stale_problem_version, observation_inconsistent, attempt_already_scored, not_found, invalid_transition, version_conflict, idempotency_conflict, idempotency_key_invalid, invalid_field, invalid_date, invalid_range, invalid_task, unknown_field, validation_failed, missing_number, payload_too_large, cross_origin, internal"}
+        message: {type: string}
+    HealthResponse:
+      required: [ok, db, migrations]
+      type: object
+      properties:
+        ok: {type: boolean}
+        db: {type: string}
+        migrations: {type: integer}
+    OkResponse:
+      required: [ok]
+      type: object
+      properties:
+        ok: {type: boolean}
+    SwitchResponse:
+      required: [ok, next]
+      type: object
+      properties:
+        ok: {type: boolean}
+        next: {type: string, enum: [parent_login_required]}
+    RegisterRequest:
+      required: [login, pin, familyName]
+      type: object
+      properties:
+        login: {type: string, minLength: 3, maxLength: 40, pattern: "^[a-zA-Z0-9._-]+$"}
+        pin: {type: string, minLength: 6, maxLength: 12, pattern: "^[0-9]+$"}
+        familyName: {type: string, maxLength: 60}
+    LoginRequest:
+      required: [login, pin]
+      type: object
+      properties:
+        login: {type: string}
+        pin: {type: string}
+    LoginResponse:
+      required: [familyId, role, expiresAt]
+      type: object
+      properties:
+        familyId: {type: string}
+        role: {type: string, enum: [parent]}
+        expiresAt: {type: integer, description: Mili giây epoch}
+    MeResponse:
+      required: [familyId, role, purposes, expiresAt]
+      type: object
+      description: Do server suy ra. Client không gửi lại các trường này như căn cứ quyền.
+      properties:
+        familyId: {type: string}
+        role: {type: string, enum: [parent, child]}
+        childId: {type: [string, "null"], description: Chỉ phiên trẻ}
+        nickname: {type: [string, "null"], description: Chỉ phiên trẻ}
+        ageBand: {type: [string, "null"], enum: ["8–9", "10–12", null], description: Chỉ phiên trẻ}
+        purposes: {type: array, items: {type: string, enum: [guidance, photo, learning_profile, growth_journal]}}
+        expiresAt: {type: integer}
+    Child:
+      required: [id, nickname, age]
+      type: object
+      properties:
+        id: {type: string}
+        nickname: {type: string}
+        age: {type: integer, minimum: 8, maximum: 12}
+        ageBand: {type: string, enum: ["8–9", "10–12"], description: Có ở kết quả PATCH}
+        consents: {type: object, description: "Theo mục đích: {granted, version}", additionalProperties: {type: object}}
+    ChildEnvelope:
+      required: [child]
+      type: object
+      properties:
+        child: {$ref: "#/components/schemas/Child"}
+    ChildListResponse:
+      required: [children]
+      type: object
+      properties:
+        children: {type: array, items: {$ref: "#/components/schemas/Child"}}
+    FamilyResponse:
+      required: [family, children]
+      type: object
+      properties:
+        family: {type: object}
+        children: {type: array, items: {$ref: "#/components/schemas/Child"}}
+    CreateChildRequest:
+      required: [nickname, age]
+      type: object
+      properties:
+        nickname: {type: string, minLength: 1, maxLength: 30}
+        age: {type: integer, minimum: 8, maximum: 12}
+    UpdateChildRequest:
+      type: object
+      additionalProperties: false
+      description: Cần ít nhất một trong hai trường. ageBand nhận 8–9 hoặc 10–12 (cũng nhận dấu gạch ngang thường).
+      properties:
+        nickname: {type: string, minLength: 1, maxLength: 30}
+        ageBand: {type: string, enum: ["8–9", "10–12"]}
+    SetConsentRequest:
+      required: [purpose, granted]
+      type: object
+      properties:
+        purpose: {type: string, enum: [guidance, photo, learning_profile, growth_journal]}
+        granted: {type: boolean}
+        policy_version: {type: string}
+    ChildSessionRequest:
+      type: object
+      description: Chỉ ttlMinutes và purposes được đọc; mọi khóa khác (kể cả family_id, role) bị bỏ qua.
+      properties:
+        ttlMinutes: {type: integer, minimum: 1, maximum: 120}
+        purposes: {type: array, items: {type: string, enum: [guidance, photo, learning_profile, growth_journal]}}
+    ChildSessionResponse:
+      required: [childId, role, purposes, expiresAt]
+      type: object
+      properties:
+        childId: {type: string}
+        role: {type: string, enum: [child]}
+        purposes: {type: array, items: {type: string}}
+        expiresAt: {type: integer}
+    CreateChildAccountRequest:
+      type: object
+      properties:
+        login: {type: string, example: "be-4821"}
+        pin: {type: string, pattern: "^[0-9]{4,6}$"}
+        sessionMinutes: {type: integer, minimum: 1, maximum: 120}
+    UpdateChildAccountRequest:
+      type: object
+      properties:
+        disabled: {type: boolean}
+        sessionMinutes: {type: integer, minimum: 1, maximum: 120}
+    ChildAccountSecret:
+      required: [childId, login, pin]
+      type: object
+      properties:
+        childId: {type: string}
+        login: {type: string}
+        pin: {type: string, description: "Chỉ trả một lần; máy chủ chỉ giữ băm"}
+        sessionMinutes: {type: integer}
+    ChildAccountStatus:
+      required: [childId, exists]
+      type: object
+      properties:
+        childId: {type: string}
+        exists: {type: boolean}
+        login: {type: string}
+        disabled: {type: boolean}
+        locked: {type: boolean}
+        sessionMinutes: {type: integer}
+        createdAt: {type: integer}
+        pinChangedAt: {type: integer}
+        devices:
+          type: array
+          items: {type: object, properties: {signedInAt: {type: integer}, expiresAt: {type: integer}}}
+    RevokedResponse:
+      required: [revoked]
+      type: object
+      properties:
+        revoked: {type: integer}
+    Task:
+      required: [id, child_id, title, status, version, steps, needs_help, paused, due_date, feedback, events]
+      type: object
+      properties:
+        id: {type: string}
+        child_id: {type: string}
+        title: {type: string}
+        kind: {type: string, enum: [hoc, cap]}
+        category: {type: string, enum: [hoc, doc, cap, viec_nha, ca_nhan, van_dong, sang_tao, gia_dinh, khac], description: "Loại việc; việc cũ chưa lưu category thì suy từ kind."}
+        status: {type: string, enum: [draft, assigned, in_progress, child_reported_done, parent_confirmed, cancelled]}
+        version: {type: integer}
+        subject: {type: string, description: "Môn học của việc Học bài."}
+        liked: {type: boolean, description: "Con thích việc này; chỉ có khi đồng ý growth_journal."}
+        origin: {type: string, enum: [parent, child], description: "child: con tự chọn; con bỏ (cancel) được khi chưa báo xong."}
+        needs_adult: {type: boolean, description: "Làm cùng người lớn; luật từ khóa trên tên và bước, tính khi đọc."}
+        plan: {type: string, enum: [morning, after_school, after_bath, after_dinner, before_bed, weekend], description: "Thời điểm con hẹn làm (không phải hạn); chỉ có khi con đã chọn."}
+        needs_help: {type: boolean}
+        paused: {type: boolean}
+        due_date: {type: string, format: date}
+        steps: {type: array, items: {$ref: "#/components/schemas/TaskStep"}}
+        feedback: {type: array, items: {type: object, required: [at, text], properties: {at: {type: string, format: date-time}, text: {type: string}}}}
+        events: {type: array, items: {$ref: "#/components/schemas/TaskEvent"}}
+    TaskStep:
+      required: [id, label, done]
+      type: object
+      properties:
+        id: {type: string}
+        label: {type: string}
+        hint: {type: string}
+        done: {type: boolean}
+    TaskEvent:
+      required: [at, actor, type]
+      type: object
+      description: "Không có lời nhắn (đã ở feedback). detail chỉ có cho thao tác bước (tên bước) với mọi vai trò; với loại khác (lý do hủy hoặc mở lại) chỉ phụ huynh thấy. NGOẠI LỆ BE16: sự kiện reopen/reopen_confirmed do phụ huynh tạo có detail (lý do ngắn, tối đa 140 ký tự, kèm tên bước nếu có) cũng hiện cho bé để biết cần xem lại gì; không có chi tiết nào khác."
+      properties:
+        at: {type: string, format: date-time}
+        actor: {type: string, enum: [parent, child]}
+        type: {type: string, description: "create, edit, assign, start, ask_hint, mark_step_done, undo_step, ask_help, resolve_help, pause, resume, child_report_done, confirm, reopen, reopen_confirmed, cancel, set_plan"}
+        detail: {type: string}
+    TaskListResponse:
+      required: [tasks]
+      type: object
+      description: Có date khi lọc một ngày; có from và to khi lọc khoảng.
+      properties:
+        date: {type: string, format: date}
+        from: {type: string, format: date}
+        to: {type: string, format: date}
+        tasks: {type: array, items: {$ref: "#/components/schemas/Task"}}
+    CreateTaskRequest:
+      required: [child_id, title, due_date]
+      type: object
+      description: Khóa ngoài danh sách (ví dụ family_id) bị bỏ qua; quyền do phiên quyết định.
+      properties:
+        child_id: {type: string}
+        title: {type: string, maxLength: 120}
+        kind: {type: string, enum: [hoc, cap], description: "Bỏ trống thì suy từ category, mặc định hoc. Mâu thuẫn với category là 422."}
+        category: {type: string, enum: [hoc, doc, cap, viec_nha, ca_nhan, van_dong, sang_tao, gia_dinh, khac]}
+        subject: {type: string, enum: [toan, tieng_viet, tieng_anh, khoa_hoc, lich_su_dia_li, tin_hoc, nghe_thuat, the_chat, mon_khac], description: "Môn học, chỉ cho category hoc (nơi khác là 422)."}
+        due_date: {type: string, format: date}
+        steps: {type: array, items: {$ref: "#/components/schemas/TaskStepInput"}, maxItems: 20}
+        assign: {type: boolean}
+    UpdateTaskRequest:
+      required: [expected_version]
+      type: object
+      additionalProperties: false
+      properties:
+        expected_version: {type: integer}
+        title: {type: string}
+        due_date: {type: string, format: date}
+        steps: {type: array, items: {$ref: "#/components/schemas/TaskStepInput"}}
+        category: {type: string, enum: [hoc, doc, cap, viec_nha, ca_nhan, van_dong, sang_tao, gia_dinh, khac]}
+    TaskStepInput:
+      oneOf:
+        - {type: string, maxLength: 120}
+        - {type: object, required: [label], properties: {label: {type: string, maxLength: 120}, hint: {type: string, maxLength: 120}}}
+    SuggestTaskRequest:
+      required: [child_id, text]
+      type: object
+      properties:
+        child_id: {type: string}
+        text: {type: string, minLength: 2, maxLength: 200}
+        variant: {type: integer, minimum: 0, maximum: 1000}
+    TaskSuggestion:
+      required: [title, category, steps, needs_adult, source]
+      type: object
+      properties:
+        title: {type: string, maxLength: 80}
+        category: {type: string, enum: [hoc, doc, cap, viec_nha, ca_nhan, van_dong, sang_tao, gia_dinh, khac]}
+        steps: {type: array, minItems: 3, maxItems: 7, items: {type: object, required: [label, hint], properties: {label: {type: string, maxLength: 60}, hint: {type: string, maxLength: 120}}}}
+        needs_adult: {type: boolean, description: "Do mã nhận diện từ khóa rủi ro; ba mẹ cần ở cạnh."}
+        source: {type: string, enum: [ai, template]}
+    TaskActionRequest:
+      required: [action, expected_version, client_action_id]
+      type: object
+      additionalProperties: false
+      properties:
+        action: {type: string, enum: [assign, start, pause, resume, request_help, resolve_help, child_report_done, parent_confirm, reopen, reopen_confirmed, cancel, set_plan]}
+        plan: {type: [string, "null"], enum: [morning, after_school, after_bath, after_dinner, before_bed, weekend, null], description: "Chỉ dùng với set_plan; null là bỏ kế hoạch."}
+        expected_version: {type: integer}
+        client_action_id: {type: string, pattern: "^[A-Za-z0-9_-]{8,100}$"}
+        reason: {type: string, maxLength: 280, description: Bắt buộc với reopen_confirmed}
+        step_id: {type: string, description: Bước cần làm lại. reopen_confirmed bắt buộc khi việc có bước; reopen tùy chọn}
+    StepActionRequest:
+      required: [action, expected_version, client_action_id]
+      type: object
+      additionalProperties: false
+      properties:
+        action: {type: string, enum: [mark_step_done, undo_step, ask_hint]}
+        expected_version: {type: integer}
+        client_action_id: {type: string, pattern: "^[A-Za-z0-9_-]{8,100}$"}
+    FeedbackRequest:
+      required: [text]
+      type: object
+      properties:
+        text: {type: string, maxLength: 280}
+    ParentNoteRequest:
+      required: [aspect, text]
+      type: object
+      properties:
+        aspect: {type: string, enum: [hoc_tap, tam_tu, ki_nang, so_thich, quan_he, suc_khoe]}
+        topic: {type: [string, "null"], description: "Chủ đề hoặc môn thuộc mảng."}
+        text: {type: string, maxLength: 280}
+        marker: {type: string, enum: [thuong, cot_moc, con_kho]}
+        visibility: {type: string, enum: [parents, shared], description: "Mặc định parents."}
+        happened_on: {type: string, format: date}
+    UpdateNoteRequest:
+      required: []
+      type: object
+      properties:
+        aspect: {type: string, enum: [hoc_tap, tam_tu, ki_nang, so_thich, quan_he, suc_khoe]}
+        topic: {type: [string, "null"], description: "Chủ đề hoặc môn thuộc mảng."}
+        text: {type: string, maxLength: 280}
+        marker: {type: string, enum: [thuong, cot_moc, con_kho]}
+        visibility: {type: string, enum: [parents, shared], description: "Mặc định parents."}
+        happened_on: {type: string, format: date}
+    ChildShareRequest:
+      required: []
+      type: object
+      properties:
+        kind: {type: string, enum: [moment, mood, reflection], description: "Mặc định mood."}
+        aspect: {type: string, enum: [hoc_tap, tam_tu, ki_nang, so_thich, quan_he, suc_khoe], description: "Bắt buộc khi kind moment."}
+        mood: {type: string, enum: [vui, hao_hung, binh_thuong, met, buon, lo]}
+        text: {type: string, maxLength: 280}
+        happy: {type: string, maxLength: 280}
+        hard: {type: string, maxLength: 280}
+        try: {type: string, maxLength: 280}
+    JournalEntry:
+      required: [id, author, kind, aspect, text, marker, visibility, happenedOn]
+      type: object
+      properties:
+        id: {type: string}
+        author: {type: string, enum: [parent, child]}
+        kind: {type: string, enum: [moment, mood, reflection]}
+        aspect: {type: string, enum: [hoc_tap, tam_tu, ki_nang, so_thich, quan_he, suc_khoe]}
+        topic: {type: [string, "null"]}
+        mood: {type: [string, "null"]}
+        text: {type: string}
+        marker: {type: string}
+        visibility: {type: string}
+        happenedOn: {type: string, format: date}
+        time: {type: [string, "null"]}
+        answers: {type: object}
+        reply: {type: [string, "null"], enum: [thuong, cam_on, tu_hao, noi_chuyen, null]}
+        unread: {type: boolean, description: "Chỉ có ở /api/journal/mine; không bao giờ có trong phản hồi cho phụ huynh."}
+    ReplyRequest:
+      required: [reply]
+      type: object
+      properties:
+        reply: {type: [string, "null"], enum: [thuong, cam_on, tu_hao, noi_chuyen, null]}
+    SelfTaskRequest:
+      required: [template_id]
+      type: object
+      properties:
+        template_id: {type: string}
+        plan: {type: string, enum: [morning, after_school, after_bath, after_dinner, before_bed, weekend], description: "Tùy chọn: thời điểm con hẹn làm. Mã lạ: 422 invalid_plan."}
+    JournalEntryEnvelope:
+      required: [entry]
+      type: object
+      properties:
+        entry: {$ref: "#/components/schemas/JournalEntry"}
+    ChildShareResult:
+      required: [entry, safety]
+      type: object
+      properties:
+        entry: {$ref: "#/components/schemas/JournalEntry"}
+        safety: {type: boolean}
+    MyJournal:
+      required: [entries, hasNewMail]
+      type: object
+      properties:
+        entries: {type: array, items: {$ref: "#/components/schemas/JournalEntry"}}
+        hasNewMail: {type: boolean}
+    JourneyEvent:
+      required: [id, refId, source, date, aspect, teller, text]
+      type: object
+      properties:
+        id: {type: string}
+        refId: {type: string}
+        source: {type: string, enum: [entry, task, lesson]}
+        date: {type: string, format: date}
+        time: {type: [string, "null"]}
+        aspect: {type: string, enum: [hoc_tap, tam_tu, ki_nang, so_thich, quan_he, suc_khoe]}
+        topic: {type: [string, "null"]}
+        teller: {type: string, enum: [con, ba_me, app]}
+        text: {type: string}
+        kind: {type: string}
+        mood: {type: [string, "null"]}
+        marker: {type: string}
+        visibility: {type: string}
+        answers: {type: object}
+        liked: {type: boolean}
+        reply: {type: string, enum: [thuong, cam_on, tu_hao, noi_chuyen]}
+        support: {type: string, enum: [independent, supported, not_yet, unknown]}
+        op: {type: string}
+    JournalRange:
+      required: [from, to, journal, learning, events]
+      type: object
+      properties:
+        from: {type: string, format: date}
+        to: {type: string, format: date}
+        journal: {type: boolean}
+        learning: {type: boolean}
+        events: {type: array, items: {$ref: "#/components/schemas/JourneyEvent"}}
+    JournalYear:
+      required: [year, journal, learning, stations, pairs, seen, timeline]
+      type: object
+      properties:
+        year: {type: integer}
+        journal: {type: boolean}
+        learning: {type: boolean}
+        stations: {type: array, items: {type: object}, description: "12 trạm: month, future, current, milestones, aspects."}
+        pairs: {type: object, description: "Theo mảng: aspect, topic, then, now."}
+        seen: {type: array, items: {type: string}}
+        timeline: {type: array, items: {$ref: "#/components/schemas/JourneyEvent"}}
+    LikeRequest:
+      required: [liked]
+      type: object
+      properties:
+        liked: {type: boolean}
+    DeletedResponse:
+      required: [deleted]
+      type: object
+      properties:
+        deleted: {type: boolean}
+    Summary:
+      required: [child_id, date, items, generated_from]
+      type: object
+      properties:
+        child_id: {type: string}
+        date: {type: string, format: date}
+        generated_from: {type: string, enum: [task_events]}
+        items: {type: array, items: {$ref: "#/components/schemas/SummaryItem"}}
+        child_reported: {type: array, items: {$ref: "#/components/schemas/SummaryItem"}}
+        parent_confirmed: {type: array, items: {$ref: "#/components/schemas/SummaryItem"}}
+        practice:
+          type: object
+          description: "Số phiên Hỏi bài của trẻ trong ngày (múi giờ gia đình UTC+7). Chỉ là số đếm, không có nội dung đề, ảnh hay chat. Phiên đã hết hạn lưu có thể không còn được đếm."
+          required: [sessions]
+          properties:
+            sessions: {type: integer, minimum: 0}
+        note: {type: string}
+    SummaryItem:
+      required: [sourceEventId, taskId, taskTitle, group, type, text, at]
+      type: object
+      properties:
+        sourceEventId: {type: string}
+        taskId: {type: string}
+        taskTitle: {type: string}
+        group: {type: string, enum: [child_reported, parent_confirmed, parent_action]}
+        type: {type: string}
+        text: {type: string}
+        at: {type: string, format: date-time}
+    CreateUploadRequest:
+      required: [content_type, size_bytes]
+      type: object
+      properties:
+        content_type: {type: string, enum: [image/jpeg, image/png, image/webp]}
+        size_bytes: {type: integer, minimum: 1}
+    Upload:
+      required: [id, status, upload_url, expires_at]
+      type: object
+      properties:
+        id: {type: string}
+        status: {type: string, enum: [pending, quarantined, verified, rejected, expired]}
+        upload_url: {type: string, description: Đường dẫn PUT/GET nội bộ có kiểm quyền, không công khai}
+        expires_at: {type: string, format: date-time}
+        error_code: {type: [string, "null"]}
+    ProblemExtraction:
+      required: [upload_id, extraction_version, status, questions]
+      type: object
+      description: Kết quả trích xuất đề từ ảnh. Hợp đồng Reader chính thức do B03e chốt; ở MVP status có thể là awaiting_extraction.
+      properties:
+        upload_id: {type: string}
+        extraction_version: {type: integer}
+        status: {type: string, enum: [awaiting_extraction, needs_clarification, ready_to_confirm, confirmed, failed]}
+        error_code: {type: [string, "null"]}
+        questions: {type: array, items: {$ref: "#/components/schemas/ExtractedQuestion"}}
+    ExtractedQuestion:
+      required: [index, text, quantities]
+      type: object
+      properties:
+        index: {type: integer}
+        text: {type: string}
+        quantities: {type: array, items: {$ref: "#/components/schemas/Quantity"}}
+    Quantity:
+      required: [role, value, unit]
+      type: object
+      properties:
+        role: {type: string}
+        value: {type: [number, "null"], description: null nghĩa là thiếu số; không được tự điền}
+        unit: {type: [string, "null"]}
+        uncertain: {type: boolean}
+    ProblemConfirmationRequest:
+      required: [extraction_version, selected_question_index]
+      type: object
+      properties:
+        extraction_version: {type: integer}
+        selected_question_index: {type: integer}
+        corrections: {type: array, items: {type: object}}
+        expected_version: {type: integer}
+    TextProblemRequest:
+      required: [text, quantities]
+      type: object
+      properties:
+        text: {type: string, maxLength: 600}
+        quantities: {type: array, items: {$ref: "#/components/schemas/Quantity"}, maxItems: 12}
+        problem_key: {type: string, description: Có thì là sửa đề}
+        expected_version: {type: integer}
+        bank_item_id: {type: string, description: "Mã bài trong kho bài của máy chủ. Có thì máy chủ dùng đề chuẩn của kho (bỏ qua text) và chỉ bài này mới được vào mẫu chuẩn (counts_toward_standard). Mã không có trong kho: 422. Không gửi thì đề chỉ là bài hỗ trợ, dù nội dung trùng kho."}
+    ConfirmedProblem:
+      required: [problem_key, version, text, quantities]
+      type: object
+      properties:
+        problem_key: {type: string}
+        version: {type: integer}
+        text: {type: string}
+        quantities: {type: array, items: {$ref: "#/components/schemas/Quantity"}}
+    StartStudySessionRequest:
+      required: [problem_key]
+      type: object
+      properties:
+        problem_key: {type: string}
+    StudySession:
+      required: [id, problem_key, problem_version]
+      type: object
+      properties:
+        id: {type: string}
+        problem_key: {type: string}
+        problem_version: {type: integer}
+    StudyEventRequest:
+      required: [type, problem_version]
+      type: object
+      properties:
+        type: {type: string, enum: [hint, attempt, solution_viewed, stopped]}
+        problem_version: {type: integer}
+        detail: {type: [string, "null"], description: "Mã ngắn cố định theo loại sự kiện (R8-02), mã ngoài tập bị 422 validation_failed: hint = l1|l2|l3|l4; attempt = ok|wrong|after_solution; solution_viewed = l4; stopped = child|done|left. Khi không có grant learning_profile đang mở, máy chủ KHÔNG lưu detail của attempt (lưu NULL); xóa hồ sơ học tập đặt NULL mọi detail của attempt và hậu điều kiện kiểm mọi giá trị còn lại."}
+        answer: {type: string, maxLength: 40, description: "R3-04. Chỉ với type attempt của bài chuẩn từ kho: đáp án của trẻ. Máy chủ chấm ngay lúc tạo, gắn kết quả đúng/sai (và băm đáp án) vào chính sự kiện, không lưu đáp án thô. Sự kiện attempt không kèm answer thì quan sát sau đó không vào mẫu chuẩn."}
+        step_key: {type: string, enum: [plan, calc], description: "Bắt buộc khi có answer: bước được chấm (plan = ký hiệu phép tính, calc = số kết quả)."}
+    LessonRequest:
+      required: [action, problem_version]
+      type: object
+      properties:
+        action: {type: string, enum: [facts, check, hint, ask, quiz]}
+        problem_version: {type: integer}
+        step: {type: string, enum: [plan, calc]}
+        answer: {type: string, maxLength: 40}
+        level: {type: integer, minimum: 1, maximum: 4}
+        text: {type: string, maxLength: 200, description: "action=ask: câu con hỏi, KHÔNG được lưu"}
+    LessonResponse:
+      type: object
+      description: "facts: {facts: {kind: add|take, rows: [{label, value, dots}]} | null}. check: {verdict: incorrect} hoặc {verdict: correct, prompt?, equation?, quiz?}. hint: {lines, seq, reveal?: {prompt, equation?, quiz?}} (reveal chỉ ở mức 4), picture? khi step=plan và level>=2. ask: {kind, say, help?, picture?, seq?} (soạn sẵn, không chứa kết quả; có help thì đã ghi sự kiện hint). quiz: {correct, why}."
+      additionalProperties: true
+    StudyEventResult:
+      required: [seq]
+      type: object
+      properties:
+        seq: {type: integer}
+    StudyEventList:
+      required: [events]
+      type: object
+      properties:
+        events: {type: array, items: {type: object}}
+    ConsentState:
+      required: [child_id, access_epoch, purposes]
+      type: object
+      properties:
+        child_id: {type: string}
+        access_epoch: {type: integer}
+        purposes: {type: array, items: {$ref: "#/components/schemas/PurposeConsent"}}
+    PurposeConsent:
+      required: [purpose, status, policy_version, sequence]
+      type: object
+      properties:
+        purpose: {type: string, enum: [guidance, photo, learning_profile, growth_journal]}
+        status: {type: string, enum: [granted, revoked]}
+        policy_version: {type: string}
+        sequence: {type: integer}
+    UpdateConsentRequest:
+      required: [purpose, status, policy_version]
+      type: object
+      properties:
+        purpose: {type: string, enum: [guidance, photo, learning_profile, growth_journal]}
+        status: {type: string, enum: [granted, revoked]}
+        policy_version: {type: string, maxLength: 32}
+    DeletionRequestCreate:
+      required: [scope]
+      type: object
+      properties:
+        scope: {type: string, enum: [child_all, media, learning_profile], description: "child_all: xóa toàn bộ hồ sơ của con (không hoàn tác, kết thúc phiên con; hồ sơ được ẩn danh). Gồm cả bước nhà cung cấp, có thể ở trạng thái unconfirmed."}
+    DeletionRequest:
+      required: [id, scope, status, requested_at, steps]
+      type: object
+      properties:
+        id: {type: string}
+        scope: {type: string}
+        status: {type: string, enum: [pending, running, partial, failed, done]}
+        requested_at: {type: string, format: date-time}
+        completed_at: {type: [string, "null"], format: date-time}
+        attempts: {type: integer}
+        provider_confirmation: {type: string, enum: [not_applicable, pending, unconfirmed]}
+        steps: {type: array, items: {type: object, required: [step, status], properties: {step: {type: string}, status: {type: string}, error_code: {type: [string, "null"]}}}}
+    DeletionRequestListItem:
+      allOf:
+        - {$ref: "#/components/schemas/DeletionRequest"}
+        - type: object
+          required: [child_id]
+          properties:
+            child_id: {type: string}
+            child_nickname: {type: [string, "null"], description: "null khi hồ sơ đã xóa xong (đã ẩn danh)"}
+    LearningEventRequest:
+      required: [clientActionId, sessionId, problemVersionId, source, itemKey, stepKey, indicator, trackId, outcome, supportBefore]
+      type: object
+      description: |
+        Các id gồm chữ, số, dấu chấm, hai chấm, gạch (tối đa 80 ký tự). Khóa không khai báo (familyId, childId, purpose, problemExpiresAt) bị bỏ qua.
+        Máy chủ KHÔNG tin source, outcome, supportBefore, indicator, trackId do trình duyệt khai. Muốn vào mẫu chuẩn (source bank): sessionId phải là phiên hỏi bài của trẻ,
+        problemVersionId = "{problem_key}:v{version}" của đề đang giữ, eventSeq là sự kiện attempt thật của phiên, itemKey = bank-{id} trong kho bài của máy chủ,
+        đề đang giữ đúng là câu hỏi của bài đó, và gửi thêm answer (câu trả lời của trẻ cho bước; chỉ để máy chủ chấm, không lưu). Khi đó máy chủ tự cấp outcome, indicator/trackId,
+        supportBefore (không thấp hơn mức suy từ các sự kiện hint/solution_viewed trước lần thử) và closes. Thiếu một điều kiện: ghi dạng hỗ trợ (source text/photo), counts_toward_standard=false.
+      properties:
+        clientActionId: {type: string}
+        sessionId: {type: string}
+        problemVersionId: {type: string}
+        source: {type: string, enum: [bank, photo, text]}
+        itemKey: {type: string}
+        variantGroup: {type: string}
+        stepKey: {type: string}
+        indicator: {type: string}
+        trackId: {type: string}
+        stepD: {type: string}
+        outcome: {type: string, enum: [correct, incorrect, unscorable]}
+        supportBefore: {type: string, enum: [none, orientation, concrete_hint, worked_example, explained_solution]}
+        eventSeq: {type: integer}
+        supportEventSeq: {type: integer}
+        closes: {type: boolean}
+        exclusionReason: {type: string, enum: [ocr_error, unconfirmed_problem, out_of_scope, unverifiable_answer]}
+        timezone: {type: string}
+        answer: {type: string, maxLength: 40, description: "Câu trả lời của trẻ cho bước (phép tính hoặc số). Chỉ để máy chủ chấm bài trong kho; không lưu."}
+    LearningEventResult:
+      required: [attempt_id, opportunity_id, observation_id, replayed, counts_toward_standard]
+      type: object
+      properties:
+        attempt_id: {type: string}
+        opportunity_id: {type: string}
+        observation_id: {type: [string, "null"]}
+        replayed: {type: boolean}
+        counts_toward_standard: {type: boolean}
+    LearningProfile:
+      required: [child_id, domain, snapshot_version, skills, limitations]
+      type: object
+      properties:
+        child_id: {type: string}
+        domain: {type: string, enum: [math]}
+        as_of: {type: integer}
+        snapshot_version: {type: integer}
+        rule: {type: object}
+        tracks: {type: array, items: {$ref: "#/components/schemas/ProfileTrack"}}
+        skills: {type: array, items: {$ref: "#/components/schemas/SkillState"}}
+        limitations: {type: array, items: {type: string}}
+    ProfileTrack:
+      type: object
+      properties:
+        track_id: {type: string}
+        status: {type: string}
+        reason_code: {type: string}
+        history: {type: array, items: {$ref: "#/components/schemas/ProfileHistoryEntry"}}
+    ProfileHistoryEntry:
+      type: object
+      properties:
+        observation_id: {type: string}
+        first_try: {type: string, enum: [correct, incorrect, unobserved]}
+        after_help: {type: string, enum: [correct, incorrect, unobserved]}
+        support_level: {type: string}
+        source: {type: string, enum: [valid_bank, supporting]}
+        counted: {type: boolean}
+        stopped_by_child:
+          type: boolean
+          description: "True khi phiên của lần quan sát này có sự kiện stopped với detail child (con bấm dừng chủ động). False/thiếu: không có dấu hiệu dừng chủ động; bước còn dở được hiểu là bỏ dở."
+    SkillState:
+      required: [skill_code, evidence_level, support_level]
+      type: object
+      properties:
+        skill_code: {type: string}
+        evidence_level: {type: string, enum: [none, low]}
+        support_level: {type: string}
+    DisputeRequest:
+      required: [reason_code]
+      type: object
+      properties:
+        reason_code: {type: string, maxLength: 80}
+    DisputeResult:
+      required: [observation_id, status]
+      type: object
+      properties:
+        observation_id: {type: string}
+        status: {type: string, enum: [received]}

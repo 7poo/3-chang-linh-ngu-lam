@@ -1,0 +1,24 @@
+/* Phần dùng chung của các trang con trong căn phòng. */
+.page { display: flex; flex-direction: column; gap: 12px; color: #253653; }
+.head { display: flex; align-items: center; gap: 10px; min-height: 52px; }
+.head h1 { font-size: 1.5rem; }
+.head a { width: 48px; height: 48px; }
+.help { margin-left: auto; }
+.care { margin-top: 4px; padding: 14px; border: 2px solid #253653; border-radius: 20px; background: #eef8ff; color: #253653; text-align: center; }
+.care p { margin: 0 0 8px; font-weight: 700; }
+.held { display: flex; flex-direction: column; gap: 10px; }
+.pair { display: flex; flex-wrap: wrap; gap: 8px; }
+.pair > * { flex: 1 1 8rem; min-height: 50px; }
+
+.breathe { width: min(22rem, 100vw - 24px); max-height: calc(100dvh - 24px); padding: 18px; border: 2.5px solid #253653; border-radius: 28px; background: #eef8ff; color: #253653; text-align: center; }
+.breathe::backdrop { background: rgba(37, 54, 83, .6); }
+.breathe h2 { font-size: 1.25rem; }
+.ringBox { position: relative; display: grid; place-items: center; height: 220px; }
+.ringBox > img { position: relative; }
+.ring { position: absolute; width: 208px; height: 208px; border-radius: 50%; border: 3px solid #253653; background: radial-gradient(circle, #fff 44%, #bfe3f7 45%, #9ed3f0 100%); transform: scale(.75); }
+.beat { margin: 6px 0 12px; font-size: 1.6rem; font-weight: 800; }
+@media (prefers-reduced-motion: no-preference) {
+  .ring { animation: breathe 8s ease-in-out 5 both; }
+  @keyframes breathe { 0%, 100% { transform: scale(.55); } 50% { transform: scale(1); } }
+}
+@media (prefers-reduced-motion: reduce) { .ring { display: none; } }

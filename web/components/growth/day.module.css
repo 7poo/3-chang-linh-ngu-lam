@@ -1,0 +1,46 @@
+/* Ngày: giấy kẻ, lề đỏ. */
+.page { position: relative; min-height: 430px; padding: 18px 14px 22px 44px; border: 2.5px solid #20343b; border-radius: 6px 18px 18px 6px; color: #20343b;
+  background: linear-gradient(90deg, transparent 33px, #e8827a 33px 35px, transparent 35px), repeating-linear-gradient(#fffdf4 0 31px, #cfe0ee 31px 32px);
+  box-shadow: 5px 5px 0 -1px #fffdf4, 5px 5px 0 1px #20343b; margin-right: 6px; }
+.binding { position: absolute; left: -6px; top: 26px; bottom: 26px; display: flex; flex-direction: column; justify-content: space-between; }
+.binding i { width: 22px; height: 10px; border: 2.5px solid #20343b; border-radius: 99px; background: #cdd8dc; }
+.head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+.head h2 { flex: 1 1 8ch; margin: 0; font: 800 1.75rem/1.2 Georgia, "Times New Roman", serif; }
+.mood { display: flex; flex-direction: column; align-items: center; rotate: 6deg; }
+.mood small { font-size: .875rem; font-weight: 700; }
+.entries { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 20px; }
+.entries li { display: flex; }
+.entries li[data-teller="con"] { justify-content: flex-start; }
+.entries li[data-teller="ba_me"] { justify-content: flex-end; }
+.said { position: relative; width: 94%; padding: 10px 14px 12px; border: 2.5px solid #20343b; border-radius: 24px 24px 24px 24px; background: var(--soft); }
+.said::before, .said::after { content: ""; position: absolute; left: 24px; border: 11px solid transparent; }
+.said::before { bottom: -23px; border-top: 12px solid #20343b; border-left-color: #20343b; border-width: 12px 12px 10px 4px; border-right-color: transparent; border-bottom-color: transparent; }
+.said::after { bottom: -17px; border-width: 10px 10px 9px 3px; margin-left: 1.5px; border-top-color: var(--soft); border-left-color: var(--soft); }
+.who { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 0 0 4px; font-size: .9375rem; }
+.who span { color: #3f5660; }
+.words { margin: 0; font-size: 1.5rem; line-height: 1.35; font-weight: 700; overflow-wrap: anywhere; }
+.answers { margin: 0; }
+.answers dt { font-size: .875rem; font-weight: 700; }
+.answers dd { margin: 0 0 8px; font-size: 1.375rem; line-height: 1.35; font-weight: 700; overflow-wrap: anywhere; }
+.sticky { position: relative; width: 86%; margin-top: 6px; padding: 18px 12px 8px; background: #ffee9e; border-radius: 2px 2px 18px 2px; box-shadow: 0 6px 12px rgba(32, 52, 59, .18); }
+.tape { position: absolute; top: -9px; right: 30px; rotate: 4deg; width: 66px; height: 20px; background: rgba(214, 236, 232, .85); border: 1px solid rgba(32, 52, 59, .22); }
+.note { margin: 2px 0 6px; font-size: 1.125rem; line-height: 1.45; overflow-wrap: anywhere; }
+.tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; font-size: .875rem; font-weight: 700; }
+.tags span { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 99px; background: #fff; border: 1.5px solid #20343b; }
+.tags .flag { background: #ffd2cc; }
+.tags .bud { background: #e5f6e9; border-style: dashed; }
+.edit { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; min-width: 64px; margin-left: -4px; padding: 0 8px; border: 0; background: none; color: #20343b; font-weight: 700; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.app { margin-top: 24px; }
+.app h3 { margin: 0; font-size: .875rem; }
+.app ul { list-style: none; margin: 0; padding: 0; }
+.app li { display: flex; align-items: flex-start; gap: 8px; min-height: 32px; padding-top: 4px; font-size: 1rem; }
+.app svg { flex: none; margin-top: 2px; }
+.what { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.time { color: #475d65; font-size: .875rem; }
+.more { min-height: 44px; border: 0; background: none; color: #0e5f57; font-weight: 700; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; padding: 0; }
+.ask { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.ask p { flex: 1 1 9ch; margin: 0; font-size: 1.25rem; font-weight: 800; }
+.blank { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; padding-top: 30px; }
+.blank p { margin: 0; font-size: 1.25rem; font-weight: 800; }
+.holder { position: relative; display: inline-block; }
+.pencil { position: absolute; width: 56px; right: -26px; bottom: 28px; rotate: -14deg; }

@@ -104,7 +104,9 @@
         "docs/20-learning-harness.md"
       ],
       "checks": [
-        "repository"
+        "repository",
+        "web-typecheck",
+        "web-tests"
       ],
       "requires_application_check": true,
       "criteria": [
@@ -151,7 +153,10 @@
         "docs/07-delivery-plan.md"
       ],
       "checks": [
-        "repository"
+        "repository",
+        "web-typecheck",
+        "web-build",
+        "web-tests"
       ],
       "requires_application_check": true,
       "criteria": [
@@ -174,7 +179,10 @@
         "docs/06-safety-and-privacy.md"
       ],
       "checks": [
-        "repository"
+        "repository",
+        "web-typecheck",
+        "web-build",
+        "web-tests"
       ],
       "requires_application_check": true,
       "criteria": [
@@ -199,7 +207,10 @@
         "docs/04-architecture.md"
       ],
       "checks": [
-        "repository"
+        "repository",
+        "web-typecheck",
+        "web-build",
+        "web-tests"
       ],
       "requires_application_check": true,
       "criteria": [
@@ -227,7 +238,10 @@
         "docs/14-companion-design.md"
       ],
       "checks": [
-        "repository"
+        "repository",
+        "web-typecheck",
+        "web-build",
+        "web-tests"
       ],
       "requires_application_check": true,
       "criteria": [
@@ -251,7 +265,10 @@
         "docs/20-learning-harness.md"
       ],
       "checks": [
-        "repository"
+        "repository",
+        "web-typecheck",
+        "web-build",
+        "web-tests"
       ],
       "requires_application_check": true,
       "criteria": [
@@ -275,7 +292,10 @@
         "docs/14-companion-design.md"
       ],
       "checks": [
-        "repository"
+        "repository",
+        "web-typecheck",
+        "web-build",
+        "web-tests"
       ],
       "requires_application_check": true,
       "criteria": [
@@ -303,7 +323,10 @@
         "docs/20-learning-harness.md"
       ],
       "checks": [
-        "repository"
+        "repository",
+        "web-typecheck",
+        "web-build",
+        "web-tests"
       ],
       "requires_application_check": true,
       "criteria": [
@@ -326,7 +349,10 @@
         "docs/06-safety-and-privacy.md"
       ],
       "checks": [
-        "repository"
+        "repository",
+        "web-typecheck",
+        "web-build",
+        "web-tests"
       ],
       "requires_application_check": true,
       "criteria": [
@@ -350,7 +376,10 @@
         "docs/15-learning-profile.md"
       ],
       "checks": [
-        "repository"
+        "repository",
+        "web-typecheck",
+        "web-build",
+        "web-tests"
       ],
       "requires_application_check": true,
       "criteria": [
@@ -377,7 +406,10 @@
         "docs/18-learning-data.md"
       ],
       "checks": [
-        "repository"
+        "repository",
+        "web-typecheck",
+        "web-build",
+        "web-tests"
       ],
       "requires_application_check": true,
       "criteria": [
@@ -402,7 +434,10 @@
         "docs/13-ai-pipeline-design.md"
       ],
       "checks": [
-        "repository"
+        "repository",
+        "web-typecheck",
+        "web-build",
+        "web-tests"
       ],
       "requires_application_check": true,
       "criteria": [
@@ -435,7 +470,10 @@
         "docs/20-learning-harness.md"
       ],
       "checks": [
-        "repository"
+        "repository",
+        "web-typecheck",
+        "web-build",
+        "web-tests"
       ],
       "requires_application_check": true,
       "criteria": [
@@ -461,7 +499,10 @@
         "docs/16-readiness-review.md"
       ],
       "checks": [
-        "repository"
+        "repository",
+        "web-typecheck",
+        "web-build",
+        "web-tests"
       ],
       "requires_application_check": true,
       "criteria": [
@@ -496,7 +537,10 @@
         "docs/21-textbook-reference.md"
       ],
       "checks": [
-        "repository"
+        "repository",
+        "web-typecheck",
+        "web-build",
+        "web-tests"
       ],
       "requires_application_check": true,
       "criteria": [

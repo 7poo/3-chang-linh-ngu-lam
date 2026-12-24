@@ -1,48 +1,130 @@
 "use client";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Icon } from "@/components/Icon";
+import { HandBack } from "@/components/HandBack";
+import { Skeleton } from "@/components/ui";
+import { AdultSign } from "@/components/visual/AdultSign";
+import { MascotSpeech } from "@/components/visual/MascotSpeech";
+import { StatusChip } from "@/components/visual/StatusChip";
+import { StepDots } from "@/components/visual/StepDots";
+import { taskIllustration } from "@/components/visual/logic-b";
+import { readerReady } from "@/lib/reader";
+import { homeFocus, homeSummary } from "@/lib/child-home";
+import { bagStatus, familyClock, nextDay } from "@/lib/bag";
+import { useBag } from "@/lib/bag-client";
 import { today, useStore } from "@/lib/store";
+import css from "./nha.module.css";
+
+const shortDate = (d: string) => d.split("-").reverse().slice(0, 2).join("/");
+
+type Lane = { id: "ask" | "tell" | "pick" | "bag"; href: string; art: string; label: string; name?: string; tone: string; sub: string };
+
+function Way({ href, art, label, name, tone }: Lane) {
+  return (
+    <Link href={href} className={`${css.way} ${tone}`} aria-label={name}>
+      <img src={`/illustrations/${art}.svg`} alt="" aria-hidden="true" />
+      <span>{label}</span>
+    </Link>
+  );
+}
 
 export default function Home() {
-  const router = useRouter();
-  const { child, tasks } = useStore();
-  const [text, setText] = useState("");
-  const pending = tasks.filter((t) => (t.status === "assigned" || t.status === "in_progress") && t.dueDate <= today()).length;
-  const ask = (params: Record<string, string>) => router.push("/hoi-bai?" + new URLSearchParams(params));
+  const { child, tasks, consent, mode, ready, loadError, reload, childJournal } = useStore();
+  const [handError, setHandError] = useState("");
+  const photoOk = (mode === "demo" || consent.photo) && readerReady(mode);
+  const mail = consent.growthJournal === true && childJournal.hasNewMail;
+  const now = today();
+  const clock = familyClock(Date.now());
+  const bag = useBag(mode, ready);
+  const tomorrow = nextDay(clock.date);
+  const sum = ready ? homeSummary(tasks, now) : null;
+  const focus = ready ? homeFocus({ hour: clock.hour, tasks, today: now, bag: bag.view ? bagStatus(bag.view, tomorrow) : null, journal: consent.growthJournal === true }) : null;
+  // Buổi tối phải biết cặp đã đủ chưa rồi mới chọn, để khối nổi bật không đổi trước mắt bé.
+  const waiting = !ready || (clock.hour >= 18 && !bag.view && !bag.failed);
+  const top = focus?.kind === "task" ? focus.task : sum?.top;
+  const done = top ? top.steps.filter((s) => s.done).length : 0;
+
+  // Đề mẫu, Chọn ảnh, Gõ đề, Ôn Toán nằm trong Hỏi bài. Không lối nào bị ẩn: lối nổi bật thì đứng riêng ở trên.
+  const lanes: Lane[] = [
+    photoOk
+      ? { id: "ask", href: "/hoi-bai?anh=chup", art: "camera", label: "Chụp bài", name: "Chụp bài hỏi Lạc", tone: css.ask, sub: "Mình cùng xem" }
+      : { id: "ask", href: "/hoi-bai", art: "book", label: "Hỏi bài", name: "Hỏi bài cùng Lạc", tone: css.ask, sub: "Mình cùng xem" },
+    ...(consent.growthJournal ? [{ id: "tell", href: "/tien-bo/ke", art: "story", label: "Kể chuyện", tone: css.tell, sub: "Hôm nay có gì?" } as const] : []),
+    { id: "pick", href: "/viec-hom-nay/tu-chon", art: "cards", label: "Tự chọn việc", tone: css.pick, sub: "" },
+    { id: "bag", href: "/chuan-bi-cap", art: "bag", label: "Soạn cặp", tone: css.bag, sub: "Cho ngày mai" },
+  ];
+  const big = !waiting && focus && focus.kind !== "task" ? lanes.find((l) => l.id === focus.kind) : undefined;
+  const taskBig = !waiting && focus?.kind === "task";
 
   return (
-    <div className="home">
-      <div className="orb" aria-hidden="true"><img src="/lac/avatar.webp" alt="" /></div>
-      <div className="center">
-        <h1>Chào {child.nickname}!</h1>
-        <p className="muted">Hôm nay con muốn Lạc giúp gì?</p>
-      </div>
+    <div className={css.page}>
+      <header className={css.head}>
+        <h1>Chào <span data-user-text="">{child.nickname}</span>!</h1>
+        <HandBack onError={setHandError} />
+      </header>
+      {handError && <p className="error" role="alert">{handError}</p>}
 
-      <form className="composer" onSubmit={(e) => { e.preventDefault(); ask(text.trim() ? { de: text.trim() } : {}); }}>
-        <label>
-          <span className="sr-only">Nhập đề toán của con</span>
-          <textarea value={text} onChange={(e) => setText(e.target.value)} placeholder="Nhập đề toán của con…" maxLength={300} />
-        </label>
-        <div className="row between">
-          <div className="row">
-            <button type="button" className="btn primary" onClick={() => ask({ anh: "chup" })}><Icon name="camera" />Chụp bài</button>
-            <button type="button" className="btn" onClick={() => ask({ anh: "chon" })}><Icon name="image" />Chọn ảnh</button>
-          </div>
-          <button type="submit" className="icon-btn primary" aria-label="Gửi"><Icon name="send" /></button>
+      <section className={`${css.hero} ${mail ? css.heroMail : ""}`} aria-label="Lạc">
+        <MascotSpeech mood="greet" size={128} text={big?.id === "ask" && !mail ? "Cùng học nhé!" : undefined} big />
+        {mail && (
+          // Lạc chìa phong bì ra: không số, không chấm đỏ.
+          <Link className={css.mail} href="/tien-bo/thu" data-testid="home-mail">
+            <img src="/illustrations/envelope.svg" alt="" aria-hidden="true" />
+            <span>Có thư mới</span>
+          </Link>
+        )}
+      </section>
+
+      {waiting ? <Skeleton label="Đang mở việc của con…" rows={1} /> : (
+        <>
+          {loadError && tasks.length === 0 && (
+            <div className={`card ${css.retry}`}>
+              <span className="grow">Chưa xem được việc.</span>
+              <button type="button" className="btn" onClick={() => void reload()}><Icon name="refresh" />Thử lại</button>
+            </div>
+          )}
+          {big && (
+            <Link className={css.task} data-testid="home-focus" data-kind={big.id} href={big.href} aria-label={big.name}>
+              <img className={css.taskImg} src={`/illustrations/${big.art}.svg`} alt="" aria-hidden="true" />
+              <span className={css.taskMain}>
+                <span className={css.taskTitle}>{big.label}</span>
+                <span className={css.sub}>{big.sub}</span>
+              </span>
+              <span className={css.go}>Mở<Icon name="chevron" size={18} /></span>
+            </Link>
+          )}
+          {top && (
+            // Việc nổi bật là thẻ lớn; khi giờ này nên làm thứ khác thì việc đang chờ thu thành một dòng, không mất.
+            <Link className={taskBig ? css.task : css.later} data-testid="home-task" href={`/viec-hom-nay/${top.id}`}>
+              <img className={css.taskImg} src={`/illustrations/${taskIllustration(top)}.svg`} alt="" aria-hidden="true" />
+              <span className={css.taskMain}>
+                <span className={css.taskTitle} data-user-text="">{top.title}</span>
+                <span className={css.taskMeta}>
+                  {top.needsAdult && <AdultSign icon size={24} />}
+                  {top.origin === "child" && <span className={css.dateTag}>Tớ tự chọn</span>}
+                  {taskBig && top.steps.length > 0 && <span className={css.dotsBg}><StepDots total={top.steps.length} completed={done} size="sm" label={`${done} trên ${top.steps.length} bước`} /></span>}
+                  {top.paused && <StatusChip status="paused" size="sm" />}
+                  {top.needsHelp && <StatusChip status="help" size="sm" iconOnly />}
+                  {top.dueDate < now && <span className={css.dateTag}><Icon name="calendar" size={14} />{shortDate(top.dueDate)}</span>}
+                </span>
+              </span>
+              {taskBig ? <span className={css.go}>{top.status === "in_progress" ? "Làm tiếp" : "Bắt đầu"}<Icon name="chevron" size={18} /></span> : <Icon name="chevron" size={18} />}
+            </Link>
+          )}
+        </>
+      )}
+
+      <section className={css.waysBox} aria-label="Lối đi">
+        <div className={css.ways}>
+          {lanes.filter((l) => l.id !== big?.id).map((l) => <Way key={l.id} {...l} />)}
         </div>
-      </form>
+      </section>
 
-      <div className="quick">
-        <Link className="btn" href="/tien-bo#on-tap"><Icon name="math" size={28} />Ôn Toán</Link>
-        <Link className="btn" href="/chuan-bi-cap"><Icon name="bag" size={28} />Chuẩn bị cặp</Link>
-        <Link className="btn" href="/tien-bo"><Icon name="chart" size={28} />Xem tiến bộ</Link>
-      </div>
-      <p className="center">
-        <Link href="/viec-hom-nay">{pending ? `Con có ${pending} việc hôm nay` : "Xem việc hôm nay"}</Link>
-      </p>
-      <p className="center muted small">Lạc là trợ lý AI, không phải người thật. Bản thử dùng dữ liệu giả.</p>
+      <footer className={css.foot}>
+        <Link href="/gioi-thieu" aria-label="Lạc là trợ lý AI, không phải người thật. Lạc là ai? Ba mẹ thấy gì?"><Icon name="info" size={22} />Lạc là AI</Link>
+        <Link href="/gioi-thieu/nguoi-lon"><Icon name="hand" size={22} />Tìm người lớn</Link>
+      </footer>
     </div>
   );
 }

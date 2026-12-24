@@ -1,0 +1,26 @@
+.wrap { display: flex; flex-direction: column; gap: 8px; }
+.bar { display: flex; gap: 8px; }
+.input { flex: 1; min-width: 0; min-height: 52px; padding: 0 18px; border: 2px solid #8a6a5e; border-radius: 26px; background: #fff; font-size: 1.0625rem; }
+.input::placeholder { color: var(--muted); opacity: 1; }
+.talk, .round { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; border: 0; border-radius: 26px; background: #1d4f91; color: #fff; font: inherit; font-weight: 800; cursor: pointer; }
+.talk { padding: 0 16px; } .round { width: 52px; flex: none; } .round:disabled { opacity: .45; }
+.live { display: flex; align-items: center; gap: 10px; min-height: 64px; padding: 6px 8px 6px 16px; border-radius: 22px; background: #1d4f91; color: #fff; }
+.status { flex: 1; min-width: 0; font-weight: 800; font-size: 1.0625rem; overflow-wrap: anywhere; }
+.mic, .off { display: grid; place-items: center; flex: none; border: 0; border-radius: 50%; cursor: pointer; }
+.mic { width: 52px; height: 52px; background: #fff; color: #1d4f91; } .mic[aria-pressed=true] { background: var(--gold-500); color: var(--ink); }
+.off { width: 48px; height: 48px; background: transparent; color: #fff; }
+.wave { display: flex; align-items: center; gap: 3px; height: 28px; }
+.wave i { width: 5px; height: 8px; border-radius: 3px; background: #ffd25c; }
+.live[data-state=listening] .wave i { background: #8fe0b4; }
+.mine { align-self: flex-end; max-width: 85%; margin: 0; padding: 8px 14px; border-radius: 18px 18px 6px 18px; background: #dcebfa; color: #173a63; font-weight: 700; overflow-wrap: anywhere; }
+.heard { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 18px; background: #dcebfa; color: #173a63; font-weight: 700; }
+.heard span { flex: 1; min-width: 110px; } .heard b { font-size: 1.5rem; }
+.yes, .no { display: inline-flex; align-items: center; gap: 6px; min-height: 48px; padding: 0 16px; border-radius: 16px; border: 2px solid #1d4f91; font: inherit; font-weight: 800; cursor: pointer; }
+.yes { background: #1d4f91; color: #fff; } .no { background: #fff; color: #1d4f91; }
+.talk:focus-visible, .round:focus-visible, .mic:focus-visible, .off:focus-visible, .yes:focus-visible, .no:focus-visible, .input:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.live :focus-visible { outline-color: #ffd25c; }
+@media (prefers-reduced-motion: no-preference) {
+  .live:not([data-state=idle]) .wave i { animation: wave .9s ease-in-out infinite alternate; }
+  .wave i:nth-child(2) { animation-delay: .2s !important; } .wave i:nth-child(3) { animation-delay: .45s !important; } .wave i:nth-child(4) { animation-delay: .1s !important; }
+  @keyframes wave { to { height: 26px; } }
+}

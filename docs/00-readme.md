@@ -47,6 +47,14 @@ Web hiện có giao diện dùng dữ liệu giả. B01 còn thiếu chốt nhó
 | [21 — Nguồn Toán 3 tập một](21-textbook-reference.md) | 44 bài, 7 chủ đề, số trang, dấu hiệu và ví dụ tự soạn | Đối chiếu dạng bài trước khi duyệt |
 | [22 — Hành trình khám phá](22-hanh-trinh-kham-pha.md) | Minh họa, Dạy Lạc, Dấu chân và gia đình | Chọn thử nghiệm X1–X6 |
 | [23 — Phân công](23-chia-task.md) | Checklist A/B/C, việc chờ, giờ và người kiểm | Giao việc và đánh dấu tiến độ chung |
+| [24 — Kế hoạch Người A](24-ke-hoach-nguoi-a.md) | Quy ước dựng khung `web/` + `node:sqlite` và hợp đồng module | Tra cứu quy ước code trong `web/` |
+| [25 — Hành trình của con](25-hanh-trinh-cua-con.md) | Đề xuất nâng cấp màn Tiến bộ từ sự kiện nguồn | Rà soát và kiểm màn Tiến bộ |
+| [26 — Đề nghị chỉnh sửa FE/BE](26-de-nghi-chinh-sua-fe-be.md) | Rà soát tổng thể, đóng băng/cắt giảm và phiếu `FIX-BE`/`FIX-FE` | Giao Claude Code & Codex thực thi sửa FE/BE |
+| [27 — Tiến bộ dễ hiểu và giao việc đa dạng](27-tien-bo-va-giao-viec.md) | Đánh giá màn Tiến bộ, bốn góc nhìn một đứa trẻ, chín loại việc và gợi ý từng bước | Rà soát Tiến bộ và Giao việc |
+| [28 — Hành trình lớn lên của con](28-hanh-trinh-lon-len.md) | Theo dõi con theo ngày, tháng, năm ở sáu mảng: học tập, tâm tư, kĩ năng, sở thích, bạn bè và gia đình, sức khỏe | Dựng và rà soát màn Tiến bộ |
+| [29 — Giao diện Hành trình lớn lên](29-giao-dien-hanh-trinh.md) | Mô tả hình thức từng màn: bản đồ năm, lịch tháng, nhật ký ngày, sáu trang mảng | Dựng giao diện theo 28 |
+| [30 — Luồng của bé](30-luong-cua-be.md) | Đánh giá luồng của bé và cách sắp xếp lại: kể chuyện, ba mẹ đáp, tự chọn việc, căn phòng của tớ | Dựng hoặc xem lại màn của bé |
+| [31 — Bảng trắng và căn cứ](31-bang-trang-va-can-cu.md) | Hỏi bài bằng bảng trắng và trò chuyện; nghiên cứu và đề xuất cho từng màn của bé | Làm Hỏi bài, hoặc chọn việc tiếp theo cho màn của bé |
 
 **Bổ sung thiết kế ngày 19/12/2026.** Khi code phần Toán, đọc 09 và F15 ở 02 rồi dùng 17–20 theo bảng. Lần theo ca ảnh B từ 17 đến 20. Đặc tả đề xuất này chi tiết hơn [bản thử B01](../prototype/index.html), vốn chỉ lưu trong tab. Không lấy thuật toán tạm trong bản thử làm quy tắc sản phẩm.
 

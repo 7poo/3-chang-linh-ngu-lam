@@ -32,21 +32,21 @@
     },
     "B01": {
       "status": "paused",
-      "owner": "codex",
-      "started_at": "2026-12-21T13:18:38.886994+00:00",
+      "owner": "claude",
+      "started_at": "2026-12-24T02:06:28.334054+00:00",
       "last_checkpoint": {
-        "at": "2026-12-21T13:26:26.314432+00:00",
-        "summary": "Phân công lại A/B/C ở docs 23, đồng bộ sổ tay và Excel riêng 88 phiếu. Đã kiểm đồ thị, số giờ, lọc, xuất CSV và Edge 360/1366. Verify đạt 6/6 lần chạy lại. Không đánh dấu hoàn tất việc triển khai.",
-        "next": "B01f cho A, B01a/c/e cho B, B01b/d/g cho C. Chốt nhóm và mẫu, rà khả năng tiếp cận, hoàn thiện quy trình và quan sát thật trước nghiệm thu B01.",
+        "at": "2026-12-24T02:09:52.724943+00:00",
+        "summary": "Vòng 31C: Hỏi bài bảng trắng, Khi-thì, Soạn cặp theo thời khóa biểu, Nhà theo buổi, Kể chuyện từng bước; 564 test logic và 35 bộ E2E đạt với dữ liệu giả; verify đạt",
+        "next": "Chờ người dùng quyết định commit/push, nhà cung cấp AI và quyền mic; thử với trẻ thật",
         "blocked": null,
-        "source_digest": "19a02d22aeccb007536e58e2146ee48355861c5f4feb264f2692deab462161b2"
+        "source_digest": "fd1fdb6c6a82eaf099f13be4efb09097cac3f02fa10e867dfbae4b89f0fb5eae"
       }
     }
   },
   "last_verification": {
-    "report": ".harness/reports/3eb551fc800347bea3dbd45bf115e418/verification.json",
-    "report_sha256": "0be18323e875213bb2a7923d5afec17f8fea227936d2fc1e2bcc3992267f7ac2",
-    "source_digest": "19a02d22aeccb007536e58e2146ee48355861c5f4feb264f2692deab462161b2",
+    "report": ".harness/reports/e6198cc7c1f3439eb4c2d8f999d0aa55/verification.json",
+    "report_sha256": "04f19afef9db08b8edbc2944af55ef9aecec3beddd14870c78d1db0eddcd882f",
+    "source_digest": "fd1fdb6c6a82eaf099f13be4efb09097cac3f02fa10e867dfbae4b89f0fb5eae",
     "passed": true
   }
 }

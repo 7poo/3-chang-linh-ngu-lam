@@ -4,6 +4,8 @@
 
 Giọng điệu theo [Companion Design](14-companion-design.md). Trẻ luôn thấy mình đang làm gì, có thể chọn bước tiếp theo, nhờ người lớn hoặc dừng. Ưu tiên hành động ngoài màn hình. Nhân vật AI tạo sự thân thiện và nhất quán, không ép duy trì tương tác.
 
+**Hiểu bằng hình, ít chữ.** Mỗi màn có một nút chính. Trạng thái dùng biểu tượng, màu và nhãn ngắn (nút ≤ 3 từ, tiêu đề ≤ 6 từ, mô tả ≤ 1 dòng). Giải thích dài nằm sau `ⓘ` hoặc tờ trượt, trạng thái trống là hình Lạc kèm một nút. Màn mặc định không dài quá 1,5 màn hình. Ngân sách chữ từng màn nằm ở [23](23-chia-task.md#ux-ba-me); đề toán, đồng ý và xác nhận xóa vẫn giữ đủ nghĩa.
+
 **Ca thiết kế chung.** Xem hai nhánh lỗi ở [02](02-prd-mvp.md). Nếu thử X1–X4 theo [22](22-hanh-trinh-kham-pha.md), mở minh họa tại bước đang vướng, mời Dạy Lạc sau khi kết thúc rồi cho chọn nghỉ. Thẻ phụ huynh nằm trong phiên phụ huynh. Không bắt trẻ qua trò chơi mới xem được cách làm.
 
 ## Bản đồ màn hình
@@ -22,8 +24,8 @@ Trang chính trẻ có hai lối vào rõ ràng: **Con cần giúp** và **Việ
 ## Luồng 1 — Thiết lập gia đình (F01/F02/F08/F09)
 
 1. Phụ huynh đăng nhập, tạo hồ sơ (biệt danh, nhóm tuổi 8–9 hoặc 10–12; sở thích/cách nhận hướng dẫn tùy chọn). Không hỏi trường, địa chỉ, ngày sinh chính xác trong trải nghiệm mặc định.
-2. Giải thích các loại dữ liệu và mục đích, quyền xem/xóa, điều kiện dùng ảnh/nội dung AI. Cấp đồng ý rõ từng mục đích áp dụng, có phiên bản chính sách và đường thu hồi.
-3. Phụ huynh cấp phiên trẻ, trên thiết bị chung hoặc thiết bị đã được cấp quyền. Chuyển vai trò phải dựa trên phiên server; mở lại vùng phụ huynh cần xác thực lại.
+2. Giải thích các loại dữ liệu và mục đích, quyền xem/xóa, điều kiện dùng ảnh/nội dung AI. Cấp đồng ý rõ từng mục đích áp dụng, có phiên bản chính sách và đường thu hồi. Màn đồng ý giữ đủ nghĩa; sau đó mỗi quyền là một công tắc có biểu tượng, nghĩa đầy đủ nằm sau `ⓘ`.
+3. Ba mẹ và bé là hai tài khoản trên hai thiết bị (ADR-009): ba mẹ tạo tên đăng nhập và PIN cho bé, bé vào ở `/vao`. Máy dùng chung chỉ là dự phòng, chọn ở màn Giao máy bằng hai thẻ hình (Dùng chung, Máy riêng). Chuyển vai trò phải dựa trên phiên server; mở lại vùng phụ huynh cần xác thực lại.
 4. Trẻ xem lời giới thiệu ngắn: AI là trợ lý; ba mẹ thấy tiến độ task và hỗ trợ cần thiết, không mặc định xem toàn bộ cuộc trò chuyện. Có nút đọc lại thông tin.
 5. Trẻ chọn hỏi bài hoặc xem việc. Không bắt buộc phụ huynh giao việc ngay để trẻ nhận hỗ trợ.
 
@@ -72,7 +74,7 @@ Một ảnh nhiều câu → chọn một câu → sửa/xác nhận → thông 
 1. Từ trang chính chọn “Tiến bộ của con” (phụ huynh) hoặc “Mình đang luyện gì?” (trẻ).
 2. Xem các kỹ năng trong phạm vi Toán đang được đánh giá: hiểu đề, biểu diễn tình huống, chọn cách giải, thực hiện phép tính, giải thích/kiểm tra. Chưa có bằng chứng hợp lệ đủ ngưỡng thì trạng thái là “chưa đủ lần thử để kết luận”.
 3. Chọn một kỹ năng để xem các nhiệm vụ minh họa, ngày, grade band/độ khó, trẻ làm độc lập hay sau gợi ý. Một lần đúng không tự biến thành “đã giỏi”; task ảnh đọc sai hoặc đề chưa xác nhận bị loại và có lý do.
-4. Lịch sử ghi điều trẻ đã luyện theo ngày; xu hướng chỉ hiện khi có các nhiệm vụ đủ tương đương. Nếu chưa đủ, chỉ hiện ví dụ, không vẽ đường tăng điểm.
+4. Lịch sử ghi điều trẻ đã luyện theo ngày; xu hướng chỉ hiện khi có các nhiệm vụ đủ tương đương. Nếu chưa đủ, chỉ hiện ví dụ, không vẽ đường tăng điểm. Màn ba mẹ mặc định là biểu đồ số lượt hoạt động 7 hoặc 30 ngày và ba ô phép tính, lịch sử mở theo chạm. Màn của bé là đường mầm cây 7 ngày, không điểm, không chuỗi ngày.
 5. Lọc theo “Bước làm”, “Kiến thức” hoặc “Chủ đề”. Cùng một lần làm có thể hiện ở cả ba. Phân biệt “Bài con hỏi” với “Bài luyện đã kiểm tra”. Nút “Báo chưa đúng” tạm loại bằng chứng liên quan.
 6. Chọn “Ôn cùng mình” để xem tối đa ba thẻ. Mỗi thẻ có mục tiêu, lý do, “Thử bài này” và “Để sau”. Ví dụ “Lần trước con tìm đúng phép tính. Mình thử thêm một bước tính nhé!” Phụ huynh xem bằng chứng được phép và có thể cùng trẻ chọn. Bắt đầu làm trong phiên trẻ.
 7. Khi đang cập nhật, hiện “Mình đang lưu lần làm vừa rồi”. Nếu hết bài tương đương, cho dừng hoặc chọn ôn chung. Thiếu quyền cá nhân hóa chỉ cho ôn chung, không gợi ý rằng ứng dụng biết điểm cần cải thiện. Làm xong xem lần đầu, mức hỗ trợ, bài tiếp theo hoặc ngày ôn nếu có theo [19](19-practice-ranking.md).
@@ -94,7 +96,7 @@ Một ảnh nhiều câu → chọn một câu → sửa/xác nhận → thông 
 
 ## Responsive và khả năng tiếp cận
 
-Ưu tiên điện thoại, cả dọc trang, camera/upload thật, chữ lớn, vùng chạm rõ, không phụ thuộc hover hoặc màu đơn lẻ. Mỗi bước có hành động chính; nút dừng/nhờ giúp luôn dễ tìm. Đồ họa nhân vật không che nội dung, không bắt dùng animation. Hỗ trợ reduced motion, label ngữ nghĩa, focus, bàn phím và thông báo lỗi dễ hiểu. Màn phụ huynh trình bày dữ liệu gọn, ghi nguồn và dùng tiếng Việt dễ hiểu.
+Ưu tiên điện thoại, cả dọc trang, camera/upload thật, chữ lớn, vùng chạm rõ, không phụ thuộc hover hoặc màu đơn lẻ. Mỗi bước có hành động chính; nút dừng/nhờ giúp luôn dễ tìm. Đồ họa nhân vật không che nội dung, không bắt dùng animation. Hỗ trợ reduced motion, label ngữ nghĩa, focus, bàn phím và thông báo lỗi dễ hiểu. Màn phụ huynh trình bày dữ liệu bằng số lớn, biểu đồ và biểu tượng trạng thái; nguồn và giải thích mở theo chạm. Chữ không là cách duy nhất để hiểu trạng thái.
 
 ## Prototype cần kiểm chứng
 

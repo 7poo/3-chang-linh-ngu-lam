@@ -22,8 +22,11 @@ class HarnessTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory(prefix="companion-harness-")
         self.root = Path(self.temp.name) / "repo with spaces"
         shutil.copytree(ROOT, self.root, ignore=shutil.ignore_patterns(
-            ".git", "node_modules", ".venv", "__pycache__", "reports", "local", "write.lock",
+            ".git", "node_modules", ".next", ".data", ".venv", "__pycache__", "reports", "local", "write.lock",
             ".env", ".env.*", "*.pem", "settings.local.json", "CLAUDE.local.md"))
+        # Keep source reports linked from the UX specifications, never harness run logs.
+        if (ROOT / "docs/reports").is_dir():
+            shutil.copytree(ROOT / "docs/reports", self.root / "docs/reports")
         self.repo = Repository(self.root)
         atomic_json(self.root / ".harness/state.json", {
             "schema_version": 1, "active_task": None, "tasks": {}, "last_verification": None})
@@ -33,6 +36,9 @@ class HarnessTests(unittest.TestCase):
             {"id": "harness-tests", "scope": "harness", "argv": ["{python}", "-c", "print('synthetic passing check')"], "timeout_seconds": 15},
             {"id": "codex-integration", "scope": "harness", "argv": ["{python}", "scripts/codex_integration.py", "check"], "timeout_seconds": 15},
             *[check for check in config["checks"] if check["id"] == "math-prototype"],
+            # Bản giả lập của ba cổng ứng dụng web (đường chạy thật nằm ở .harness/config.json): features.json thật tham chiếu chúng.
+            *[{"id": cid, "scope": "application", "argv": ["{python}", "-c", "print('synthetic passing check')"], "timeout_seconds": 15}
+              for cid in ("web-typecheck", "web-build", "web-tests")],
         ]
         atomic_json(self.root / ".harness/config.json", config)
 

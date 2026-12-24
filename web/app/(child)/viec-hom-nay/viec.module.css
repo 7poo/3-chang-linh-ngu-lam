@@ -1,0 +1,41 @@
+.page { display: flex; flex-direction: column; gap: 16px; }
+.big { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; min-height: 136px; border-radius: 24px; background: #fff; border: 2px solid var(--red-600); box-shadow: var(--shadow); text-decoration: none; color: var(--ink) !important; }
+.bigTop { display: flex; align-items: center; gap: 12px; }
+.bigImg { width: 56px; height: 56px; flex: none; background: var(--sky); border-radius: 16px; padding: 6px; }
+.bigTitle { flex: 1; min-width: 0; font-weight: 800; font-size: 1.1875rem; line-height: 1.25; overflow-wrap: anywhere; }
+.go { align-self: stretch; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 52px; border-radius: 999px; background: var(--red-600); color: #fff; font-weight: 800; font-size: 1.125rem; }
+.rowLink { display: block; text-decoration: none; color: inherit !important; }
+.rowLink > * { min-height: 72px; }
+.list { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.more { align-self: flex-start; min-height: 48px; min-width: 48px; padding: 6px 18px; border-radius: 999px; border: 2px dashed var(--muted); background: none; font: inherit; font-weight: 800; color: var(--ink); cursor: pointer; }
+.side { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-weight: 800; font-variant-numeric: tabular-nums; }
+.groups { display: flex; flex-direction: column; gap: 6px; padding-top: 8px; border-top: 2px solid var(--line); }
+.actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+.steps { display: inline-flex; align-items: center; gap: 10px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.group { display: flex; flex-direction: column; gap: 8px; }
+.groupHead { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 4px; background: none; border: 0; font: inherit; font-weight: 700; color: var(--muted); cursor: pointer; text-align: left; }
+.groupHead:focus-visible, .more:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; border-radius: 10px; }
+.groupHead img { width: 28px; height: 28px; }
+.groupIcon { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--line); }
+.groupIcon.reported { background: var(--st-reported-bg, #ece7f7); color: var(--st-reported-fg, #4b3a8a); }
+.groupIcon.confirmed { background: var(--st-confirmed-bg, #ddf3e4); color: var(--st-confirmed-fg, #17663a); }
+.count { margin-left: auto; min-width: 28px; padding: 2px 10px; border-radius: 999px; background: var(--line); text-align: center; font-variant-numeric: tabular-nums; }
+.chev { transition: transform .2s ease; }
+.chevOpen { transform: rotate(90deg); }
+.groupList { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+@media (prefers-reduced-motion: reduce) { .chev { transition: none; } }
+.groupTitle { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.2; text-align: left; }
+.chevEnd { margin-left: auto; }
+.tag { display: inline-flex; align-self: flex-start; align-items: center; gap: 4px; padding: 1px 10px; border-radius: 999px; background: #ffefb8; border: 1px solid #cfa21f; color: #3d2a00; font-size: .875rem; font-weight: 800; }
+.meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.pick { display: flex; align-items: center; gap: 14px; min-height: 76px; padding: 8px 16px; border-radius: 30px 10px 30px 30px; background: #ffefb8; border: 2px solid #cfa21f; font-weight: 800; font-size: 1.125rem; text-decoration: none; color: var(--ink) !important; }
+.pick img { width: 60px; height: 60px; flex: none; transform: rotate(-6deg); }
+.pick span { flex: 1; min-width: 0; }
+.pick:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .pick img { transform: none; } }
+.when { display: inline-flex; align-items: center; gap: 4px; font-size: .875rem; font-weight: 800; color: var(--ink); }
+.when img { width: 24px; height: 24px; }
+/* Chữ lớn: chip xuống hàng thay vì bóp tên việc thành "Ôn b…". */
+.rowLink > * { flex-wrap: wrap; }
+.rowLink > * > span:first-of-type { flex: 1 1 8em; }
+.rowLink > * > span:last-of-type { margin-left: auto; }

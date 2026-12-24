@@ -1,0 +1,6 @@
+/* Chi tiết việc: nhãn loại việc và gợi ý từng bước (gấp sẵn). */
+.category { font-weight: 800; color: var(--muted); }
+.hint { display: block; font-size: .875rem; font-weight: 600; color: var(--muted); }
+.hintBtn { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 6px 14px; border-radius: 999px; border: 1.5px solid var(--field, #7a908e); background: #fff; font: inherit; font-weight: 800; color: var(--ink); cursor: pointer; }
+.hintBtn[aria-pressed="true"] { border-color: #0f766e; background: #e7f5f2; color: #0e5f57; }
+.plan > svg { flex: none; }

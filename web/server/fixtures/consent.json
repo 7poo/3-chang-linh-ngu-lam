@@ -1,0 +1,11 @@
+{
+  "proposal": "Phản hồi giả khớp mã máy chủ cho /api/consent/*.",
+  "cases": [
+    {"id": "consent-get-valid", "operationId": "getConsents", "case": "valid", "status": 200, "schema": "ConsentState", "body": {"child_id": "chd_demo_1", "access_epoch": 3, "purposes": [{"purpose": "guidance", "status": "granted", "policy_version": "p0.1", "sequence": 1}, {"purpose": "photo", "status": "revoked", "policy_version": "p0.1", "sequence": 2}, {"purpose": "learning_profile", "status": "revoked", "policy_version": "p0.1", "sequence": 0}]}},
+    {"id": "consent-update-revoked", "operationId": "updateConsent", "case": "revoked", "status": 200, "schema": "ConsentState", "body": {"child_id": "chd_demo_1", "access_epoch": 4, "purposes": [{"purpose": "photo", "status": "revoked", "policy_version": "p0.1", "sequence": 3}]}},
+    {"id": "consent-update-invalid", "operationId": "updateConsent", "case": "invalid_field", "status": 422, "schema": "ErrorResponse", "body": {"error": {"code": "validation_failed", "message": "purpose không hợp lệ"}}},
+    {"id": "consent-get-child-role", "operationId": "getConsents", "case": "wrong_role", "status": 403, "schema": "ErrorResponse", "body": {"error": {"code": "forbidden_role", "message": "Vai trò không được phép"}}},
+    {"id": "consent-deletion-accepted", "operationId": "createDeletionRequest", "case": "valid", "status": 202, "schema": "DeletionRequest", "body": {"id": "del_demo_1", "scope": "media", "status": "done", "requested_at": "2026-12-22T03:00:00.000Z", "completed_at": "2026-12-22T03:00:01.000Z", "attempts": 1, "provider_confirmation": "unconfirmed", "steps": [{"step": "media", "status": "done", "error_code": null}, {"step": "provider", "status": "unconfirmed", "error_code": null}]}},
+    {"id": "consent-deletion-retry", "operationId": "retryDeletion", "case": "valid", "status": 202, "schema": "DeletionRequest", "body": {"id": "del_demo_2", "scope": "learning_profile", "status": "done", "requested_at": "2026-12-22T03:00:00.000Z", "completed_at": "2026-12-22T03:05:00.000Z", "attempts": 2, "provider_confirmation": "unconfirmed", "steps": [{"step": "learning", "status": "done", "error_code": null}, {"step": "provider", "status": "unconfirmed", "error_code": null}]}}
+  ]
+}

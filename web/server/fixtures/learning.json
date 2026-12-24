@@ -1,0 +1,11 @@
+{
+  "proposal": "Phản hồi giả khớp mã máy chủ cho /api/learning/*.",
+  "cases": [
+    {"id": "learning-profile-valid", "operationId": "getLearningProfile", "case": "valid", "status": 200, "schema": "LearningProfile", "body": {"child_id": "chd_demo_1", "domain": "math", "as_of": 1798000000000, "snapshot_version": 3, "rule": {"version": "r0", "enabled": false, "approved": false}, "tracks": [], "skills": [{"skill_code": "K1", "evidence_level": "low", "support_level": "concrete_hint"}], "limitations": ["Hồ sơ chỉ mô tả các bài đã quan sát trong ứng dụng, không phải đánh giá năng lực tổng thể."]}},
+    {"id": "learning-profile-revoked", "operationId": "getLearningProfile", "case": "revoked", "status": 403, "schema": "ErrorResponse", "body": {"error": {"code": "purpose_denied", "message": "Chưa có đồng ý cho mục đích learning_profile"}}},
+    {"id": "learning-event-valid", "operationId": "recordLearningEvent", "case": "valid", "status": 201, "schema": "LearningEventResult", "body": {"attempt_id": "att_demo_1", "opportunity_id": "opp_demo_1", "observation_id": "obs_demo_1", "replayed": false, "counts_toward_standard": true}},
+    {"id": "learning-event-wrong-role", "operationId": "recordLearningEvent", "case": "wrong_role", "status": 403, "schema": "ErrorResponse", "body": {"error": {"code": "forbidden_role", "message": "Vai trò không được phép"}}},
+    {"id": "learning-event-invalid", "operationId": "recordLearningEvent", "case": "invalid_field", "status": 400, "schema": "ErrorResponse", "body": {"error": {"code": "invalid_field", "message": "Giá trị không hợp lệ: outcome"}}},
+    {"id": "learning-dispute-valid", "operationId": "disputeObservation", "case": "valid", "status": 202, "schema": "DisputeResult", "body": {"observation_id": "obs_demo_1", "status": "received"}}
+  ]
+}

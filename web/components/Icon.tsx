@@ -8,6 +8,7 @@ const paths = {
   send: "M21 3 3 10.5l7 3.5 3.5 7zM10 14l4-4",
   math: "M7 4v6M4 7h6M14 7h6M4.5 14.5l5 5M9.5 14.5l-5 5M14 15.5h6M14 19h6",
   bag: "M6 10a6 6 0 0 1 12 0v10H6zM9 6V3.5h6V6M9 14h6v6",
+  bookHeart: "M5 4.500A1.500 1.500 0 0 1 6.500 3H19v18H7a2 2 0 0 1-2-2zM5 19a2 2 0 0 1 2-2h12M12 13.500s-3.500-2-3.500-4.300a1.800 1.800 0 0 1 3.500-.9 1.800 1.800 0 0 1 3.500.9c0 2.300-3.500 4.300-3.500 4.300Z",
   chart: "M4 20v-5h3v5zM10.5 20v-9h3v9zM17 20V5h3v15z",
   check: "M4 12.5 9.5 18 20 6.5",
   close: "M6 6l12 12M18 6 6 18",
@@ -28,11 +29,40 @@ const paths = {
   info: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM12 11v6M12 7.5h.01",
   refresh: "M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5",
   message: "M4 5h16v12H10l-5 4v-4H4z",
+  family: "M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM3 20a6 6 0 0 1 12 0M17 11a2.5 2.5 0 1 0 0-5M17.5 14.5A5 5 0 0 1 21 19.5",
+  logout: "M10 4H5v16h5M15 8l4 4-4 4M19 12H9",
+  alert: "M12 4 3 20h18zM12 10v5M12 17.5h.01",
+  book: "M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11",
+  device: "M7 3h10v18H7zM11 18h2",
+  devices: "M3 6h12v9H3zM1 18h16M18 9h3v10h-3z",
+  sprout: "M12 21v-9M12 12c0-4 3-6 7-6 0 4-3 6-7 6ZM12 15c0-3-2-5-6-5 0 3 2 5 6 5Z",
+  // Bổ sung cho bộ thành phần trực quan (docs/reports/ux-it-chu-dac-ta.md, mục C).
+  hand: "M8 13V6.5a1.5 1.5 0 0 1 3 0V11M11 11V4.5a1.5 1.5 0 0 1 3 0V11M14 11V6a1.5 1.5 0 0 1 3 0v7.5c0 4-2.5 7.5-6.5 7.5-3 0-4.5-1.5-6-4l-1.3-2.3a1.5 1.5 0 0 1 2.6-1.5L8 14.5",
+  ring: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM12 7.5a4.5 4.5 0 0 1 4.5 4.5H12Z",
+  clock: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM12 7v5l3 2",
+  circle: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z",
+  dashed: "M12 3a9 9 0 0 1 3.5.7M19.2 7.2A9 9 0 0 1 21 12M20.3 15.5A9 9 0 0 1 17 19.6M12 21a9 9 0 0 1-3.6-.7M5.2 17.3A9 9 0 0 1 3 12M3.8 8.5A9 9 0 0 1 7 4.4",
+  cloud: "M7 18h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6 11.5 3.3 3.3 0 0 0 7 18Z",
+  cloudOff: "M7 18h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6 11.5 3.3 3.3 0 0 0 7 18ZM4 4l16 16",
+  mail: "M3 6h18v13H3zM3 7l9 7 9-7",
+  leaf: "M5 19c0-8 5-14 15-14 0 9-5 14-13 14M5 19c3-4 6-6 10-8",
+  pencil: "M4 20l1-4L16 5l3 3L8 19zM14 7l3 3",
+  notebook: "M6 3h12v18H6zM6 7H4M6 12H4M6 17H4M10 8h5M10 12h5",
+  eye: "M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12ZM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5Z",
+  eyeOff: "M2.5 12S6 5.5 12 5.5c1.5 0 2.9.4 4.100 1M21.5 12S18 18.5 12 18.5c-1.500 0-2.900-.4-4.100-1M9.900 9.900a2.500 2.500 0 0 0 3.500 3.500M4 4l16 16",
+  bell: "M6 17V11a6 6 0 0 1 12 0v6l1.500 2h-15zM10 21h4",
+  mic: "M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3ZM6 11a6 6 0 0 0 12 0M12 17v4",
+  speaker: "M4 9.5v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11",
+  undo: "M8 5 4 9l4 4M4 9h9.500a5.500 5.500 0 0 1 0 11H9",
+  arrowRight: "M4 12h16M14 6l6 6-6 6",
+  heart: "M12 20S4 15 4 9.500A4.500 4.500 0 0 1 12 7a4.500 4.500 0 0 1 8 2.500C20 15 12 20 12 20Z",
+  star: "M12 3.500l2.600 5.300 5.800.800-4.200 4.100 1 5.800L12 16.800l-5.200 2.700 1-5.800L3.600 9.600l5.800-.8z",
 } as const;
 export type IconName = keyof typeof paths;
-export function Icon({ name, size = 22 }: { name: IconName; size?: number }) {
+export const ICON_NAMES = Object.keys(paths) as IconName[];
+export function Icon({ name, size = 22, strokeWidth = 1.9 }: { name: IconName; size?: number; strokeWidth?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9}
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={strokeWidth}
       strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
       <path d={paths[name]} />
     </svg>

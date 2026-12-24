@@ -1,61 +1,72 @@
 "use client";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { PageHeader } from "@/components/ui";
-import { useStore, type Child, type Consent } from "@/lib/store";
-import { ConfirmButton } from "../_components/ConfirmButton";
-import styles from "../parent.module.css";
+import { Icon, type IconName } from "@/components/Icon";
+import { Lac } from "@/components/Lac";
+import { Skeleton } from "@/components/ui";
+import { useStore, type Child } from "@/lib/store";
+import { ConsentToggles, JournalConsent, TOGGLES } from "../_components/consent";
+import a from "../phA.module.css";
 
-const purposes: { key: keyof Consent; title: string; use: string }[] = [
-  { key: "guidance", title: "Hướng dẫn hỏi bài và việc",
-    use: "Dùng câu con nhập và bước đang làm để đưa gợi ý trong phiên. Khi tắt, không xử lý câu hỏi mới." },
-  { key: "photo", title: "Đọc ảnh đề bài",
-    use: "Dùng ảnh con chủ động gửi để đọc đề; con xác nhận đề trước khi làm. Khi tắt, con vẫn nhập đề bằng chữ được." },
-  { key: "learningProfile", title: "Hồ sơ tiến bộ Toán",
-    use: "Lưu bước con thử và gợi ý con đã xem để con và ba mẹ xem lại. Khi tắt, không ghi thêm và không hiển thị hồ sơ." },
-];
+/** Một hàng cài đặt cao >= 60px: biểu tượng, nhãn ngắn, mũi tên. */
+function NavRow({ icon, label, href, onClick }: { icon: IconName; label: string; href?: string; onClick?: () => void }) {
+  const body = <><span className={a.navIcon}><Icon name={icon} size={22} /></span><span className={a.navLabel}>{label}</span><Icon name="chevron" size={18} /></>;
+  return href ? <Link href={href} className={a.navRow}>{body}</Link> : <button type="button" className={a.navRow} onClick={onClick}>{body}</button>;
+}
 
 export default function ParentProfile() {
-  const { child, consent, updateChild, setConsent, wipeLearningData, reset } = useStore();
+  const { child, consent, updateChild, setConsent, ready, mode, busy, children: kids, activeChildId, logout } = useStore();
+  const router = useRouter();
+  const demo = mode === "demo";
+  const activeKid = kids.find((k) => k.id === activeChildId);
   const [status, setStatus] = useState("");
+  const [outErr, setOutErr] = useState("");
+  if (!ready) return <Skeleton label="Đang mở…" rows={3} />;
 
+  const name = child.nickname;
+  const age = activeKid?.age;
   return (
-    <div className="stack narrow">
-      <PageHeader title="Hồ sơ và dữ liệu" back="/phu-huynh" sub="Bản thử: chỉ dùng dữ liệu giả, lưu trong tab này." />
-      <p role="status" className="muted">{status}</p>
+    <div className={a.famPage}>
+      <h1>Gia đình</h1>
 
-      {/* key: nạp lại biểu mẫu khi hồ sơ đổi (ví dụ sau khi đặt lại). */}
-      <ChildForm key={JSON.stringify(child)} child={child} onSave={(next) => { updateChild(next); setStatus("Đã lưu hồ sơ."); }} />
+      {demo ? (
+        <ChildForm key={JSON.stringify(child)} child={child} onSave={(next) => { updateChild(next); setStatus("Đã lưu."); }} />
+      ) : (
+        <div className={a.kidRow}>
+          <span className={a.kidAvatar} aria-hidden="true"><Lac pose="avatar" size={46} /></span>
+          <p className={a.kidText}><strong className={a.kidName2} data-user-text="">{name}</strong>{age ? <span className={a.age}>{age} tuổi</span> : null}</p>
+          <Link className={a.addKidLink} href="/phu-huynh/bat-dau?them=1"><Icon name="plus" size={18} />Thêm bé</Link>
+        </div>
+      )}
 
-      <section className="card stack" aria-labelledby="dong-y">
-        <h2 id="dong-y">Đồng ý theo từng mục đích</h2>
-        {purposes.map((p) => (
-          <label key={p.key} className={styles.check}>
-            <input type="checkbox" checked={consent[p.key]} onChange={(e) => {
-              setConsent({ [p.key]: e.target.checked });
-              setStatus(`Đã ${e.target.checked ? "đồng ý" : "thu hồi"} mục “${p.title}”.`);
-            }} />
-            <span>
-              <strong>{p.title}</strong> <span className="chip">{consent[p.key] ? "Đang đồng ý" : "Đã tắt"}</span>
-              <br />
-              <span className="muted small">{p.use}</span>
-            </span>
-          </label>
-        ))}
-        <p className="muted small">Bản thật phải lưu lịch sử đồng ý kèm phiên bản chính sách và chặn xử lý ở máy chủ ngay khi thu hồi.</p>
-      </section>
+      {!demo && (
+        <>
+          <h2 className={a.groupTitle}>Thiết bị</h2>
+          <div className={a.list}>
+            <NavRow icon="device" label="Giao máy" href="/phu-huynh/giao-may" />
+            <NavRow icon="lock" label="Tài khoản con" href="/phu-huynh/giao-may?cach=rieng" />
+          </div>
+        </>
+      )}
 
-      <section className="card stack" aria-labelledby="xoa">
-        <h2 id="xoa">Xóa và đặt lại</h2>
-        <p>Xóa dữ liệu học tập gồm bằng chứng tiến bộ, mục đã báo chưa đúng và lịch sử phiên hướng dẫn. Việc đã giao, hồ sơ và lựa chọn đồng ý được giữ.</p>
-        <ConfirmButton label="Xóa dữ liệu học tập" confirmLabel="Xác nhận xóa"
-          question="Xóa dữ liệu học tập trong tab này? Không hoàn tác được."
-          onConfirm={() => { wipeLearningData(); setStatus("Đã xóa dữ liệu học tập trong tab này."); }} />
-        <p>Đặt lại đưa mọi thứ về dữ liệu giả ban đầu, kể cả việc, hồ sơ và đồng ý.</p>
-        <ConfirmButton label="Đặt lại dữ liệu giả" confirmLabel="Xác nhận đặt lại"
-          question="Đặt lại toàn bộ dữ liệu trong tab này? Thay đổi của ba mẹ và con sẽ mất."
-          onConfirm={() => { reset(); setStatus("Đã đặt lại dữ liệu giả."); }} />
-        <p className="muted small">Bản thử chỉ xóa dữ liệu trong tab này. Không có máy chủ, bản sao lưu hay dịch vụ ngoài nào được xử lý.</p>
-      </section>
+      <h2 className={a.groupTitle} id="quyen-rieng-tu">Quyền riêng tư</h2>
+      <ConsentToggles className={a.permCard} name={name} value={consent} disabled={busy} onChange={async (k, v) => {
+        const failed = await setConsent({ [k]: v });
+        const label = TOGGLES.find((t) => t.key === k)?.label ?? "";
+        setStatus(failed ?? `Đã ${v ? "bật" : "tắt"} ${label}.${demo || v ? "" : " Giao máy lại cho con."}`);
+      }}>
+        <JournalConsent name={name} on={!!consent.growthJournal} disabled={busy} onChange={async (v) => {
+          const failed = await setConsent({ growthJournal: v });
+          setStatus(failed ?? (v ? "Đã bật Sổ lớn lên." : "Đã tắt Sổ lớn lên và xóa chuyện đã ghi."));
+        }} />
+      </ConsentToggles>
+      <p role="status" className={a.status}>{status}</p>
+      <div className={a.list}>
+        <NavRow icon="trash" label="Dữ liệu" href="/phu-huynh/ho-so/du-lieu" />
+        {!demo && <NavRow icon="logout" label="Đăng xuất" onClick={async () => { setOutErr(""); const failed = await logout(); if (failed) setOutErr(failed); else router.replace("/phu-huynh/dang-nhap"); }} />}
+      </div>
+      {outErr && <p className="error" role="alert">{outErr}</p>}
     </div>
   );
 }
@@ -64,14 +75,13 @@ function ChildForm({ child, onSave }: { child: Child; onSave(next: Child): void 
   const [form, setForm] = useState(child);
   const [error, setError] = useState("");
   return (
-    <form className="card stack" noValidate onSubmit={(e) => {
+    <form className="stack" noValidate onSubmit={(e) => {
       e.preventDefault();
       const nickname = form.nickname.trim();
       if (!nickname) return setError("Cần nhập biệt danh.");
       setError("");
       onSave({ ...form, nickname, preference: form.preference.trim() });
     }}>
-      <h2>Hồ sơ của con</h2>
       <label className="field">
         Biệt danh
         <input className="input" maxLength={20} value={form.nickname} onChange={(e) => setForm({ ...form, nickname: e.target.value })} />
@@ -83,13 +93,8 @@ function ChildForm({ child, onSave }: { child: Child; onSave(next: Child): void 
           <option value="10–12">10–12 tuổi</option>
         </select>
       </label>
-      <label className="field">
-        Cách con muốn nhận gợi ý (không bắt buộc)
-        <input className="input" maxLength={100} value={form.preference} onChange={(e) => setForm({ ...form, preference: e.target.value })} />
-      </label>
-      <p className="muted small">Không cần nhập tên thật, trường, địa chỉ hay ngày sinh.</p>
       {error && <p className="error" role="alert">{error}</p>}
-      <div><button type="submit" className="btn primary">Lưu hồ sơ</button></div>
+      <div><button type="submit" className="btn">Lưu</button></div>
     </form>
   );
 }

@@ -1,0 +1,58 @@
+/* Kiểu cho StatusChip, BigNumberTile, IconToggle, InfoSheet. Biến màu/kích thước nằm ở :root trong app/globals.css. */
+
+/* StatusChip */
+.chip { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; font-weight: 700; white-space: nowrap; line-height: 1.2;
+  background: var(--st-idle-bg); color: var(--st-idle-fg); border: 1.5px solid transparent; }
+.size_sm { padding: 2px 8px; font-size: .8125rem; }
+.size_md { padding: 4px 11px; font-size: .9375rem; }
+.size_lg { padding: 6px 14px; font-size: 1.0625rem; }
+.chipIcon { padding: 6px; }
+.dashed { border-style: dashed; border-color: currentColor; }
+.tone_help { background: var(--st-help-bg); color: var(--st-help-fg); }
+.tone_working { background: var(--st-working-bg); color: var(--st-working-fg); }
+.tone_paused { background: var(--st-paused-bg); color: var(--st-paused-fg); }
+.tone_reported { background: var(--st-reported-bg); color: var(--st-reported-fg); }
+.tone_confirmed { background: var(--st-confirmed-bg); color: var(--st-confirmed-fg); }
+.tone_idle { background: var(--st-idle-bg); color: var(--st-idle-fg); }
+.tone_deleting { background: var(--st-deleting-bg); color: var(--st-deleting-fg); }
+
+/* BigNumberTile */
+.tile { display: grid; grid-template-columns: auto 1fr; grid-template-areas: "icon value" "label label"; align-items: center; column-gap: 8px; row-gap: 0;
+  min-height: 72px; min-width: 44px; padding: 10px 12px; border-radius: var(--radius-parent); border: 2px solid transparent; text-align: left; font: inherit; }
+.tile > svg { grid-area: icon; }
+.tileValue { grid-area: value; font-size: var(--fs-bignum); font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.tileLabel { grid-area: label; font-size: .9375rem; font-weight: 650; line-height: 1.25; }
+.tileBtn { cursor: pointer; }
+.tileBtn:hover { filter: brightness(.97); }
+.tileSelected { border-color: currentColor; box-shadow: inset 0 0 0 1px currentColor; }
+
+/* IconToggle */
+.toggleRow { display: flex; align-items: center; gap: 8px; }
+.toggle { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 6px 12px; border-radius: var(--radius-parent);
+  border: 1.5px solid var(--field, #7a908e); background: var(--surface, #fff); color: var(--ink); font: inherit; font-weight: 650; text-align: left; cursor: pointer; }
+.toggle:disabled { cursor: progress; opacity: .8; }
+.toggleIcon { display: grid; place-items: center; width: 40px; height: 40px; flex: none; border-radius: 50%; background: var(--st-idle-bg); color: var(--st-idle-fg); }
+.toggleOn .toggleIcon { background: var(--st-confirmed-bg); color: var(--st-confirmed-fg); }
+.toggleLabel { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.track { position: relative; flex: none; width: 52px; height: 30px; border-radius: 999px; background: #64748b; }
+.toggleOn .track { background: var(--accent-parent); }
+.thumb { position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; color: var(--accent-parent); display: grid; place-items: center; }
+.toggleOn .thumb { left: 25px; }
+
+/* InfoButton + InfoSheet */
+.infoBtn { display: inline-grid; place-items: center; width: 44px; height: 44px; flex: none; border-radius: 50%; border: 0; background: transparent; color: var(--muted); cursor: pointer; }
+.infoBtn:hover { background: var(--st-idle-bg); color: var(--ink); }
+.sheetBackdrop { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: flex-end; justify-content: center; background: rgba(15, 23, 42, .45); }
+.sheet { width: min(100%, 480px); max-height: 80dvh; overflow: auto; background: var(--surface, #fff); color: var(--ink);
+  border-radius: 22px 22px 0 0; padding: 12px 16px calc(20px + env(safe-area-inset-bottom)); box-shadow: 0 -8px 30px rgba(15, 23, 42, .2); outline: none; }
+.sheetHead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.sheetTitle { margin: 0; font-size: 1.125rem; }
+.sheetBody { font-size: 1rem; line-height: 1.5; }
+@media (min-width: 640px) { .sheetBackdrop { align-items: center; } .sheet { border-radius: 22px; } }
+
+@media (prefers-reduced-motion: no-preference) {
+  .track, .thumb { transition: background-color 160ms ease, left 160ms ease; }
+  .sheet { animation: sheetIn 180ms ease-out; }
+  @keyframes sheetIn { from { transform: translateY(16px); opacity: 0; } to { transform: none; opacity: 1; } }
+}
+@media (prefers-reduced-motion: reduce) { .sheet, .track, .thumb { animation: none; transition: none; } }

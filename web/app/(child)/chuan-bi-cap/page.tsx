@@ -1,40 +1,61 @@
 "use client";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Icon } from "@/components/Icon";
-import { LacSays } from "@/components/Lac";
-import { PageHeader } from "@/components/ui";
-import { useStore } from "@/lib/store";
-import { bagSteps, type Step } from "@/lib/tasks";
-import { Progress, StepCard, StepList } from "../viec-hom-nay/StepGuide";
+import { Lac, LacSays } from "@/components/Lac";
+import { Loading, PageHeader } from "@/components/ui";
+import { IllustratedAction } from "@/components/visual/IllustratedAction";
+import { ListGroup } from "@/components/visual/ListGroup";
+import { ProgressBar } from "@/components/visual/ProgressBar";
+import { StepDots } from "@/components/visual/StepDots";
+import { TaskVisualRow } from "@/components/visual/TaskVisualRow";
+import { illustrationSrc, shortText } from "@/components/visual/logic-b";
+import { today, useStore } from "@/lib/store";
+import { bagSteps, type Step, type Task } from "@/lib/tasks";
+import { stepArt } from "../viec-hom-nay/StepGuide";
+import { dateLabels, shortDate } from "../viec-hom-nay/groups";
+import { BagBoard, bagDayLabel } from "./BagBoard";
+import css from "./cap.module.css";
 
 // Hướng dẫn độc lập: không tạo task. Tiến độ giữ trong tab, gắn với đúng một phiên.
 type Guide = { id: string; steps: Step[]; paused: boolean; needsHelp: boolean; hinted: string[] };
-const KEY = "lac-cap-guide";
 const TITLE = "Chuẩn bị cặp (hướng dẫn mẫu)";
+/** Nhãn ngắn cho ô đồ vật; bước riêng của ba mẹ cắt còn 3 từ. Tên đầy đủ nằm ở aria-label. */
+const SHORT: Record<string, string> = { s1: "Xem danh sách", s2: "Sách vở", s3: "Đồ dùng", s4: "Cho vào cặp", s5: "Kiểm lại" };
+const shortLabel = (s: Step) => SHORT[s.id] ?? shortText(s.label, 3);
+
+/** Việc cặp còn mở: đúng hôm nay trước; việc cũ (ngày mới nhất trước) rồi tương lai (gần nhất trước). */
+function capOrder(tasks: Task[], now: string): Task[] {
+  const open = tasks.filter((t) => t.kind === "cap" && (t.status === "in_progress" || t.status === "assigned"));
+  const rank = (t: Task) => (t.dueDate === now ? 0 : t.dueDate < now ? 1 : 2);
+  return open.sort((a, b) => rank(a) - rank(b) || (rank(a) === 1 ? b.dueDate.localeCompare(a.dueDate) : a.dueDate.localeCompare(b.dueDate)));
+}
 
 export default function BagGuide() {
-  const { tasks, sessions, ready, startSession, updateSession } = useStore();
+  const { tasks, sessions, localReady: ready, startSession, updateSession, client } = useStore();
+  const router = useRouter();
   const [guide, setGuide] = useState<Guide | null>(null);
   const [ended, setEnded] = useState<"completed" | "ended" | null>(null);
   const [hintOpen, setHintOpen] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
-  const task = tasks.find((t) => t.kind === "cap" && (t.status === "in_progress" || t.status === "assigned"));
+  const now = today();
+  const capTasks = capOrder(tasks, now);
+  const todayTask = capTasks.find((t) => t.dueDate === now);
+  const others = capTasks.filter((t) => t !== todayTask);
+  const labels = dateLabels(others);
 
   // Quay lại trang thì làm tiếp phiên đang mở, không tạo phiên trùng.
   useEffect(() => {
     if (!ready || loaded) return;
-    try {
-      const saved: Guide | null = JSON.parse(sessionStorage.getItem(KEY) ?? "null");
+    client.loadGuide().then((raw) => {
+      const saved = raw as Guide | null;
       if (saved && sessions.some((s) => s.id === saved.id && s.outcome === "active")) setGuide(saved);
-    } catch { /* dữ liệu hỏng thì bắt đầu mới */ }
-    setLoaded(true);
-  }, [ready, loaded, sessions]);
+    }, () => { /* dữ liệu hỏng thì bắt đầu mới */ }).finally(() => setLoaded(true));
+  }, [ready, loaded, sessions, client]);
   useEffect(() => {
-    if (!loaded) return;
-    if (guide) sessionStorage.setItem(KEY, JSON.stringify(guide));
-    else sessionStorage.removeItem(KEY);
-  }, [guide, loaded]);
+    if (loaded) client.saveGuide(guide).catch(() => { /* lỗi lưu đã có banner ở trạng thái chung */ });
+  }, [guide, loaded, client]);
 
   const start = () => {
     const id = startSession({ title: TITLE, kind: "cap" });
@@ -48,8 +69,8 @@ export default function BagGuide() {
     setGuide(null);
     setEnded(outcome);
   };
-  const setDone = (stepId: string, done: boolean) =>
-    guide && setGuide({ ...guide, steps: guide.steps.map((s) => (s.id === stepId ? { ...s, done } : s)) });
+  const toggle = (stepId: string) =>
+    guide && setGuide({ ...guide, steps: guide.steps.map((s) => (s.id === stepId ? { ...s, done: !s.done } : s)) });
   const toggleHint = (stepId: string) => {
     if (!guide) return;
     const opening = hintOpen !== stepId;
@@ -60,85 +81,96 @@ export default function BagGuide() {
       updateSession(guide.id, { supportLevel: hinted.length });
     }
   };
-  const toggleHelp = () => {
+  // Cùng nhãn, cùng hành vi với màn Việc: mở màn "Tìm người lớn", không gửi gì cho ba mẹ.
+  const findAdult = () => {
     if (!guide) return;
-    if (!guide.needsHelp) updateSession(guide.id, { askedAdult: true });
-    setGuide({ ...guide, needsHelp: !guide.needsHelp });
+    updateSession(guide.id, { askedAdult: true });
+    router.push("/gioi-thieu/nguoi-lon");
   };
 
   const current = guide?.steps.find((s) => !s.done);
-  const helpButton = guide && (
-    <button type="button" className="btn" onClick={toggleHelp}>
-      <Icon name={guide.needsHelp ? "check" : "help"} />{guide.needsHelp ? "Đã được giúp" : "Con cần người lớn"}
-    </button>
-  );
-  const stopButton = <button type="button" className="btn ghost" onClick={() => finish("ended")}><Icon name="close" />Dừng hướng dẫn</button>;
+  const doneN = guide ? guide.steps.filter((s) => s.done).length : 0;
+  const tag = <span className={css.tag}><Icon name="play" size={16} />Chỉ tập thử</span>;
 
   return (
-    <div className="narrow stack">
-      <PageHeader title="Chuẩn bị cặp" back="/" />
-      <div className="row">
-        <span className="chip gold">Checklist mẫu</span>
-        <span className="small muted">Mình không biết thời khóa biểu của con. Bản thử, dữ liệu giả.</span>
-      </div>
+    <div className={css.page}>
+      <PageHeader title="Soạn cặp" back="/viec-hom-nay" />
+      {loaded && !guide && !ended && <p className={css.when}>Cho ngày mai, {bagDayLabel()}</p>}
 
-      {!loaded ? <p className="muted" role="status">Đang mở hướng dẫn…</p> : !guide ? (
-        <>
-          {ended ? (
-            <>
-              <LacSays pose={ended === "completed" ? "success" : "welcome"}>
-                {ended === "completed" ? "Mình đã kết thúc phần hướng dẫn. Con có thể nghỉ ở đây." : "Được, con có thể dừng ở đây."}
-              </LacSays>
-              <Link className="btn primary block" href="/">Về trang chính</Link>
-              <button type="button" className="btn block" onClick={start}>Xem hướng dẫn từ đầu</button>
-              {task && <Link className="btn block" href={`/viec-hom-nay/${task.id}`}>Mở việc ba mẹ giao</Link>}
-            </>
-          ) : task ? (
-            <>
-              <LacSays pose="welcome">Ba mẹ đã giao việc “{task.title}”. Con mở việc đó để lưu tiến độ nhé.</LacSays>
-              <Link className="btn primary block" href={`/viec-hom-nay/${task.id}`}><Icon name="bag" />Mở việc ba mẹ giao</Link>
-              <button type="button" className="btn block" onClick={start}>Chỉ xem hướng dẫn mẫu</button>
-              <p className="small muted">Hướng dẫn mẫu không đánh dấu việc được giao.</p>
-            </>
-          ) : (
-            <>
-              <LacSays pose="welcome">Mình cùng soạn cặp từng bước nhé. Đây chỉ là hướng dẫn, không phải việc được giao.</LacSays>
-              <button type="button" className="btn primary block" onClick={start}><Icon name="play" />Bắt đầu hướng dẫn</button>
-              <StepList steps={bagSteps()} />
-            </>
-          )}
-        </>
+      {!loaded ? <Loading>Đang mở…</Loading> : !guide ? (
+        ended ? (
+          <>
+            {tag}
+            <div className={css.win}>
+              {ended === "completed" ? <img className={css.stamp} src={illustrationSrc("stamp")} alt="" aria-hidden="true" /> : <Lac pose="welcome" size={112} />}
+              <span>{ended === "completed" ? "Xong lượt tập!" : "Đã dừng"}</span>
+            </div>
+            <Link className="btn primary block" href="/">Về Nhà</Link>
+            <button type="button" className="btn block" onClick={start}><Icon name="refresh" />Tập lại</button>
+            {todayTask && <Link className="btn block" href={`/viec-hom-nay/${todayTask.id}`} aria-label="Soạn cặp, việc ba mẹ giao">Soạn cặp</Link>}
+          </>
+        ) : (
+          <>
+            <BagBoard practice={<button type="button" className={`btn ghost ${css.practice}`} onClick={start}>{capTasks.length ? "Chỉ tập thử" : "Tập thử"}</button>} />
+            {todayTask && (
+              <Link className={css.today} href={`/viec-hom-nay/${todayTask.id}`} aria-label="Soạn cặp, việc ba mẹ giao" data-testid="cap-today">
+                <span className={css.todayMain}>
+                  Ba mẹ giao
+                  {todayTask.steps.length > 0 && (
+                    <span className={css.todayMeta}>
+                      <StepDots total={todayTask.steps.length} completed={todayTask.steps.filter((s) => s.done).length} size="sm" />
+                    </span>
+                  )}
+                </span>
+                <span className={css.go}>Soạn cặp<Icon name="chevron" size={18} /></span>
+              </Link>
+            )}
+            {others.length > 0 && (
+              <ListGroup title="Việc khác" illustration="notebook" items={others} defaultOpen={false} initialLimit={5} keyOf={(t) => t.id}
+                renderItem={(t) => (
+                  <Link className={css.rowLink} href={`/viec-hom-nay/${t.id}`}>
+                    <TaskVisualRow kind="cap" title={t.title} date={labels[others.indexOf(t)]} chip={<span className={css.side}><Icon name="chevron" size={18} /></span>} />
+                  </Link>
+                )} />
+            )}
+          </>
+        )
       ) : (
         <>
-          {guide.needsHelp && <p className="note" role="status">Con tìm người lớn an toàn ở gần để hỏi nhé. Mình không gọi ai thay con được.</p>}
-          <Progress steps={guide.steps} />
-          {guide.paused ? (
-            <>
-              <LacSays pose="welcome">Được, con có thể nghỉ ở đây.</LacSays>
-              <button type="button" className="btn primary block" onClick={() => setGuide({ ...guide, paused: false })}><Icon name="play" />Làm tiếp</button>
-              <div className="row">{helpButton}{stopButton}</div>
-            </>
+          {tag}
+          <div className={css.bar}>
+            <StepDots total={guide.steps.length} completed={doneN} size="lg" label={`Đã xong ${doneN} trên ${guide.steps.length}`} />
+            <span className={css.count} aria-hidden="true">{doneN}/{guide.steps.length}</span>
+          </div>
+          {current ? (
+            <p className="sr-only">Bước {guide.steps.indexOf(current) + 1}/{guide.steps.length}</p>
           ) : (
-            <>
-              {current ? (
-                <StepCard steps={guide.steps} step={current} hintOpen={hintOpen === current.id}
-                  onHint={() => toggleHint(current.id)} onDone={() => setDone(current.id, true)} />
-              ) : (
-                <section className="card stack">
-                  <h2>Con đã đi qua các bước</h2>
-                  <p>Nếu muốn, con đối chiếu cặp với danh sách của nhà mình một lần nữa.</p>
-                  <button type="button" className="btn primary block" onClick={() => finish("completed")}><Icon name="check" />Kết thúc hướng dẫn</button>
-                </section>
-              )}
-              <div className="row">
-                {helpButton}
-                <button type="button" className="btn" onClick={() => setGuide({ ...guide, paused: true })}><Icon name="pause" />Tạm dừng</button>
-                {stopButton}
-              </div>
-            </>
+            <div className={css.win}>
+              <img className={css.stamp} src={illustrationSrc("stamp")} alt="" aria-hidden="true" />
+              <Lac pose="success" size={96} />
+            </div>
           )}
-          <StepList steps={guide.steps} currentId={current?.id}
-            action={guide.paused ? undefined : { label: "Bỏ đánh dấu", show: (s) => s.done, run: (s) => setDone(s.id, false) }} />
+          <ul className={css.grid}>
+            {guide.steps.map((s) => (
+              <li key={s.id}>
+                <button type="button" aria-pressed={s.done} aria-label={`${s.label}${s.done ? ", đã xong" : ""}`} onClick={() => toggle(s.id)}
+                  className={`${css.tile} ${s.done ? css.tileDone : s === current ? css.tileNow : ""}`}>
+                  <img src={illustrationSrc(stepArt(s.id))} alt="" aria-hidden="true" />
+                  <span>{shortLabel(s)}</span>
+                  <span className={css.badge} aria-hidden="true"><Icon name="check" size={20} strokeWidth={3} /></span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          {hintOpen && current && hintOpen === current.id && <LacSays pose="hint" size={72}>{current.hint}</LacSays>}
+          <div className={css.tools}>
+            {current
+              ? <IllustratedAction illustration="bulb" label={hintOpen === current.id ? "Ẩn" : "Gợi ý"} aria-label={hintOpen === current.id ? "Ẩn gợi ý" : "Gợi ý thêm"} aria-expanded={hintOpen === current.id} onClick={() => toggleHint(current.id)} />
+              : <IllustratedAction illustration="star" variant="primary" label="Xong lượt tập" onClick={() => finish("completed")} />}
+            <IllustratedAction illustration="raised-hand" variant="soft" label="Tìm người lớn"
+              aria-label="Tìm người lớn" onClick={findAdult} />
+            <IllustratedAction illustration="stop" label="Dừng" aria-label="Dừng hướng dẫn" onClick={() => finish("ended")} />
+          </div>
         </>
       )}
     </div>
