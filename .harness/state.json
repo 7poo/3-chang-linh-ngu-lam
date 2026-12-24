@@ -44,9 +44,9 @@
     }
   },
   "last_verification": {
-    "report": ".harness/reports/e6198cc7c1f3439eb4c2d8f999d0aa55/verification.json",
-    "report_sha256": "04f19afef9db08b8edbc2944af55ef9aecec3beddd14870c78d1db0eddcd882f",
-    "source_digest": "fd1fdb6c6a82eaf099f13be4efb09097cac3f02fa10e867dfbae4b89f0fb5eae",
+    "report": ".harness/reports/11f9ad9ced20489a89c4311162b88bde/verification.json",
+    "report_sha256": "13c1f4cf8f54bf440d73c2820a010363ff35ea81cfbd0934af1c1a0de5f65830",
+    "source_digest": "7f0e6860eca8d5ad373c5c00354f2b7aafcfda822717970f75bdf58316fc588a",
     "passed": true
   }
 }
