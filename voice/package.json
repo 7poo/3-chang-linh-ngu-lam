@@ -1,0 +1,7 @@
+{
+  "name": "lac-voice",
+  "private": true,
+  "type": "module",
+  "scripts": { "setup": "node setup.mjs", "start": "node server.mjs" },
+  "dependencies": { "sherpa-onnx-node": "1.13.8" }
+}
