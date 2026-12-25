@@ -2,6 +2,8 @@
 
 Trạng thái: chủ sản phẩm yêu cầu ngày 24/12/2026. **Phần A đã dựng** (dữ liệu giả). **Phần C là đề xuất**, chưa làm. Chưa có trẻ thật nào thử.
 
+> Bố cục, số bước và nhãn nút ở khu của bé nay theo [32](32-don-gian-hoa-cho-be.md). Luật quyền, an toàn và hợp đồng mã ở đây vẫn đúng.
+
 ## A. Hỏi bài: đã dựng
 
 Một màn gồm hai phần. **Bảng trắng** giữ mọi thứ của bài: đề, dấu con đánh, hình vẽ, phép tính, chỗ nháp. **Lạc đứng dưới bảng**, mỗi lúc nói một câu ngắn. Con trả lời bằng cách chạm, gõ hoặc nói.
@@ -96,7 +98,7 @@ Năm đến sáu em, có ba mẹ đồng ý, 20 phút mỗi em. Xem ba điều: 
 ## D. Hợp đồng mã
 
 - `POST /api/media/study-sessions/{id}/lesson` thêm `action: "ask"` với `step`, `text` (tối đa 200 ký tự). Trả `{kind, say, help?, picture?, seq?}`. Có `help` thì ghi sự kiện `hint` trước khi trả. `action: "hint"` ở bước `plan`, mức 2 trở lên kèm `picture`.
-- `server/learning/tutor.ts` (lời đáp và hình), `lib/read-problem.ts` (tách đề), `lib/talk.ts` (hiểu số chữ và phép tính), `lib/useVoice.ts` (tiếng), `hoi-bai/Board.tsx`, `hoi-bai/Talk.tsx`.
+- `server/learning/tutor.ts` (lời đáp và hình), `lib/read-problem.ts` (tách đề), `lib/talk.ts` (hiểu số chữ và phép tính), `lib/useVoice.ts` (tiếng), `hoi-bai/luyen/Board.tsx`, `hoi-bai/luyen/Talk.tsx`.
 - Kiểm: `tests/tutor.test.ts`, `e2e/bang_trang.e2e.py`.
 
 ## E. Kết quả kiểm

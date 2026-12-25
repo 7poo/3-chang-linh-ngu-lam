@@ -33,20 +33,20 @@
     "B01": {
       "status": "paused",
       "owner": "claude",
-      "started_at": "2026-12-24T02:06:28.334054+00:00",
+      "started_at": "2026-12-25T13:35:29.648297+00:00",
       "last_checkpoint": {
-        "at": "2026-12-24T02:09:52.724943+00:00",
-        "summary": "Vòng 31C: Hỏi bài bảng trắng, Khi-thì, Soạn cặp theo thời khóa biểu, Nhà theo buổi, Kể chuyện từng bước; 564 test logic và 35 bộ E2E đạt với dữ liệu giả; verify đạt",
-        "next": "Chờ người dùng quyết định commit/push, nhà cung cấp AI và quyền mic; thử với trẻ thật",
+        "at": "2026-12-25T13:35:29.838779+00:00",
+        "summary": "Nhận hai nhánh chore/harness-quality-gates và docs/ideal-2 vào main cục bộ (a5f22da, chưa push); phần chưa commit giữ nguyên, sao lưu ở refs/backup/truoc-khi-tron-25-12. check, 58 unittest, tsc, npm test 856/856 đạt; chưa chạy verify vì một trợ lý khác đang chạy e2e trong cùng thư mục.",
+        "next": "Chạy verify khi trợ lý kia xong. Hỏi đồng đội về phần AI chưa push. Chủ sản phẩm duyệt docs/37 đợt 1.",
         "blocked": null,
-        "source_digest": "fd1fdb6c6a82eaf099f13be4efb09097cac3f02fa10e867dfbae4b89f0fb5eae"
+        "source_digest": "355ceeb44e321e6a2f2a49f0f7eed75717318a6e79e0463984f877bb23308469"
       }
     }
   },
   "last_verification": {
-    "report": ".harness/reports/11f9ad9ced20489a89c4311162b88bde/verification.json",
-    "report_sha256": "13c1f4cf8f54bf440d73c2820a010363ff35ea81cfbd0934af1c1a0de5f65830",
-    "source_digest": "7f0e6860eca8d5ad373c5c00354f2b7aafcfda822717970f75bdf58316fc588a",
+    "report": ".harness/reports/df99b8c920164b499fa7ef0c06c6f8cd/verification.json",
+    "report_sha256": "097ec8bc5168c07467e18a55c962bf98b877c6050c88e4f705d60a26f6317e38",
+    "source_digest": "873fa548b6ff773b3e139a3e830af0cb7a2694a7483956ed5381ed2fd3443852",
     "passed": true
   }
 }

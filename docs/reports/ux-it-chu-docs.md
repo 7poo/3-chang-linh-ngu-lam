@@ -24,7 +24,7 @@ Nguồn: `ux-it-chu-dac-ta.md` (A–G, F3) và số đo trong `ux-it-chu-ket-qua
 - Thêm đoạn "Hiểu bằng hình, ít chữ" ở phần giọng điệu: thoại ≤ 8 từ, Lạc lớn ở màn chính, nhỏ trong danh sách, trống = Lạc + một nút.
 
 ## Kiểm liên kết
-- Script nhỏ kiểm mọi `](...)` trong 23: không còn liên kết hỏng (tệp và anchor đều tồn tại).
+- Script nhỏ kiểm mọi liên kết Markdown trong 23: không còn liên kết hỏng (tệp và anchor đều tồn tại).
 
 ## Chưa làm / lưu ý
 - Số đo thật chỉ có cho Hôm nay, Tiến bộ, Gia đình, Giao máy, Nhà, Việc, Soạn cặp, Của tớ. Hỏi bài và Giao việc ghi "chưa đo".

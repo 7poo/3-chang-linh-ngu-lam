@@ -750,6 +750,198 @@ paths:
         "401": {$ref: "#/components/responses/Error"}
         "404": {$ref: "#/components/responses/Error"}
         "422": {$ref: "#/components/responses/Error"}
+  /api/companion:
+    get:
+      summary: "Quyền - phiên con, không cần đồng ý companion. CompanionView; chưa đồng ý thì remember=false và mọi danh sách rỗng. followUp chỉ có từ ngày hôm sau theo giờ gia đình."
+      responses:
+        "200": {description: "CompanionView {remember, ai, runs, games, memory, followUp}"}
+        "401": {description: Chưa đăng nhập hoặc phiên đã thu hồi}
+        "403": {description: Sai vai trò hoặc chưa có đồng ý}
+  /api/companion/runs:
+    put:
+      summary: "Quyền - phiên con có đồng ý companion. Lưu một truyện đang dở hoặc đã xong. Từ chối noi-voi-lac, tap-noi (not_storable) và truyện AI (ai-...)."
+      requestBody:
+        required: true
+        content: {application/json: {schema: {type: object, required: [script, state], properties: {script: {type: string}, state: {type: object, description: RunState trong lib/companion/types.ts}}}}}
+      responses:
+        "200": {description: "{done}"}
+        "401": {description: Chưa đăng nhập hoặc phiên đã thu hồi}
+        "403": {description: Sai vai trò hoặc chưa có đồng ý}
+        "422": {description: "validation_failed, not_storable, danger_text hoặc private_text"}
+        "429": {description: Ghi quá 240 lần trong 10 phút}
+    delete:
+      summary: "Quyền - phiên con có đồng ý companion. Xóa một truyện."
+      parameters: [{name: script, in: query, required: true, schema: {type: string, maxLength: 80}}]
+      responses:
+        "200": {description: Ok}
+        "401": {description: Chưa đăng nhập hoặc phiên đã thu hồi}
+        "403": {description: Sai vai trò hoặc chưa có đồng ý}
+        "422": {description: "validation_failed, not_storable, danger_text hoặc private_text"}
+        "429": {description: Ghi quá 240 lần trong 10 phút}
+  /api/companion/games:
+    put:
+      summary: "Quyền - phiên con có đồng ý companion. Nấc khó và câu đã gặp của một trò."
+      requestBody:
+        required: true
+        content: {application/json: {schema: {type: object, required: [game, state], properties: {game: {type: string, enum: [doan-vat, cau-do, noi-tu, that-hay-bia]}, state: {type: object, required: [level, seen, rounds], properties: {level: {type: integer, minimum: 1, maximum: 3}, seen: {type: array, maxItems: 200, items: {type: string, maxLength: 60}}, rounds: {type: integer, minimum: 0}}}}}}}
+      responses:
+        "200": {description: Ok}
+        "401": {description: Chưa đăng nhập hoặc phiên đã thu hồi}
+        "403": {description: Sai vai trò hoặc chưa có đồng ý}
+        "422": {description: "validation_failed, not_storable, danger_text hoặc private_text"}
+        "429": {description: Ghi quá 240 lần trong 10 phút}
+  /api/companion/memory:
+    put:
+      summary: "Quyền - phiên con có đồng ý companion. Một điều con tự cho biết; value null là quên."
+      requestBody:
+        required: true
+        content: {application/json: {schema: {type: object, required: [key, value], properties: {key: {type: string, enum: [con_vat, mau, mon_an, tro_choi, ten_nhan_vat]}, value: {type: [string, "null"], maxLength: 40}}}}}
+      responses:
+        "200": {description: Ok}
+        "401": {description: Chưa đăng nhập hoặc phiên đã thu hồi}
+        "403": {description: Sai vai trò hoặc chưa có đồng ý}
+        "422": {description: "validation_failed, not_storable, danger_text hoặc private_text"}
+        "429": {description: Ghi quá 240 lần trong 10 phút}
+    delete:
+      summary: "Quyền - phiên con có đồng ý companion. Quên hết: truyện, trò, trí nhớ và lời hẹn."
+      responses:
+        "200": {description: Ok}
+        "401": {description: Chưa đăng nhập hoặc phiên đã thu hồi}
+        "403": {description: Sai vai trò hoặc chưa có đồng ý}
+        "422": {description: "validation_failed, not_storable, danger_text hoặc private_text"}
+        "429": {description: Ghi quá 240 lần trong 10 phút}
+  /api/companion/follow-up:
+    put:
+      summary: "Quyền - phiên con có đồng ý companion. Hẹn mai hỏi lại (chỉ mã; một lời hẹn mỗi bé); null là thôi."
+      requestBody:
+        required: true
+        content: {application/json: {schema: {type: object, required: [code], properties: {code: {type: [string, "null"], enum: [lam_lanh, nho_nguoi_lon, thu_tho, lam_thu, hoi_nha, tap_noi, null]}}}}}
+      responses:
+        "200": {description: Ok}
+        "401": {description: Chưa đăng nhập hoặc phiên đã thu hồi}
+        "403": {description: Sai vai trò hoặc chưa có đồng ý}
+        "422": {description: "validation_failed, not_storable, danger_text hoặc private_text"}
+        "429": {description: Ghi quá 240 lần trong 10 phút}
+  /api/companion/agent:
+    post:
+      summary: "Quyền - phiên con có đồng ý companion_ai và máy chủ bật AI; ngược lại 200 {source: none}. Thân: AgentRequest trong lib/companion/contract.ts."
+      requestBody:
+        required: true
+        content: {application/json: {schema: {type: object, required: [agent], properties: {agent: {type: string, enum: [react, story, why]}}}}}
+      responses:
+        "200": {description: "AgentReply {source: ai|none|danger, text?, script?}"}
+        "401": {description: Chưa đăng nhập}
+  /api/companion/room:
+    get:
+      summary: "Quyền - phiên con, không cần đồng ý companion. RoomBundle trong lib/companion/room.ts; chưa đồng ý thì remember=false, phòng mặc định, drawings và things rỗng. Ba mẹ không đọc được."
+      responses:
+        "200": {description: "RoomBundle {remember, room, drawings, things}; chỗ đặt món không còn thì vắng mặt"}
+        "401": {description: Chưa đăng nhập hoặc phiên đã thu hồi}
+        "403": {description: Sai vai trò hoặc chưa có đồng ý}
+    put:
+      summary: "Quyền - phiên con có đồng ý companion. Lưu cách bày phòng; mỗi ref phải là món có thật của chính bé này."
+      requestBody:
+        required: true
+        content: {application/json: {schema: {type: object, required: [room], properties: {room: {type: object, required: [wall, view, rug, wear, spots], properties: {wall: {type: string, enum: [kem, troi, la, hong, dem]}, view: {type: string, enum: [vuon, bai-bien, rung, lang-may, troi-sao, bien-dem]}, rug: {type: string, enum: [do, bien, co, sao]}, wear: {type: [string, "null"], enum: [khan, mu, kinh, "no", null]}, spots: {type: object, description: "Chín chỗ tuong-1..3, ke-1..4, san-1..2; giá trị do:, tranh:, viec:, truyen:, thu:"}}}}}}}
+      responses:
+        "200": {description: Ok}
+        "401": {description: Chưa đăng nhập hoặc phiên đã thu hồi}
+        "403": {description: Sai vai trò hoặc chưa có đồng ý}
+        "422": {description: "validation_failed hoặc unknown_item; không lưu gì"}
+        "429": {description: Ghi quá 240 lần trong 10 phút}
+  /api/companion/drawings:
+    post:
+      summary: "Quyền - phiên con có đồng ý companion. Lưu một tranh bằng nét vẽ, tối đa 12 tranh mỗi bé."
+      requestBody:
+        required: true
+        content: {application/json: {schema: {type: object, required: [strokes], properties: {strokes: {type: array, minItems: 1, maxItems: 300, description: "Tổng tối đa 6000 điểm (cặp x, y)", items: {type: object, required: [c, w, p], properties: {c: {type: integer, minimum: 0, maximum: 7}, w: {type: integer, minimum: 0, maximum: 2}, p: {type: array, items: {type: integer, minimum: 0, maximum: 1000}}}}}}}}}
+      responses:
+        "200": {description: "{drawing: {id, day, strokes}}"}
+        "401": {description: Chưa đăng nhập hoặc phiên đã thu hồi}
+        "403": {description: Sai vai trò hoặc chưa có đồng ý}
+        "409": {description: too_many_drawings}
+        "413": {description: Thân quá 96 KiB}
+        "422": {description: validation_failed}
+        "429": {description: Ghi quá 240 lần trong 10 phút}
+    delete:
+      summary: "Quyền - phiên con có đồng ý companion. Xóa một tranh và gỡ khỏi phòng."
+      parameters: [{name: id, in: query, required: true, schema: {type: string, maxLength: 80}}]
+      responses:
+        "200": {description: Ok}
+        "401": {description: Chưa đăng nhập hoặc phiên đã thu hồi}
+        "403": {description: Sai vai trò hoặc chưa có đồng ý}
+        "422": {description: validation_failed}
+        "429": {description: Ghi quá 240 lần trong 10 phút}
+  # Lạc giảng bài (docs/36). Phiên trẻ + đồng ý guidance. Kiểu trả về đầy đủ ở web/lib/tutor/contract.ts. Đáp số chưa được phép thấy không có trong phản hồi.
+  /api/tutor:
+    post:
+      operationId: openTutorLesson
+      summary: Gửi đề hoặc câu hỏi
+      description: "Chữ nguy hiểm hay riêng tư được chặn trước, không lưu, không gửi đi đâu. Bài giữ trong bộ nhớ tối đa 3 giờ, tối đa 20 bài mỗi trẻ. Bài Toán được ghi thành đề và phiên Hỏi bài như luồng media."
+      requestBody:
+        required: true
+        content: {application/json: {schema: {type: object, required: [text], properties: {text: {type: string, maxLength: 1000}}}}}
+      responses:
+        "200":
+          description: "OpenReply: kind lesson (LessonView), clarify, none hoặc danger"
+          content: {application/json: {schema: {type: object}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+  /api/tutor/{lessonId}/answer:
+    post:
+      operationId: answerTutorStep
+      summary: Trả lời bước đang chờ
+      description: "value là chữ số, mã lựa chọn, danh sách mã phần tử đã chạm, hoặc null (Chỉ mình bước này)."
+      parameters:
+        - {name: lessonId, in: path, required: true, schema: {type: string}}
+      requestBody:
+        required: true
+        content: {application/json: {schema: {type: object, required: [step, value], properties: {step: {type: string, maxLength: 40}, value: {oneOf: [{type: string, maxLength: 100}, {type: array, maxItems: 20, items: {type: string}}, {type: "null"}]}}}}}
+      responses:
+        "200":
+          description: "AnswerReply"
+          content: {application/json: {schema: {type: object}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+  /api/tutor/{lessonId}/help:
+    post:
+      operationId: helpTutorStep
+      summary: Chưa hiểu bước này
+      description: "Giảng lại theo một trong bốn cách."
+      parameters:
+        - {name: lessonId, in: path, required: true, schema: {type: string}}
+      requestBody:
+        required: true
+        content: {application/json: {schema: {type: object, required: [step, mode], properties: {step: {type: string, maxLength: 40}, mode: {type: string, enum: [again, split, example, draw]}}}}}
+      responses:
+        "200":
+          description: "Aside"
+          content: {application/json: {schema: {type: object}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+  /api/tutor/{lessonId}/ask:
+    post:
+      operationId: askTutorStep
+      summary: Hỏi thêm về một bước
+      description: "Câu hỏi không lưu và không ghi log. AI (khi được cắm) chỉ trả lời câu code không hiểu; lời để lộ đáp số bị bỏ."
+      parameters:
+        - {name: lessonId, in: path, required: true, schema: {type: string}}
+      requestBody:
+        required: true
+        content: {application/json: {schema: {type: object, required: [step, text], properties: {step: {type: string, maxLength: 40}, text: {type: string, maxLength: 500}}}}}
+      responses:
+        "200":
+          description: "Aside"
+          content: {application/json: {schema: {type: object}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
 components:
   securitySchemes:
     sessionCookie: {type: apiKey, in: cookie, name: lac_session, description: "Cookie httpOnly, SameSite=Lax, chứa token ký trỏ tới phiên ở server. Yêu cầu đổi dữ liệu có header Origin khác host bị 403 cross_origin."}
@@ -826,7 +1018,7 @@ components:
         childId: {type: [string, "null"], description: Chỉ phiên trẻ}
         nickname: {type: [string, "null"], description: Chỉ phiên trẻ}
         ageBand: {type: [string, "null"], enum: ["8–9", "10–12", null], description: Chỉ phiên trẻ}
-        purposes: {type: array, items: {type: string, enum: [guidance, photo, learning_profile, growth_journal]}}
+        purposes: {type: array, items: {type: string, enum: [guidance, photo, learning_profile, growth_journal, companion, companion_ai, tutor_ai]}}
         expiresAt: {type: integer}
     Child:
       required: [id, nickname, age]
@@ -870,7 +1062,7 @@ components:
       required: [purpose, granted]
       type: object
       properties:
-        purpose: {type: string, enum: [guidance, photo, learning_profile, growth_journal]}
+        purpose: {type: string, enum: [guidance, photo, learning_profile, growth_journal, companion, companion_ai]}
         granted: {type: boolean}
         policy_version: {type: string}
     ChildSessionRequest:
@@ -878,7 +1070,7 @@ components:
       description: Chỉ ttlMinutes và purposes được đọc; mọi khóa khác (kể cả family_id, role) bị bỏ qua.
       properties:
         ttlMinutes: {type: integer, minimum: 1, maximum: 120}
-        purposes: {type: array, items: {type: string, enum: [guidance, photo, learning_profile, growth_journal]}}
+        purposes: {type: array, items: {type: string, enum: [guidance, photo, learning_profile, growth_journal, companion, companion_ai, tutor_ai]}}
     ChildSessionResponse:
       required: [childId, role, purposes, expiresAt]
       type: object
@@ -1263,6 +1455,25 @@ components:
         version: {type: integer}
         text: {type: string}
         quantities: {type: array, items: {$ref: "#/components/schemas/Quantity"}}
+        grading:
+          type: object
+          description: "Đề này có chấm được không (lib/grading-view.ts, ProblemGradingView). Không chứa phép tính hay kết quả. gradable=false kèm reason, message; split chỉ có khi reason=two_step_pending."
+          required: [gradable]
+          properties:
+            gradable: {type: boolean}
+            reason: {type: string}
+            message: {type: string}
+            split: {$ref: "#/components/schemas/TwoStepSplit"}
+    TwoStepSplit:
+      required: [options, first, start, then]
+      type: object
+      additionalProperties: false
+      description: "Đề hai bước tách thành hai đề một bước. Số vừa tìm ở đề đầu được điền vào {x} của đề sau."
+      properties:
+        options: {type: array, minItems: 2, maxItems: 2, items: {type: string}, description: "Hai lối của câu hỏi 'Cần tìm gì trước?'"}
+        first: {type: integer, enum: [0, 1]}
+        start: {type: string}
+        then: {type: string, description: "Có đúng một {x}"}
     StartStudySessionRequest:
       required: [problem_key]
       type: object
@@ -1315,11 +1526,12 @@ components:
         child_id: {type: string}
         access_epoch: {type: integer}
         purposes: {type: array, items: {$ref: "#/components/schemas/PurposeConsent"}}
+        ai_available: {type: boolean, description: Máy chủ có bật AI cho khu Chơi không}
     PurposeConsent:
       required: [purpose, status, policy_version, sequence]
       type: object
       properties:
-        purpose: {type: string, enum: [guidance, photo, learning_profile, growth_journal]}
+        purpose: {type: string, enum: [guidance, photo, learning_profile, growth_journal, companion, companion_ai]}
         status: {type: string, enum: [granted, revoked]}
         policy_version: {type: string}
         sequence: {type: integer}
@@ -1327,7 +1539,7 @@ components:
       required: [purpose, status, policy_version]
       type: object
       properties:
-        purpose: {type: string, enum: [guidance, photo, learning_profile, growth_journal]}
+        purpose: {type: string, enum: [guidance, photo, learning_profile, growth_journal, companion, companion_ai]}
         status: {type: string, enum: [granted, revoked]}
         policy_version: {type: string, maxLength: 32}
     DeletionRequestCreate:

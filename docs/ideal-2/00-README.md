@@ -1,5 +1,7 @@
 # Kế hoạch: Studio bài giảng ôn tập AI (thanh-code)
 
+> **ĐỀ XUẤT của đồng đội (20/12/2026), chưa phải quyết định của repo này.** Mục "đã chốt" bên dưới là của riêng đề xuất. Chỗ nào trái [06](../06-safety-and-privacy.md), [36](../36-lac-giang-bai.md) hoặc [37](../37-moi-ngay-mot-khac.md) thì theo ba tài liệu đó. Kết quả review: dòng P22 ở [09](../09-decisions-and-open-questions.md).
+
 > **Đối tượng đọc:** Claude Code (coding agent) và người phát triển triển khai dự án.
 > **Trạng thái:** kế hoạch v0.1 — 20/12/2026. Chưa có mã nguồn. Mọi lựa chọn công nghệ là đề xuất, chốt ở milestone M0.
 

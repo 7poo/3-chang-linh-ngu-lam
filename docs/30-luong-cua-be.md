@@ -1,6 +1,11 @@
 # 30 · Luồng của bé: đánh giá và sắp xếp lại
 
+> Căn phòng, Kệ và Thư đổi theo [34](34-lam-cung-lac.md) mục 5: bé tự bày phòng, chuyện đã kể nằm ở Thư, giấy "Muốn thử" chỉ còn trong Nhìn lại.
+
 Trạng thái: chủ sản phẩm yêu cầu ngày 24/12/2026. Dựng bằng **dữ liệu giả**. Ràng buộc và phần chờ chuyên gia duyệt giống [28](28-hanh-trinh-lon-len.md) mục 4b, 5, 7. Đánh giá dưới đây dựa trên rà soát app đang chạy và mã nguồn, **chưa quan sát trẻ thật**.
+
+> Bố cục, số bước và nhãn nút ở khu của bé nay theo [32](32-don-gian-hoa-cho-be.md). Luật quyền, an toàn và hợp đồng mã ở đây vẫn đúng.
+> Từ 25/12/2026 khu của bé có tab thứ năm là **Chơi**, xem [33](33-ban-dong-hanh.md). Câu "không thêm chat tự do" ở mục 1 vẫn giữ: hoạt động mới chạy theo kịch bản.
 
 ## 1. Đánh giá
 

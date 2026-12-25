@@ -88,7 +88,7 @@ Các trang sản phẩm là nguồn mô tả tính năng của nhà cung cấp, 
 
 ### Phân biệt hai bản thử
 
-Phần mô tả ở mục 6 nói về bản JavaScript cũ. [Web B01](../web/README.md) đã có 4 mức hỗ trợ, kiểm tra hiểu, Lạc và khu phụ huynh giả lập. [Luồng hiện tại](../web/app/%28child%29/hoi-bai/flow.ts) khớp nguyên đề với mẫu sau chuẩn hóa. Thử bằng dữ liệu giả trong tab, chưa có nhận dạng ảnh hay AI thật. Kiểm lại trước khi giao việc để tránh xây lại phần đã có.
+Phần mô tả ở mục 6 nói về bản JavaScript cũ. [Web B01](../web/README.md) đã có 4 mức hỗ trợ, kiểm tra hiểu, Lạc và khu phụ huynh giả lập. [Luồng hiện tại](../web/app/%28child%29/hoi-bai/luyen/flow.ts) khớp nguyên đề với mẫu sau chuẩn hóa. Thử bằng dữ liệu giả trong tab, chưa có nhận dạng ảnh hay AI thật. Kiểm lại trước khi giao việc để tránh xây lại phần đã có.
 
 ## 6. Gắn vào repo và MVP
 
