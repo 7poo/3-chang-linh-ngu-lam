@@ -339,7 +339,7 @@ class HarnessTests(unittest.TestCase):
         with contextlib.redirect_stderr(io.StringIO()) as errors:
             code = main(["--root", str(self.root), "status"])
         self.assertEqual(code, 2)
-        self.assertIn(f"Git conflict in {state}", errors.getvalue())
+        self.assertIn(f"Git conflict in {state.resolve()}", errors.getvalue())
 
     def test_malformed_provider_shape_is_rejected(self):
         self.change_config(lambda c: c.update(providers=[]))
