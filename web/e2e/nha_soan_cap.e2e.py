@@ -124,14 +124,18 @@ def main():
             # ---------- Nhà khi chưa có việc ----------
             go(C, "/", 10)
             check("10 giờ, chưa có việc: nổi bật Hỏi bài, đúng một khối", focus(C) == ("ask", 1), str(focus(C)))
-            check("Lối còn lại vẫn đủ: Kể chuyện, Tự chọn việc, Soạn cặp", lanes(C) == ["Kể chuyện", "Tự chọn việc", "Soạn cặp"], str(lanes(C)))
-            check("Giữ 'Lạc là AI' và 'Tìm người lớn'", "Lạc là AI" in C.inner_text("main") and "Tìm người lớn" in C.inner_text("main"))
+            check("Lối còn lại: Kể chuyện, Soạn cặp (lời rủ của Lạc chiếm một chỗ, docs/33)", lanes(C) == ["Kể chuyện", "Soạn cặp"], str(lanes(C)))
+            adult = C.locator("main header").get_by_role("link", name="Tìm người lớn", exact=True)
+            check("Giữ 'Lạc là AI' và 'Tìm người lớn' (biểu tượng ở đầu trang)", "Lạc là AI" in C.inner_text("main") and adult.count() == 1 and adult.is_visible() and adult.get_attribute("href") == "/gioi-thieu/nguoi-lon")
             budget(C, "Nhà ban ngày", 40, 844); shot(C, "nha-sang-hoi-bai")
 
             task(ann, "Đọc một trang truyện")
             go(C, "/", 10)
-            check("10 giờ, có việc học: việc đó nổi bật, Hỏi bài về hàng lối nhỏ", focus(C) == ("task", 1) and "Hỏi bài" in lanes(C), f"{focus(C)} {lanes(C)}")
+            check("10 giờ, có việc học: việc đó nổi bật, Hỏi bài chỉ còn ở tab", focus(C) == ("task", 1) and "Hỏi bài" not in lanes(C) and C.locator(".rail a[href='/hoi-bai']").is_visible(), f"{focus(C)} {lanes(C)}")
+            check("Đang có việc mở: tối đa ba lối nhỏ, Tự chọn việc không ở Nhà", len(lanes(C)) <= 3 and "Tự chọn việc" not in lanes(C), str(lanes(C)))
             budget(C, "Nhà ban ngày có việc", 40, 844); shot(C, "nha-sang-viec")
+            go(C, "/viec-hom-nay", 10)
+            check("Đang có việc mở: Tự chọn việc nằm ở trang Việc", C.locator("main a[href='/viec-hom-nay/tu-chon']").count() == 1)
 
             go(C, "/", 19)
             row = C.get_by_test_id("home-task")
@@ -145,12 +149,12 @@ def main():
             # ---------- Soạn cặp ----------
             if not SUNDAY_NEXT:
                 go(C, "/chuan-bi-cap", 19)
-                check("Chưa có thời khóa biểu: mời chọn môn ngày mai", "Mai con học gì?" in C.inner_text("main") and C.get_by_role("button", name="Chọn môn").count() == 1)
+                check("Chưa có thời khóa biểu: hỏi ngay, thấy môn, chưa có 'Xong', không 'Tập thử'", "Mai con học gì?" in C.inner_text("main") and C.get_by_role("button", name="Toán", exact=True).count() == 1
+                      and C.get_by_role("button", name="Xong", exact=True).count() == 0 and C.get_by_role("button", name="Nghỉ học").count() == 1 and "Tập thử" not in C.inner_text("main"))
                 budget(C, "Soạn cặp chưa chọn môn", 35, 844); shot(C, "cap-moi")
-                C.get_by_role("button", name="Chọn môn").click(); C.wait_for_timeout(300)
                 check("Chọn môn bằng chạm, không có ô gõ chữ", C.locator("main input, main textarea").count() == 0)
                 days = C.locator("[role=group][aria-label='Chọn thứ'] button")
-                check("Có đủ Thứ 2 đến Thứ 7", days.count() == 6)
+                check("Lần đầu không có hàng chọn thứ", days.count() == 0)
                 for s in ("Toán", "Tiếng Việt", "Thể dục"):
                     C.get_by_role("button", name=s, exact=True).click()
                 fits(C, "Chọn môn 390"); shot(C, "cap-chon-mon")
@@ -174,13 +178,16 @@ def main():
                 items.nth(items.count() - 1).click(); C.wait_for_timeout(900)
                 check("Đủ đồ: nói đúng việc đã làm", C.get_by_role("status").filter(has_text=FULL).count() == 1)
                 shot(C, "cap-du-do")
+                check("Đủ đồ: có một nút to 'Về Nhà'", C.locator("main").get_by_role("link", name="Về Nhà").count() == 1)
+                C.get_by_role("button", name="Sửa môn").click(); C.wait_for_timeout(300)
+                check("'Sửa môn' có đủ Thứ 2 đến Thứ 7", days.count() == 6)
                 st, saved = api(ac, "GET", "/api/bag")
                 check("Máy chủ lưu môn và đồ đã soạn", st == 200 and len(saved["packed"]["items"]) == 6, str(saved))
                 go(C, "/chuan-bi-cap", 19)
                 check("Tải lại vẫn đủ đồ", FULL in C.inner_text("main"))
                 go(C, "/", 19)
                 check("Cặp xong, Sổ lớn lên bật: tối nổi bật Kể chuyện", focus(C) == ("tell", 1), str(focus(C)))
-                check("Soạn cặp vẫn tìm thấy ở hàng lối nhỏ", "Soạn cặp" in lanes(C) and "Hỏi bài" in lanes(C), str(lanes(C)))
+                check("Soạn cặp vẫn tìm thấy ở hàng lối nhỏ", "Soạn cặp" in lanes(C) and "Hỏi bài" not in lanes(C), str(lanes(C)))
                 shot(C, "nha-toi-ke")
 
                 C.set_viewport_size({"width": 360, "height": 780})
@@ -194,7 +201,6 @@ def main():
                 st, other = api(bc, "GET", "/api/bag?child_id=" + ann)
                 check("Bo gửi child_id của Ann vẫn chỉ thấy cặp của mình", st == 200 and other == {"days": {}, "packed": None}, str(other))
                 go(B, "/chuan-bi-cap", 19)
-                B.get_by_role("button", name="Chọn môn").click()
                 B.get_by_role("button", name="Nghỉ học").click(); B.wait_for_timeout(900)
                 check("Ngày mai không học thì nói vậy", "Ngày mai không học." in B.inner_text("main")); shot(B, "cap-nghi")
             go(B, "/", 19)

@@ -89,6 +89,9 @@
 .navLabel { flex: 1; min-width: 0; }
 .list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
 .list > li + li { border-top: 1px solid var(--line); }
+/* Hai mục ngắn nằm cạnh nhau; chữ to thì tự xuống dòng. */
+.pairList { display: flex; flex-wrap: wrap; gap: 0 4px; }
+.pairList > * { flex: 1 1 10rem; width: auto; gap: 8px; padding-inline: 8px; }
 .status { margin: 0; min-height: 1.25rem; font-size: 1rem; font-weight: 700; color: var(--ok, #0d5f4c); }
 .dangerRow .navIcon { background: #feecec; color: #a61b1b; }
 
@@ -192,3 +195,35 @@
 @media (min-width: 900px) { .obMain { padding-top: 28px !important; margin-inline: auto !important; } }
 .stepsTxt { font-size: .875rem; font-weight: 600; color: var(--muted, #4b5d5b); }
 .permCardOb strong, .permCardOb .small { display: block; }
+@media (min-width: 1024px) {
+  .page, .famPage, .wayPage, .delPage { margin-inline: auto; width: 100%; }
+  .page { max-width: 1040px; gap: 14px; }
+  .tiles { gap: 16px; }
+  .tiles > * { min-height: 96px; box-shadow: 0 4px 14px rgba(32, 52, 59, .06); }
+  .hero { flex-direction: row; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; padding: 16px 20px; border-radius: 20px; box-shadow: 0 6px 18px rgba(32, 52, 59, .06); }
+  .heroRow { flex: 1 1 320px; }
+  .heroBtn { width: auto; min-width: 180px; flex: none; }
+  .famPage { max-width: 880px; gap: 12px; }
+  .permCard { box-shadow: 0 4px 14px rgba(32, 52, 59, .05); }
+  .wayPage { max-width: 920px; gap: 16px; }
+  .wayPage .waysRadio { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .wayPage .wayCard { min-height: 176px; padding: 20px 22px; }
+  .delPage { max-width: 820px; gap: 16px; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tiles > *, .wayCard, .navRow, .activity, .dayBtn, .iconAct, .minBtn, .restLine {
+    transition: transform 160ms cubic-bezier(.22, 1, .36, 1), box-shadow 180ms ease, border-color 160ms ease, background-color 160ms ease;
+  }
+  .tiles > *:hover { transform: translateY(-2px); box-shadow: 0 8px 18px rgba(32, 52, 59, .1); }
+  .tiles > *:active { transform: scale(.98); }
+  .wayCard:hover { transform: translateY(-2px); box-shadow: 0 10px 22px rgba(32, 52, 59, .1); }
+  .wayCard:active { transform: scale(.99); }
+  .navRow:hover { transform: translateX(3px); }
+  .activity:hover { transform: translateY(-1px); background: #e2ece7; box-shadow: 0 6px 14px rgba(32, 52, 59, .08); }
+  .activity:active { transform: scale(.99); }
+  .dayBtn:hover { transform: scale(1.06); border-color: #0f766e; background: #e7f5f2; }
+  .dayBtn:active { transform: scale(.95); }
+  .iconAct:hover:not(:disabled), .minBtn:hover { transform: translateY(-1px); box-shadow: 0 4px 10px rgba(32, 52, 59, .08); }
+  .iconAct:active:not(:disabled), .minBtn:active, .restLine:active { transform: scale(.97); }
+}

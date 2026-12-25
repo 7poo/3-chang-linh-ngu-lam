@@ -30,7 +30,7 @@ export async function seedDemo(db: Db): Promise<void> {
     run(db, "INSERT INTO families (id, name, is_demo, created_at) VALUES (?, ?, 1, ?)", DEMO.familyId, "[DEMO] Gia đình mô phỏng", DEMO.at);
     run(db, "INSERT INTO parents (id, family_id, login, pin_hash, created_at) VALUES (?, ?, ?, ?, ?)", DEMO.parentId, DEMO.familyId, DEMO.login, pinHash, DEMO.at);
     run(db, "INSERT INTO children (id, family_id, nickname, age, created_at) VALUES (?, ?, ?, 9, ?)", DEMO.childId, DEMO.familyId, "[DEMO] Bé Mít", DEMO.at);
-    for (const [purpose, granted] of [["guidance", 1], ["photo", 1], ["learning_profile", 0], ["growth_journal", 0]] as const) {
+    for (const [purpose, granted] of [["guidance", 1], ["photo", 1], ["learning_profile", 0], ["growth_journal", 0], ["companion", 1], ["companion_ai", 0], ["tutor_ai", 0]] as const) {
       run(db, "INSERT INTO consents (child_id, purpose, granted, version, updated_at, updated_by) VALUES (?, ?, ?, 1, ?, 'seed-demo')", DEMO.childId, purpose, granted, DEMO.at);
     }
     // Chỉ dọn tài khoản demo còn sót của gia đình DEMO khác; tên đăng nhập đang thuộc gia đình thật thì từ chối, không xóa.

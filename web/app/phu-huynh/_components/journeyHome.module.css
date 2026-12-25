@@ -33,5 +33,21 @@
 .tip { font-size: 1rem; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; border: 2px solid var(--ink); border-radius: 14px; background: #fff; }
 .tip p { flex: 1 1 12ch; margin: 0; font-weight: 600; }
 .ask { margin: 8px 0; padding: 14px; border-radius: 14px; background: #fff3d6; font-size: 1.125rem; font-weight: 700; }
-@media (prefers-reduced-motion: no-preference) { .tile, .tonight, .spot { transition: transform .12s; } .tile:active, .tonight:active, .spot:active { transform: scale(.98); } }
+@media (min-width: 1024px) {
+  .page { max-width: 100%; gap: 14px; }
+  .cards { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+  .lens { padding: 18px 20px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tile, .tonight, .spot {
+    transition: transform 160ms cubic-bezier(.22, 1, .36, 1), box-shadow 180ms ease, border-color 160ms ease;
+  }
+  .tile:hover, .tonight:hover, .spot:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 18px rgba(32, 52, 59, .1);
+  }
+  .go { transition: transform 160ms cubic-bezier(.22, 1, .36, 1); }
+  .tonight:hover .go, .spot:hover .go { transform: translateX(3px); }
+  .tile:active, .tonight:active, .spot:active { transform: scale(.98); }
+}
 .wait { display: block; border-radius: 18px; background: #e9ece9; }

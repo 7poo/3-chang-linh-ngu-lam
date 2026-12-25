@@ -2,7 +2,7 @@
 import { dateShort, type GardenDay } from "../../../../components/visual/progressLogic.ts";
 import { shiftDay } from "../../../../lib/api.ts";
 
-export const GARDEN_INVITE = "Làm một việc, mầm sẽ nhú";
+export const GARDEN_INVITE = "Kệ đang chờ món đầu tiên.";
 
 const DID = "Tớ đã làm: ";
 // Tên việc mở đầu bằng động từ quen thì đọc thành câu; còn lại thì trích nguyên tên.

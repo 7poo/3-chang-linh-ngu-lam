@@ -8,6 +8,8 @@ import { assertSessionLive, checkAccess } from "../auth/guard.ts";
 import { assertChildInFamily, assertChildInFamilyAny, revokeChildSessions, setConsent } from "../auth/service.ts";
 import { closeLearningGrant } from "../learning/generation.ts";
 import { residualDetailSql } from "../learning/detail-codes.ts";
+import { COMPANION_TABLES } from "../companion/purge.ts";
+import { companionAiReady } from "../companion/ai/config.ts";
 import { defaultRegistry, ModuleMissing, SCOPE_STEPS, type DeletionScope, type Registry } from "./purge.ts";
 
 export const MAX_ATTEMPTS = 5;
@@ -33,7 +35,7 @@ export function getConsentState(db: Db, p: Principal, childId: string) {
     // bảng consents là nguồn sự thật cho quyền; sổ cái là lịch sử chỉ thêm.
     return { purpose, status: c?.granted === 1 ? "granted" : "revoked", policy_version: l?.policy_version ?? "p0.1", sequence: l?.sequence ?? 0 };
   });
-  return { child_id: childId, access_epoch: epoch, purposes };
+  return { child_id: childId, access_epoch: epoch, purposes, ai_available: companionAiReady() };
 }
 
 /** Đổi đồng ý. Thu hồi: tăng access_epoch (qua setConsent của auth) nên mọi lượt/phiên đang chạy bị chặn ở lần kiểm kế tiếp, và hủy job của mục đích đó. */
@@ -238,7 +240,8 @@ const RESIDUAL_TABLES: Record<string, { table: string; col: string }[]> = {
     // R7-03: dữ liệu dẫn xuất từ media (kể cả mồ côi khi phiên nguồn đã mất) cũng phải hết trước khi báo xong
     { table: "lrn_observations", col: "child_id" }, { table: "lrn_attempts", col: "child_id" }, { table: "lrn_opportunities", col: "child_id" }, { table: "lrn_problem_versions", col: "child_id" }, { table: "lrn_snapshots", col: "child_id" }],
   context: [{ table: "declared_context", col: "child_id" }],
-  journal: [{ table: "journal_entries", col: "child_id" }, { table: "journal_idempotency", col: "child_id" }],
+  journal: [{ table: "journal_entries", col: "child_id" }, { table: "journal_idempotency", col: "child_id" },
+    ...COMPANION_TABLES.map((table) => ({ table, col: "child_id" }))],
   tasks: [{ table: "tasks", col: "child_id" }, { table: "task_events", col: "child_id" }, { table: "task_idempotency", col: "child_id" }],
   learning: [{ table: "lrn_observations", col: "child_id" }, { table: "lrn_attempts", col: "child_id" }, { table: "lrn_problem_versions", col: "child_id" }, { table: "lrn_snapshots", col: "child_id" }],
 };

@@ -1,0 +1,8 @@
+/* Đầu trang chung của khu bé. Cỡ nút tính bằng px để không phình khi phóng chữ; chữ tính bằng rem. */
+.head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 52px; }
+.head .round { width: 48px; height: 48px; flex: none; border-width: 2px; color: var(--ink); }
+.head .round:global(.active) { color: #fff; }
+.title { flex: 1 1 7rem; min-width: 0; font-weight: 800; overflow-wrap: anywhere; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-left: auto; }
+.exit { display: inline-flex; align-items: center; gap: 4px; flex: none; min-height: 48px; padding: 6px 14px; border-radius: 999px; border: 2px solid var(--line); background: #fff; color: var(--ink); font-size: 1.0625rem; font-weight: 700; cursor: pointer; }
+.exit:hover { border-color: var(--red-600); }

@@ -200,7 +200,7 @@ def main():
                     sw = page.get_by_role("switch"); bx = [sw.nth(i).bounding_box() for i in range(3)]
                     check("Gia đình: hàng quyền cao 60–64px, liền khối có đường ngăn", all(60 <= x["height"] <= 64 for x in bx), str([x["height"] for x in bx]))
                     infos = page.get_by_role("button", name=re.compile("^Chi tiết: ")); ib = [infos.nth(i).bounding_box() for i in range(infos.count())]
-                    check("Gia đình: bốn nút ⓘ (thêm Sổ lớn lên) có vùng chạm ≥44px", len(ib) == 4 and all(x["width"] >= 44 and x["height"] >= 44 for x in ib), str(ib))
+                    check("Gia đình: năm nút ⓘ (thêm Sổ lớn lên, Nhớ khi chơi) có vùng chạm ≥44px", len(ib) == 5 and all(x["width"] >= 44 and x["height"] >= 44 for x in ib), str(ib))
                     nm = page.locator("main strong").first.bounding_box()
                     check("Gia đình: tên bé một dòng, tuổi nằm dưới tên", nm and nm["height"] < 32)
                     add = page.get_by_role("link", name="Thêm bé"); check("Gia đình: 'Thêm bé' là liên kết phụ (không nền đặc, không viền)", add.count() == 1 and add.evaluate("e => getComputedStyle(e).borderTopWidth") == "0px" and add.evaluate("e => getComputedStyle(e).backgroundColor") == "rgba(0, 0, 0, 0)")

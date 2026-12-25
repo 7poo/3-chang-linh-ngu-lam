@@ -117,7 +117,7 @@ test("N-06: yêu cầu dang dở được khôi phục theo từng phạm vi (b�
 });
 
 // ---- N-05 (phần FE) ----
-import { bankIdOf } from "../app/(child)/hoi-bai/flow.ts";
+import { bankIdOf } from "../app/(child)/hoi-bai/luyen/flow.ts";
 import { friendly } from "../lib/api.ts";
 test("N-05: chỉ bài lấy từ kho mới gửi bank_item_id; gõ tay hay ảnh thì không", () => {
   const it = bank[0];

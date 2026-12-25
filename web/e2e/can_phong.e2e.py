@@ -16,7 +16,7 @@ CHILD = "demo-child"
 TODAY = datetime.date.today()
 ZOOM = "html { font-size: 200% !important; } body { font-size: 2rem !important; }"
 DANGER = "Con hay bị đánh khi về muộn."
-PAGES = {"/tien-bo": (32, 844), "/tien-bo/ke": (60, 1100), "/tien-bo/thu": (40, 1100), "/tien-bo/thich": (40, 1100), "/tien-bo/nhin-lai": (40, 1100)}
+PAGES = {"/tien-bo": (32, 844), "/tien-bo/ke": (60, 1100), "/tien-bo/thu": (40, 1100), "/tien-bo/vuon": (50, 1400), "/tien-bo/nhin-lai": (40, 1100)}
 results, errors, measured = [], [], []
 
 
@@ -139,47 +139,43 @@ def main():
             kid.clock.set_fixed_time(datetime.datetime.combine(TODAY, datetime.time(10, 0)))
             go(kid, "/tien-bo")
             room = kid.locator("[data-room]")
+            # docs/34 mục 5: phòng là của bé, chỉ còn hai lối trong phòng (Kệ, Thư) và nút Bày phòng. Chi tiết ở phong_cua_to.e2e.py.
             names = [t.strip() for t in room.locator("a").all_inner_texts()]
-            check("Phòng: một bức vẽ, năm đồ vật là liên kết thật có nhãn, đúng thứ tự", room.get_attribute("data-room") == "scene" and [a.get_attribute("href") for a in room.locator("a").all()] == ["/tien-bo/vuon", "/tien-bo/ke", "/tien-bo/thu", "/tien-bo/thich", "/tien-bo/nhin-lai"], " | ".join(names))
-            check("Phòng: ban ngày có mặt trời", room.locator("[data-sky=ngay]").count() == 1)
-            check("Phòng: có Lịch sử, 'Lạc là AI', 'Tìm người lớn'", kid.get_by_role("button", name="Lịch sử", exact=True).count() == 1 and kid.get_by_role("link", name=re.compile("Lạc là AI")).count() == 1 and kid.get_by_role("link", name="Tìm người lớn").count() == 1)
-            check("Phòng: chiếm phần lớn màn đầu", room.bounding_box()["height"] >= 440, str(room.bounding_box()["height"]))
+            check("Phòng: bức vẽ, lối Kệ của tớ và Thư có nhãn", room.get_attribute("data-room") == "scene" and [a.get_attribute("href") for a in room.locator("[data-scene] a").all()] == ["/tien-bo/vuon", "/tien-bo/thu"], " | ".join(names))
+            check("Phòng: có nút Bày phòng", kid.get_by_role("button", name="Bày phòng").bounding_box()["height"] >= 59)
+            check("Phòng: không còn nút Lịch sử; 'Lạc là AI' và một lối 'Tìm người lớn' ở đầu trang", kid.get_by_role("button", name="Lịch sử", exact=True).count() == 0 and kid.get_by_role("link", name=re.compile("Lạc là AI")).count() == 1 and kid.get_by_role("link", name="Tìm người lớn").count() == 1)
+            check("Phòng: chiếm phần lớn màn đầu", room.locator("[data-scene]").bounding_box()["height"] >= 440, str(room.locator("[data-scene]").bounding_box()["height"]))
             layout_ok(kid, "phòng 390")
             budget(kid, "/tien-bo", "phòng 390", "01-phong")
-            kid.locator("[data-thing=tell]").focus()
+            kid.locator("[data-thing=shelf]").focus()
             kid.screenshot(path=os.path.join(OUT, "01b-phong-focus.png"))
-            kid.clock.set_fixed_time(datetime.datetime.combine(TODAY, datetime.time(19, 30)))
-            go(kid, "/tien-bo")
-            check("Phòng: sau 18 giờ có trăng sao", room.locator("[data-sky=dem]").count() == 1)
-            shot(kid, "02-phong-toi")
 
             # ---------- chỉ bàn phím: kể một chuyện ----------
             go(kid, "/tien-bo")
-            kid.locator("[data-thing=garden]").focus()
+            kid.locator("[data-thing=shelf]").focus()
             kid.keyboard.press("Tab")
-            check("Bàn phím: Tab từ cửa sổ tới cuốn sổ", kid.evaluate("document.activeElement.getAttribute('data-thing')") == "tell")
-            kid.keyboard.press("Enter")
+            check("Bàn phím: Tab từ Kệ tới Thư", kid.evaluate("document.activeElement.getAttribute('data-thing')") == "mail")
+            go(kid, "/tien-bo/ke")
             kid.locator("[data-mood-card]").wait_for(timeout=60000); kid.wait_for_timeout(500)
             layout_ok(kid, "kể 390")
             budget(kid, "/tien-bo/ke", "kể chuyện 390", "03-ke")
             card = kid.locator("[data-mood-card]")
             send = card.get_by_role("button", name="Gửi", exact=True)
             nxt = card.locator("[data-next]")
-            check("Kể: bước đầu chỉ có khuôn mặt, chưa chọn thì chưa có Gửi, bỏ qua được", send.count() == 0 and card.locator("textarea").count() == 0 and nxt.inner_text() == "Bỏ qua")
+            check("Kể: bước đầu chỉ có khuôn mặt, chưa chọn thì chưa có Gửi, kể chuyện khác được", send.count() == 0 and card.locator("textarea").count() == 0 and nxt.inner_text() == "Kể chuyện khác")
             story = "Kiểm thử: con chơi nhảy dây với bạn Na."
-            back = card.get_by_role("button", name="Quay lại")
+            back = kid.get_by_role("button", name="Quay lại")  # docs/32: mũi tên ở đầu trang lùi một bước
             kid.locator("[data-pick=vui]").focus(); kid.keyboard.press("Enter")
             nxt.focus(); kid.keyboard.press("Enter")
             kid.locator("[data-aspect=quan_he]").focus(); kid.keyboard.press("Enter")
-            ask1 = card.locator("h2").inner_text()
+            ask1 = card.locator("[data-ask]").inner_text()
             card.locator("textarea").focus(); kid.keyboard.type(story)
             back.focus(); kid.keyboard.press("Enter")
             kid.locator("[data-aspect=ki_nang]").focus(); kid.keyboard.press("Enter")
-            check("Kể: quay lại đổi hình thì câu hỏi đổi, chữ đã gõ còn nguyên", card.locator("h2").inner_text() != ask1 and card.locator("textarea").input_value() == story)
+            check("Kể: quay lại đổi hình thì câu hỏi đổi, chữ đã gõ còn nguyên", card.locator("[data-ask]").inner_text() != ask1 and card.locator("textarea").input_value() == story)
             back.focus(); kid.keyboard.press("Enter")
             kid.locator("[data-aspect=quan_he]").focus(); kid.keyboard.press("Enter")
-            eq = [card.get_by_role("button", name=x, exact=True).bounding_box() for x in ["Gửi", "Thôi"]]
-            check("Kể: 'Ba mẹ sẽ đọc được' cạnh Gửi, 'Thôi' ngang hàng", "Ba mẹ sẽ đọc được" in card.inner_text() and abs(eq[0]["width"] - eq[1]["width"]) < 3 and abs(eq[0]["height"] - eq[1]["height"]) < 3)
+            check("Kể: 'Ba mẹ sẽ đọc được' cạnh Gửi; có lối lùi để không gửi; đang viết thì ẩn thanh tab", "Ba mẹ sẽ đọc được" in card.inner_text() and send.bounding_box()["height"] >= 63.5 and back.count() == 1 and kid.evaluate("document.documentElement.dataset.focus") == "1", str((send.bounding_box(), back.count(), kid.evaluate("document.documentElement.dataset.focus"))))
             shot(kid, "04-ke-dien")
 
             # ---------- lỗi gửi giữ chữ ----------
@@ -193,9 +189,11 @@ def main():
             entry = next((e for e in mine(kid_ctx)["entries"] if e["text"] == story), None)
             check("Gửi lại được: máy chủ lưu chuyện kind moment đúng mảng và khuôn mặt", bool(entry) and entry["kind"] == "moment" and entry["aspect"] == "quan_he" and entry["mood"] == "vui", str(entry and (entry["kind"], entry["aspect"], entry["mood"])))
             check("Vui: không mời thở", kid.locator("[data-calm]").count() == 0)
+            go(kid, "/tien-bo/thu")  # docs/34: chuyện đã kể nằm ở Thư
             told = kid.locator(f"li[data-mine='{entry['id']}']")
             check("Chuyện tớ đã kể: có chuyện vừa gửi, nhóm theo tháng", told.count() == 1 and f"Tháng {TODAY.month}" in kid.inner_text("body"))
             shot(kid, "06-ke-da-gui")
+            go(kid, "/tien-bo/ke")
 
             # ---------- lối nhanh, mời thở ----------
             n = len(mine(kid_ctx)["entries"])
@@ -315,7 +313,15 @@ def main():
             go(kid, "/tien-bo/thu", wait=1500)
             letters = kid.locator("[data-parent-mail]")
             fresh = kid.locator("li[data-new]")
-            check("Thư: ghi chú cùng xem và lời đáp, có chữ 'Mới', trích câu của con", note in letters.inner_text() and "Cảm ơn con đã kể" in letters.inner_text() and story in letters.inner_text() and fresh.count() >= 2 and "Mới" in fresh.first.inner_text())
+            def read_all():  # docs/34: phong bì đóng, chạm mới thấy chữ
+                out = []
+                for i in range(letters.locator("button").count()):
+                    letters.locator("button").nth(i).click(); out.append(kid.locator("[data-letter]").inner_text())
+                    kid.keyboard.press("Escape"); kid.locator("[data-letter]").wait_for(state="detached")
+                return " ".join(out)
+            marked = fresh.count() >= 2 and "Mới" in fresh.first.inner_text()
+            text = read_all()
+            check("Thư: ghi chú cùng xem và lời đáp, có chữ 'Mới', trích câu của con", note in text and "Cảm ơn con đã kể" in text and story in text and marked)
             check("Thư: báo đã mở đúng một lần", [w for w in writes if w[1].endswith("/mine/seen")] == [("POST", "/api/journal/mine/seen")], str(writes))
             check("Thư: mở rồi thì hết mới trên máy chủ", mine(kid_ctx)["hasNewMail"] is False)
             layout_ok(kid, "thư 390")
@@ -326,7 +332,7 @@ def main():
             check("Phòng: hết phong bì ló ra", kid.locator("[data-peek]").count() == 0 and "có thư mới" not in kid.locator("[data-thing=mail]").inner_text())
             api(kid_ctx, "DELETE", f"/api/journal/entries/{entry['id']}")
             go(kid, "/tien-bo/thu")
-            check("Chuyện đã xóa: thư không vỡ, lời đáp đi cùng", story not in kid.locator("main, .main").first.inner_text() and note in kid.locator("main, .main").first.inner_text())
+            check("Chuyện đã xóa: thư không vỡ, lời đáp đi cùng", story not in kid.locator("main, .main").first.inner_text() and note in read_all())
 
             # ---------- nhìn lại ----------
             for e in mine(kid_ctx)["entries"]:
@@ -336,7 +342,7 @@ def main():
             box = kid.locator("[data-reflect]")
             layout_ok(kid, "nhìn lại 390")
             budget(kid, "/tien-bo/nhin-lai", "nhìn lại 390", "12-nhin-lai")
-            check("Ba đèn lồng, chưa chọn thì không có ô và chưa gửi được", box.locator("[data-lantern]").count() == 3 and box.locator("input").count() == 0 and box.get_by_role("button", name="Gửi", exact=True).is_disabled())
+            check("Ba đèn lồng, chưa chọn thì không có ô và chưa gửi được", box.locator("[data-lantern]").count() == 3 and box.locator("input").count() == 0 and box.get_by_role("button", name="Gửi", exact=True).count() == 0)
             box.locator("[data-lantern=hard]").click(); box.locator("input").fill(DANGER); writes.clear()
             box.get_by_role("button", name="Gửi", exact=True).click(); kid.wait_for_timeout(600)
             check("Nhìn lại cũng dừng trước khi gửi", box.locator("[data-held]").count() == 1 and not writes)
@@ -351,10 +357,6 @@ def main():
             check("Lần hai trong tháng: máy chủ trả 409 reflection_exists", st == 409 and "reflection_exists" in json.dumps(err), str(st))
             shot(kid, "14-nhin-lai-da-gui")
             go(kid, "/tien-bo")
-            pinned = kid.locator("[data-try-note]")
-            check("Phòng: mẩu giấy ghim câu muốn thử, không hạn không dấu đạt", pinned.count() == 1 and wish in pinned.inner_text() and pinned.locator("input, button").count() == 0)
-            budget(kid, "/tien-bo", "phòng có giấy ghim", "15-phong-ghim")
-
             # ---------- điều tớ thích ----------
             _, tl = api(kid_ctx, "GET", f"/api/tasks?from={TODAY - datetime.timedelta(days=13)}&to={TODAY}")
             done = [t for t in tl["tasks"] if t["status"] in ("child_reported_done", "parent_confirmed")][:4]
@@ -364,25 +366,24 @@ def main():
             liked = [t for t in api(kid_ctx, "GET", f"/api/tasks?from={TODAY - datetime.timedelta(days=13)}&to={TODAY}")[1]["tasks"] if t.get("liked") and t["status"] in ("child_reported_done", "parent_confirmed")]
             stories = [e for e in mine(kid_ctx)["entries"] if e["author"] == "child" and e["kind"] == "moment" and e["aspect"] == "so_thich"]
             total = len(liked) + len(stories)
-            go(kid, "/tien-bo/thich")
-            things = kid.locator("[data-like]")
-            check("Kệ: việc đã thả tim và chuyện món tớ thích, không đếm số", len(done) >= 1 and things.count() == min(total, 9) and "máy bay giấy" in kid.locator("[data-scene=ke-go]").inner_text(), f"{things.count()} món trên kệ, {len(liked)} việc + {len(stories)} chuyện")
+            go(kid, "/tien-bo/thich")  # docs/34: chuyển về Kệ, lọc "Tớ thích"
+            things = kid.locator("[data-item]")
+            more = kid.get_by_role("button", name="Xem thêm")
+            budget(kid, "/tien-bo/vuon", "kệ lọc Tớ thích 390", "16-thich")
+            if more.count(): more.click()
+            check("Kệ: việc đã thả tim và chuyện món tớ thích, không đếm số", kid.url.endswith("/tien-bo/vuon?loc=thich") and len(done) >= 1 and things.count() == total, f"{things.count()} vật, {len(liked)} việc + {len(stories)} chuyện")
             layout_ok(kid, "kệ 390")
-            budget(kid, "/tien-bo/thich", "điều tớ thích 390", "16-thich")
-            # docs/31 C: món là việc thì dẫn tới Tự chọn việc đúng loại; chuyện kể thì mở tại chỗ. Bỏ tim ở trang việc.
-            kid.locator("button[data-like^=chuyen-]").first.click()
-            check("Kệ: chạm chuyện kể thì mở chuyện đó", kid.locator("[data-detail]").count() == 1 and "máy bay giấy" in kid.locator("[data-detail]").inner_text())
+            kid.locator("button[data-type=note]").first.click()
+            check("Kệ: chạm chuyện kể thì phóng to chuyện đó", "máy bay giấy" in kid.locator("[data-zoom]").inner_text())
             shot(kid, "17-thich-mo")
-            item = kid.locator("a[data-like^=viec-]").first
-            liked_id, href = item.get_attribute("data-like")[len("viec-"):], item.get_attribute("href")
-            item.click(); kid.wait_for_url(lambda u: "/viec-hom-nay/tu-chon" in u, timeout=15000); kid.wait_for_load_state("networkidle"); kid.wait_for_timeout(800)
-            want = next(t for t in liked if t["id"] == liked_id)["category"]
-            pressed = kid.locator("[role=group][aria-label='Lọc theo loại việc'] button[aria-pressed=true]").count()
-            check("Kệ: chạm việc mở Tự chọn việc lọc đúng loại", href.endswith(("?loai=" + want, "/tu-chon")) and pressed == 1 and kid.locator("[data-card]").count() >= 1, href)
-            go(kid, f"/viec-hom-nay/{liked_id}")
-            kid.locator(f"button[data-heart='{liked_id}']").click(); kid.wait_for_timeout(1500)
+            kid.keyboard.press("Escape")
+            item = kid.locator("button[data-type=task]").first
+            liked_id = item.get_attribute("data-item")[len("task-"):]
+            item.click()
+            kid.locator("[data-zoom] [data-heart]").click(); kid.wait_for_timeout(1500)
             go(kid, "/tien-bo/thich")
-            check("Bỏ tim được: món rời kệ", things.count() == min(total - 1, 9))
+            if more.count(): more.click()
+            check("Bỏ tim được: món rời kệ", things.count() == total - 1, str(things.count()))
 
             # ---------- 360 px và chữ 200% ----------
             for width in (360, 390):
@@ -394,14 +395,14 @@ def main():
                     else:
                         go(kid, path, zoom=True); layout_ok(kid, f"200% {path}"); shot(kid, f"200-{slug}")
                         if path == "/tien-bo":
-                            check("200%: phòng đổi thành danh sách dọc có hình", kid.locator("[data-room=list] a svg").count() == 5)
+                            check("200%: phòng đổi thành danh sách dọc có hình", kid.locator("[data-room=list] ul a").count() == 2)
             go(kid, "/tien-bo/vuon"); layout_ok(kid, "vườn 390"); shot(kid, "18-vuon")
-            check("Vườn: có cây, lối 'Lạc là AI' và 'Tìm người lớn'", kid.locator("[aria-label='Vườn của tớ']").count() == 1 and kid.get_by_role("link", name="Tìm người lớn").count() == 1)
+            check("Vườn: có cây và một lối 'Tìm người lớn' ở đầu trang", kid.locator("[aria-label='Kệ của tớ']").count() == 1 and kid.get_by_role("link", name="Tìm người lớn").count() == 1)
 
             # ---------- tải lỗi ----------
             kid.route("**/api/journal/mine", lambda r: r.fulfill(status=500, content_type="application/json", body='{"error":{"code":"internal","message":"x"}}'))
             go(kid, "/tien-bo")
-            check("Thư tải lỗi: vườn và lối an toàn vẫn còn, có Thử lại", kid.locator("[data-thing=garden]").count() == 1 and kid.get_by_role("link", name="Tìm người lớn").count() == 1 and kid.get_by_role("button", name="Thử lại").count() == 1)
+            check("Thư tải lỗi: kệ và lối an toàn vẫn còn, có Thử lại", kid.locator("[data-thing=shelf]").count() == 1 and kid.get_by_role("link", name="Tìm người lớn").count() == 1 and kid.get_by_role("button", name="Thử lại").count() == 1)
             shot(kid, "19-phong-loi")
             kid.unroute("**/api/journal/mine")
 
@@ -421,9 +422,9 @@ def main():
             assert api(off_ctx, "POST", "/api/auth/child-login", {"login": "demo-be", "pin": "1357"})[0] in (200, 201)
             off = off_ctx.new_page()
             go(off, "/tien-bo")
-            check("Thu hồi: chỉ còn cửa sổ vườn, không đồ vật chết, không biển khóa", [a.get_attribute("href") for a in off.locator("[data-room] a").all()] == ["/tien-bo/vuon"] and off.locator("[data-try-note]").count() == 0 and not re.search("khóa|chưa bật|đang tắt", off.inner_text("body").lower()))
+            check("Thu hồi: chỉ còn cửa sổ vườn, không đồ vật chết, không biển khóa", [a.get_attribute("href") for a in off.locator("[data-scene] a").all()] == ["/tien-bo/vuon"] and off.locator("[data-try-note]").count() == 0 and not re.search("khóa|chưa bật|đang tắt", off.inner_text("body").lower()))
             budget(off, "/tien-bo", "phòng tắt sổ", "24-phong-tat")
-            for path in ("/tien-bo/ke", "/tien-bo/thu", "/tien-bo/thich", "/tien-bo/nhin-lai"):
+            for path in ("/tien-bo/ke", "/tien-bo/thu", "/tien-bo/nhin-lai"):
                 off.goto(BASE + path); off.wait_for_url(BASE + "/tien-bo", timeout=60000)
                 check(f"Thu hồi: {path} đưa về phòng", off.url == BASE + "/tien-bo")
 

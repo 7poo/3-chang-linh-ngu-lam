@@ -149,3 +149,6 @@
 .manage { margin-top: 8px; }
 .manage summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 700; color: var(--muted, #4b5d5b); }
 .dayQ { margin: 0; font-weight: 700; }
+@media (min-width: 1024px) {
+  .page { max-width: 980px; margin-inline: auto; width: 100%; gap: 16px; }
+}

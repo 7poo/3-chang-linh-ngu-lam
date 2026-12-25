@@ -28,7 +28,7 @@ test("migration 930: việc cũ giữ nguyên, category NULL; CHECK khớp danh 
   run(old, "INSERT INTO families (id, name, created_at) VALUES ('f1', 'Nhà thử', 1)");
   run(old, "INSERT INTO children (id, family_id, nickname, age, created_at) VALUES ('c1', 'f1', 'Bé', 9, 1)");
   run(old, "INSERT INTO tasks (id, family_id, child_id, title, kind, status, due_date, created_at, updated_at) VALUES ('t1', 'f1', 'c1', 'Việc cũ', 'cap', 'assigned', ?, 1, 1)", DAY);
-  assert.deepEqual(migrate(old), ["930_task_category.sql", "940_growth_journal.sql", "950_child_flow.sql", "960_task_plan.sql", "970_bag.sql"]);
+  assert.deepEqual(migrate(old), ["930_task_category.sql", "940_growth_journal.sql", "950_child_flow.sql", "960_task_plan.sql", "970_bag.sql", "980_companion.sql", "990_room.sql", "991_tutor_ai.sql"]);
   const row = get<{ title: string; kind: "cap"; category: null }>(old, "SELECT title, kind, category FROM tasks WHERE id = 't1'")!;
   assert.deepEqual({ ...row }, { title: "Việc cũ", kind: "cap", category: null });
   assert.equal(categoryOf(row), "cap");

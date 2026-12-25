@@ -8,7 +8,7 @@ Tự mở `next start` cổng 3494. Ảnh lưu ở docs/reports/ux-it-chu-sau/ (
 Cách đếm từ (F3): tách khoảng trắng văn bản NHÌN THẤY của cả trang (gồm thanh điều hướng); bỏ .sr-only, aria-label, nội dung gấp,
 đề toán (.question: nội dung đề phải giữ đủ nghĩa) và nút số của bàn phím (ký hiệu, không phải chữ).
 """
-import base64, os, re, secrets, subprocess, sys, tempfile, time, urllib.request
+import base64, os, re, secrets, subprocess, sys, tempfile, time, urllib.parse, urllib.request
 from playwright.sync_api import sync_playwright
 from _wordcount import count_words  # bộ đếm chữ chuẩn dùng chung (docs/23, bảng kiểm)
 
@@ -65,9 +65,8 @@ def go(page, path, wait=900):
     page.goto(BASE + path); page.wait_for_load_state("networkidle"); page.wait_for_timeout(wait)
 
 
-def to_confirm(C):
-    go(C, "/hoi-bai", 700)
-    C.get_by_role("button", name="Gõ đề").click(); C.wait_for_timeout(300)
+def to_input(C):
+    go(C, "/hoi-bai/luyen?go=1", 700)
     C.locator("textarea").fill(QUESTION)
 
 
@@ -83,7 +82,9 @@ def measure(C, key, tag, shots=True):
 
 def verify(key, m, tag):
     w, h = m["vp"]["width"], m["vp"]["height"]
-    check(f"F3 hỏi bài/{tag} @{w}x{h}: {m['words']} từ (<= {BUDGET[key]})", m["words"] <= BUDGET[key])
+    # docs/33: màn rộng luôn hiện thanh bên, nay có thêm tab "Chơi" = đúng một từ. Điện thoại ẩn thanh nên giữ nguyên trần.
+    cap = BUDGET[key] + (1 if w >= 768 else 0)
+    check(f"F3 hỏi bài/{tag} @{w}x{h}: {m['words']} từ (<= {cap})", m["words"] <= cap)
     check(f"hỏi bài/{tag} @{w}x{h}: cao {m['height']}px <= 1,5 viewport ({int(h * 1.5)}px)", m["height"] <= int(h * 1.5))
     check(f"hỏi bài/{tag} @{w}x{h}: tối đa một CTA chính (có {m['cta']})", m["cta"] <= 1)
     check(f"hỏi bài/{tag} @{w}x{h}: không tràn ngang", m["over"] <= 1, f"dư {m['over']}px")
@@ -100,42 +101,47 @@ def run_size(b, w, h, bodies):
     C.get_by_role("button", name="Vào Lạc").click(); C.wait_for_timeout(2500)
     main = (w, h) == (390, 844)
 
-    # ---- chọn cách hỏi
-    go(C, "/hoi-bai", 900)
-    m = measure(C, "choose", "1-chon"); verify("choose", m, "chọn cách hỏi")
+    # ---- màn đầu: chưa bật ảnh thì là ô gõ đề (docs/32 6.5)
+    go(C, "/hoi-bai/luyen", 900)
+    m = measure(C, "choose", "1-dau"); verify("choose", m, "màn đầu")
+    C.get_by_role("button", name="Gõ đề").click(); C.wait_for_timeout(500)  # docs/34: màn đầu là ba lối
+    m = measure(C, "input", "1b-go"); verify("input", m, "màn gõ đề")
     if main or h == 780:
         check(f"hỏi bài/chọn @{w}x{h}: không cần cuộn để chọn nguồn nào (cao {m['height']}px <= {h}px)", m["height"] <= h, f"{m['height']}")
         nav = C.evaluate(NAV_TOP_JS)
-        bottoms = [C.get_by_role("button", name=n).first.bounding_box() for n in ("Gõ đề", "Đề mẫu")]
+        bottoms = [C.get_by_role("button", name=n).first.bounding_box() for n in ("Xong", "Đề mẫu")]
         check(f"hỏi bài/chọn @{w}x{h}: cả hai lối nằm trên thanh dưới", all(bb and bb["y"] + bb["height"] <= nav + 1 for bb in bottoms), str([bb and round(bb['y'] + bb['height']) for bb in bottoms]))
     if main:
-        check("hỏi bài/chọn: Lạc 128-144px", 126 <= C.evaluate("document.querySelector('img.lac').getBoundingClientRect().width") <= 146)
+        check("hỏi bài/chọn: Lạc nói một câu mời gõ đề", C.locator("[data-testid=lac-say]").inner_text().strip() == "Con gõ đề vào đây nhé.")
         check("hỏi bài/chọn: không có nút Dừng khi chưa có phiên", C.get_by_role("button", name="Dừng").count() == 0)
-        cam = C.get_by_role("button", name="Gõ đề").first.bounding_box()
-        check("hỏi bài/chọn: nút chính là Gõ đề (Reader chưa nối), thẻ cao >= 150px", cam["height"] >= 150, f"{cam['height']:.0f}")
+        box, done = C.locator("textarea").bounding_box(), C.get_by_role("button", name="Xong", exact=True).bounding_box()
+        check("hỏi bài/chọn: ô gõ đề cao >= 96px (docs/34: thấp hơn trước), nút Xong cao >= 64px", box["height"] >= 96 and done["height"] >= 63.5, f"{box['height']:.0f} {done['height']:.0f}")
         cta = C.evaluate("() => document.querySelector('main [data-cta], [data-cta]').innerText.trim()")
-        check("hỏi bài/chọn: CTA chính không dẫn vào luồng đọc ảnh chưa nối", cta == "Gõ đề", cta)
-        check("hỏi bài/chọn: Reader tắt: không còn Chụp bài/Chọn ảnh, có dòng 'chưa sẵn sàng' và lối Gõ đề", "chưa sẵn sàng" in C.inner_text("main") and C.get_by_role("button", name="Chụp bài").count() == 0 and C.get_by_role("button", name="Chọn ảnh").count() == 0)
+        check("hỏi bài/chọn: CTA chính không dẫn vào luồng đọc ảnh chưa nối", cta == "Xong", cta)
+        check("hỏi bài/chọn: Reader tắt: không còn Chụp bài/Chọn ảnh", C.get_by_role("button", name="Chụp bài").count() == 0 and C.get_by_role("button", name="Chọn ảnh").count() == 0)
         no_long = C.evaluate("""() => [...document.querySelectorAll('main p, main span, main button')].every(e => e.children.length > 0 || e.textContent.trim().split(/\\s+/).length <= 12)""")
         check("hỏi bài/chọn: không câu nào dài hơn 12 từ", no_long)
 
     # ---- Reader tắt: URL ảnh trực tiếp vẫn ra Gõ đề, không dẫn vào upload
-    for u in ("/hoi-bai?anh=chup", "/hoi-bai?anh=chon"):
+    for u in ("/hoi-bai/luyen?anh=chup", "/hoi-bai/luyen?anh=chon"):
         go(C, u, 700)
         m = measure(C, "input", "2-anh-url-" + u[-4:]); verify("input", m, "URL ảnh -> gõ đề")
         check(f"hỏi bài @{w}x{h}: Reader tắt, vào thẳng {u} ra ô Gõ đề, không có ô chọn ảnh", C.locator("textarea").count() == 1 and C.locator("input[type=file]").count() == 0)
+        check(f"hỏi bài @{w}x{h}: {u} nói rõ đọc ảnh chưa sẵn sàng", "chưa sẵn sàng" in C.inner_text("main"))
 
-    # ---- gõ đề, xác nhận
-    to_confirm(C)
-    m = measure(C, "input", "3-go-de"); verify("input", m, "gõ đề")
-    C.get_by_role("button", name="Xem lại đề").click(); C.wait_for_timeout(400)
+    # ---- xác nhận đề (đề đến từ liên kết, bé không tự gõ ở đây)
+    go(C, "/hoi-bai/luyen?de=" + urllib.parse.quote(QUESTION), 900)
     m = measure(C, "confirm", "4-xac-nhan"); verify("confirm", m, "xác nhận đề")
     if main:
         names = [x.strip() for x in C.evaluate("[...document.querySelectorAll('main button, main [type=submit]')].filter(e => e.checkVisibility()).map(e => e.innerText)")]
         check("hỏi bài/xác nhận: có đúng hai nút Đúng và Sửa", "Đúng" in names and "Sửa" in names, str(names))
         big = C.locator(".question").first.evaluate("e => parseFloat(getComputedStyle(e).fontSize)")
         check("hỏi bài/xác nhận: đề hiện to (>= 22px)", big >= 22, f"{big}px")
-    C.get_by_role("button", name="Đúng", exact=True).click(); C.wait_for_timeout(1500)
+    # ---- gõ đề rồi Xong là vào bài luôn
+    to_input(C)
+    m = measure(C, "input", "3-go-de"); verify("input", m, "gõ đề")
+    C.get_by_role("button", name="Xong", exact=True).click(); C.wait_for_timeout(1500)
+    check(f"hỏi bài/gõ đề @{w}x{h}: vào bài luôn, không hỏi 'Đúng đề chưa'", C.get_by_role("button", name="Đúng", exact=True).count() == 0 and C.get_by_role("button", name="Bỏ qua", exact=True).count() == 1)
 
     # ---- đọc hiểu đề (docs/31): con chạm câu hỏi, rồi chạm các số
     m = measure(C, "read", "4b-doc-de"); verify("read", m, "đọc hiểu đề")
@@ -159,7 +165,7 @@ def run_size(b, w, h, bodies):
     ok_view = q["y"] >= 0 and all(o["y"] >= 0 and o["y"] + o["height"] <= nav + 1 for o in ops)
     check(f"hỏi bài/sai phép @{w}x{h}: vẫn thấy đề và đủ ba lựa chọn trên thanh dưới", ok_view, f"đề y={q['y']:.0f}; lựa chọn đáy={[round(o['y'] + o['height']) for o in ops]} nav={nav:.0f}")
     check(f"hỏi bài/sai phép @{w}x{h}: Lạc bình tĩnh + gợi ý bóng đèn, không đỏ gắt", C.locator("[data-testid=lac-say]").count() == 1 and C.locator("[data-testid=hint]").count() == 1 and "Chưa đúng" in C.inner_text("main"))
-    color = C.locator("[data-testid=lac-say] > div").evaluate("e => getComputedStyle(e).borderTopColor")
+    color = C.locator("[data-table] p[role=status]").evaluate("e => getComputedStyle(e).borderTopColor")
     check(f"hỏi bài/sai phép @{w}x{h}: khung lời Lạc không dùng màu đỏ", not re.match(r"rgb\((1[7-9]\d|2\d\d), ?\d{1,2}, ?\d{1,2}\)", color), color)
 
     # ---- tính kết quả
@@ -174,7 +180,7 @@ def run_size(b, w, h, bodies):
             pad.get_by_role("button", name="1", exact=True).click(); pad.get_by_role("button", name="8", exact=True).click()
             check(f"hỏi bài/tính @{w}x{h}: bấm phím số điền vào ô", C.get_by_label("13 + 4 bằng bao nhiêu?").input_value() == "18")
     else:
-        check(f"hỏi bài/tính @{w}x{h}: máy có bàn phím thật thì không chiếm chỗ bằng bàn phím số", not pad.is_visible() if pad.count() else True)
+        check(f"hỏi bài/tính @{w}x{h}: máy tính cũng có bàn phím số bấm được (docs/34)", pad.is_visible())
         C.get_by_label("13 + 4 bằng bao nhiêu?").fill("18")
     C.get_by_role("button", name="Thử kết quả").click(); C.wait_for_timeout(1200)
     m = measure(C, "hint", "8-sai-ket-qua"); verify("hint", m, "sai kết quả")
@@ -194,8 +200,8 @@ def run_size(b, w, h, bodies):
     m = measure(C, "check", "9-dung"); verify("check", m, "trả lời đúng")
     body = C.inner_text("main")
     check(f"hỏi bài/đúng @{w}x{h}: hiện phép tính 13 + 4 = 17 và một câu của Lạc", C.locator("[data-testid=eq]").inner_text().strip() == "13 + 4 = 17" and C.locator("[data-testid=lac-say]").count() == 1, body[:160].replace("\n", " "))
-    check(f"hỏi bài/đúng @{w}x{h}: có hai nút Xong rồi / Thử một câu nhỏ, không tự mở bài mới", C.get_by_role("button", name="Xong rồi").count() == 1 and C.get_by_role("button", name="Thử một câu nhỏ").count() == 1)
-    C.get_by_role("button", name="Thử một câu nhỏ").click(); C.wait_for_timeout(600)
+    check(f"hỏi bài/đúng @{w}x{h}: có hai nút Xong rồi / Thử thêm, không tự mở bài mới", C.get_by_role("button", name="Xong rồi").count() == 1 and C.get_by_role("button", name="Thử thêm").count() == 1)
+    C.get_by_role("button", name="Thử thêm").click(); C.wait_for_timeout(600)
     m = measure(C, "quiz", "10-cau-nho"); verify("quiz", m, "câu nhỏ")
     check(f"hỏi bài/câu nhỏ @{w}x{h}: có Bỏ qua", C.get_by_role("button", name="Bỏ qua", exact=True).count() == 1)
     if touch:
@@ -208,14 +214,14 @@ def run_size(b, w, h, bodies):
     m = measure(C, "done", "11-xong"); verify("done", m, "xong")
 
     # ---- dừng chủ động: có nút Dừng khi đã có phiên
-    go(C, "/hoi-bai?on=2", 1200)
+    go(C, "/hoi-bai/luyen?on=2", 1200)
     check(f"hỏi bài/học @{w}x{h}: có nút Dừng khi đã có việc", C.get_by_role("button", name="Dừng").count() == 1)
     C.get_by_role("button", name="Dừng").click(); C.wait_for_timeout(900)
     measure(C, "done", "12-dung")
     check(f"hỏi bài/dừng @{w}x{h}: Lạc nói một câu, lối về Nhà", C.get_by_text("mình nghỉ ở đây").count() == 1 and C.get_by_role("link", name="Về Nhà").count() >= 1)
 
     # ---- xem đề mẫu
-    go(C, "/hoi-bai?mau=1", 900)
+    go(C, "/hoi-bai/luyen?mau=1", 900)
     measure(C, "input", "13-de-mau")
     for r in seen:
         try: bodies.append(r.text())

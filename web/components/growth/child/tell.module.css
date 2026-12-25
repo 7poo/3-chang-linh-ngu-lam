@@ -1,44 +1,107 @@
-/* Trang vở: giấy kẻ, lề đỏ, gáy lỗ, hình dán. */
-.paper { position: relative; padding: 16px 12px 8px 30px; border: 2.5px solid #253653; border-radius: 8px 22px 22px 8px; box-shadow: 6px 6px 0 #c98f5a;
-  background: linear-gradient(90deg, transparent 22px, #f0a29a 22px, #f0a29a 24px, transparent 24px), repeating-linear-gradient(#fffdf5 0 31px, #d5e2f4 31px 32px); }
-.paper::before { content: ""; position: absolute; left: 6px; top: 14px; bottom: 14px; width: 11px; background: radial-gradient(circle, #253653 4px, transparent 5px) 0 0 / 11px 44px repeat-y; }
-.paper form { display: flex; flex-direction: column; gap: 10px; }
-.stickers { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 6rem), 1fr)); gap: 8px; }
-.stickers button { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 0; min-height: 96px; padding: 4px 2px; border: 2px solid #253653; border-radius: 16px; background: #fff; color: #253653; font: inherit; font-size: .9375rem; font-weight: 700; line-height: 1.25; cursor: pointer; overflow-wrap: anywhere; box-shadow: 0 3px 0 rgba(37, 54, 83, .2); }
+/* Kể chuyện trên mặt bàn: sáu mặt to mỗi mặt một màu, hình dán chủ đề, trang vở. */
+.faces, .stickers { position: absolute; inset: 0; overflow-y: auto; overflow-x: clip; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(min-content, 1fr); gap: 10px; padding: 10px; background: #fdf3de; }
+.faces button, .stickers button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-width: 0; min-height: 96px; padding: 4px; border: 2.5px solid #253653; border-radius: 22px; color: #253653; font: inherit; font-weight: 800; line-height: 1.2; text-align: center; cursor: pointer; overflow-wrap: anywhere; box-shadow: 0 4px 0 rgba(37, 54, 83, .25); }
+.faces img { max-width: 100%; height: auto; max-height: 70%; }
+.stickers button { background: #fff; font-size: .9375rem; }
 .stickers button:nth-child(odd) { rotate: -1.2deg; }
 .stickers button:nth-child(even) { rotate: 1.2deg; }
 .stickers button[aria-pressed="true"] { background: #ffeeba; box-shadow: inset 0 0 0 3px #253653; }
-.stickers button[aria-pressed="true"]::before { content: ""; position: absolute; top: -8px; left: 28%; right: 28%; height: 14px; background: rgba(143, 217, 194, .9); rotate: -4deg; }
-.line { display: flex; flex-direction: column; gap: 4px; font-weight: 800; }
-.line textarea { width: 100%; min-height: 106px; padding: 4px 10px; border: 0; border-bottom: 2.5px solid #253653; border-radius: 10px 10px 0 0; background: rgba(255, 255, 255, .7); color: #253653; font: inherit; line-height: 32px; resize: vertical; }
-.ask { margin: 0; font-size: 1.3rem; line-height: 1.3; }
-.ask:focus-visible { outline: 3px solid #253653; outline-offset: 3px; border-radius: 6px; }
-.back { display: inline-flex; align-self: flex-start; align-items: center; gap: 4px; min-height: 48px; padding: 0 10px 0 2px; border: 0; background: none; color: #253653; font: inherit; font-weight: 700; cursor: pointer; }
-.faces { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 5.5rem), 1fr)); gap: 8px; }
-.faces button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-width: 0; min-height: 100px; padding: 6px 2px; border: 2px solid #253653; border-radius: 20px; background: #fff; color: #253653; font: inherit; font-size: .9375rem; font-weight: 700; line-height: 1.2; cursor: pointer; overflow-wrap: anywhere; }
-.faces button[aria-pressed="true"] { background: #ffd880; box-shadow: inset 0 0 0 3px #253653; }
-.faces img { max-width: 100%; }
-.next { border: 2px solid #253653; font-weight: 800; }
+.vui { background: #ffe58a; }
+.hao_hung { background: #ffbfa8; }
+.binh_thuong { background: #cfe8b8; }
+.met { background: #d9d0f5; }
+.buon { background: #bcdcf7; }
+.lo { background: #ffd9a8; }
+.picked { position: absolute; inset: 0; overflow-y: auto; overflow-x: clip; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 6px; padding: 10px; font-size: 1.5rem; }
+.picked img { max-width: 70%; height: auto; }
+.change { min-height: 56px; min-width: 96px; padding: 0 16px; border: 0; background: none; color: #253653; font: inherit; font-size: 1.0625rem; font-weight: 700; text-decoration: underline; cursor: pointer; }
+.paper { position: absolute; inset: 0; display: flex; padding: 14px 12px 12px 34px; background: linear-gradient(90deg, transparent 24px, #f0a29a 24px, #f0a29a 26px, transparent 26px), #fffdf5; }
+.paper::before { content: ""; position: absolute; left: 8px; top: 16px; bottom: 16px; width: 11px; background: radial-gradient(circle, #253653 4px, transparent 5px) 0 0 / 11px 44px repeat-y; }
+.paper textarea { flex: 1; width: 100%; padding: 0 8px; border: 0; background: repeating-linear-gradient(transparent 0 31px, #d5e2f4 31px 32px); background-attachment: local; color: #253653; font: inherit; font-size: 1.125rem; line-height: 32px; resize: none; }
+.main:global(.btn.btn.primary) { min-height: 64px; justify-content: center; font-size: 1.1875rem; }
+.next:global(.btn.btn) { justify-content: center; min-height: 56px; border: 2px solid #253653; font-size: 1.0625rem; font-weight: 800; }
 .openers { display: flex; flex-wrap: wrap; gap: 8px; }
 .openers button { min-height: 48px; padding: 6px 14px; border: 2px dashed #253653; border-radius: 99px; background: #ffeeba; color: #253653; font: inherit; font-weight: 700; text-align: left; cursor: pointer; }
 .hint { margin: 0; text-align: center; font-weight: 700; font-size: .9375rem; }
 .seen { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 0; font-weight: 800; }
-.send { border: 2px solid #253653; font-weight: 800; }
-.done { margin: 6px 0 0; font-weight: 800; text-align: center; }
-.done:empty { margin: 0; }
+.done { margin: 0; font-weight: 800; text-align: center; }
 .calm { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 14px 12px 4px; border: 2.5px dashed #253653; border-radius: 22px; background: #eef8ff; }
 .adult { width: 100%; min-height: 64px; gap: 8px; border: 2.5px solid #253653; font-size: 1.15rem; font-weight: 800; }
 .go { margin: 0; font-weight: 800; }
 .small { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 5.5rem), 1fr)); gap: 8px; width: 100%; }
 .small button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-width: 0; min-height: 92px; padding: 8px 4px; border: 2px solid #253653; border-radius: 18px; background: #fff; color: #253653; font: inherit; font-size: .9375rem; font-weight: 700; line-height: 1.25; cursor: pointer; }
 .later { min-height: 48px; padding: 0 16px; border: 0; background: none; color: #253653; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
-.told h2 { margin: 8px 0; font-size: 1.2rem; }
-.told h3 { margin: 8px 0 6px; }
-.told ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
-.told li { display: flex; flex-wrap: wrap; gap: 10px; padding: 10px; border: 2px solid #253653; border-radius: 6px 18px 18px 6px; background: #fffdf5; }
-.told li > div:nth-of-type(1) { flex: 1 1 8rem; min-width: 0; }
-.told li > div:has([role="group"]) { flex-basis: 100%; }
-.told p { margin: 4px 0; overflow-wrap: anywhere; }
-.stamp { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border: 2px dashed #9c1d55; border-radius: 10px; background: #fdeaf1; color: #7a1442; font-weight: 800; rotate: -1.5deg; }
-.none { margin: 0; }
-.more { margin-top: 12px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes tellStepIn {
+    from { opacity: 0; transform: translate3d(0, 8px, 0); }
+    to { opacity: 1; transform: translate3d(0, 0, 0); }
+  }
+  @keyframes moodVui {
+    0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+    50% { transform: translate3d(0, -2px, 0) scale(1.02); }
+  }
+  @keyframes moodHaoHung {
+    0%, 100% { transform: translate3d(0, 0, 0) rotate(-1.5deg); }
+    50% { transform: translate3d(0, -2.5px, 0) rotate(1.5deg); }
+  }
+  @keyframes moodBinhThuong {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.015); }
+  }
+  /* Mệt, Buồn, Lo: giữ nhịp chậm, êm và tôn trọng, tuyệt đối không nảy vui. */
+  @keyframes moodMet {
+    0%, 100% { transform: translate3d(0, 0, 0); }
+    50% { transform: translate3d(0, 1.5px, 0); }
+  }
+  @keyframes moodBuon {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.92; }
+  }
+  @keyframes moodLo {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.012); }
+  }
+  .stepIn {
+    animation: tellStepIn 200ms var(--ease-out-soft, cubic-bezier(0.22, 1, 0.36, 1));
+  }
+  .calm {
+    animation: tellStepIn 220ms var(--ease-out-soft, cubic-bezier(0.22, 1, 0.36, 1));
+  }
+  .vui img { animation: moodVui 4.2s ease-in-out infinite; }
+  .hao_hung img { animation: moodHaoHung 3.6s ease-in-out infinite; }
+  .binh_thuong img { animation: moodBinhThuong 5.2s ease-in-out infinite; }
+  .met img { animation: moodMet 6.4s ease-in-out infinite; }
+  .buon img { animation: moodBuon 6.2s ease-in-out infinite; }
+  .lo img { animation: moodLo 6s ease-in-out infinite; }
+  .faces button,
+  .stickers button,
+  .openers button,
+  .small button {
+    transition: transform var(--dur-fast, 180ms) var(--ease-out-soft, cubic-bezier(0.22, 1, 0.36, 1)), box-shadow var(--dur-fast, 180ms) ease;
+  }
+  .faces button:hover,
+  .faces button:focus-visible,
+  .stickers button:hover,
+  .stickers button:focus-visible,
+  .openers button:hover,
+  .openers button:focus-visible,
+  .small button:hover,
+  .small button:focus-visible {
+    transform: translate3d(0, -2px, 0);
+  }
+  .faces button.met:hover,
+  .faces button.met:focus-visible,
+  .faces button.buon:hover,
+  .faces button.buon:focus-visible,
+  .faces button.lo:hover,
+  .faces button.lo:focus-visible {
+    transform: translate3d(0, -1px, 0);
+  }
+  .faces button:active,
+  .stickers button:active,
+  .openers button:active,
+  .small button:active {
+    transform: translate3d(0, 1px, 0);
+  }
+}

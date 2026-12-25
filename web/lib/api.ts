@@ -87,7 +87,7 @@ export type ProfileTrack = {
 };
 export type ApiProfile = { child_id: string; domain: "math"; as_of: number; rule: { version: string; enabled: boolean; approved: false }; tracks: ProfileTrack[]; limitations: string[] };
 
-export type Purpose = "guidance" | "photo" | "learning_profile" | "growth_journal";
+export type Purpose = "guidance" | "photo" | "learning_profile" | "growth_journal" | "companion" | "companion_ai" | "tutor_ai";
 
 // ---- Yêu cầu xóa (server/consent) ----
 export type DeletionScope = "learning_profile" | "media" | "child_all";
@@ -243,7 +243,7 @@ export function friendly(e: unknown): string {
   return e.message || "Có lỗi. Bạn thử lại nhé.";
 }
 
-const PURPOSE_KEYS: Record<string, "guidance" | "photo" | "learningProfile" | "growthJournal"> = { guidance: "guidance", photo: "photo", learning_profile: "learningProfile", growth_journal: "growthJournal" };
+const PURPOSE_KEYS: Record<string, "guidance" | "photo" | "learningProfile" | "growthJournal" | "companion" | "companionAi" | "tutorAi"> = { guidance: "guidance", photo: "photo", learning_profile: "learningProfile", growth_journal: "growthJournal", companion: "companion", companion_ai: "companionAi", tutor_ai: "tutorAi" };
 export const purposeKey = (p: string) => PURPOSE_KEYS[p];
 
 /** Gửi byte ảnh. Lỗi mạng thành ApiError(0); lỗi máy chủ giữ code/message (mime_mismatch, expired...). */
@@ -284,6 +284,8 @@ export function createApi(f: Fetch = fetch) {
     updateConsent: (childId: string, purpose: Purpose, granted: boolean) =>
       c<{ child_id: string; access_epoch: number; purposes: { purpose: Purpose; status: "granted" | "revoked" }[] }>(
         "PATCH", `/api/consent/${encodeURIComponent(childId)}`, { purpose, status: granted ? "granted" : "revoked", policy_version: POLICY_VERSION }),
+    /** ai_available: máy chủ có bật AI cho khu Chơi không (để hiện công tắc companion_ai và tutor_ai). */
+    consentState: (childId: string) => c<{ ai_available?: boolean }>("GET", `/api/consent/${encodeURIComponent(childId)}`),
     // Xóa dữ liệu theo phạm vi. Cùng khóa gửi lại thì máy chủ trả đúng yêu cầu cũ, không tạo thêm.
     requestDeletion: (childId: string, scope: DeletionScope, key: string) =>
       withRetry(() => c<DeletionRequest>("POST", `/api/consent/${encodeURIComponent(childId)}/deletion-requests`, { scope }, { "idempotency-key": key })),

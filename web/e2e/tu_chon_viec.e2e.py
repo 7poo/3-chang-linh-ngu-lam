@@ -123,8 +123,8 @@ def main():
             # ---------- Nhà ----------
             go(C, "/")
             ways = C.locator("main section[aria-label='Lối đi'] a")
-            check("Nhà (đã bật sổ): bốn lối Hỏi bài, Kể chuyện, Tự chọn việc, Soạn cặp",
-                  "Hỏi bài" in C.get_by_test_id("home-focus").inner_text() and [w.strip() for w in ways.all_inner_texts()] == ["Kể chuyện", "Tự chọn việc", "Soạn cặp"], str(ways.all_inner_texts()))
+            check("Nhà (đã bật sổ, chưa có việc): Hỏi bài nổi bật, hai ô Kể chuyện, Soạn cặp (docs/33)",
+                  "Hỏi bài" in C.get_by_test_id("home-focus").inner_text() and [w.strip() for w in ways.all_inner_texts()] == ["Kể chuyện", "Soạn cặp"], str(ways.all_inner_texts()))
             check("Nhà: chưa có thư thì không có phong bì", C.get_by_test_id("home-mail").count() == 0)
             budget(C, "Nhà 390", 40, 844)
             st, _ = api(cp, "POST", f"/api/journal/{ann}", {"aspect": "ki_nang", "topic": "tu_lap", "text": "Con tự gấp chăn.", "visibility": "shared"}, key())
@@ -141,28 +141,30 @@ def main():
             go(B, "/")
             bways = B.locator("main section[aria-label='Lối đi'] a")
             boxes = [bways.nth(i).bounding_box() for i in range(bways.count())]
-            check("Nhà (chưa bật sổ): ba lối (Hỏi bài nổi bật), không Kể chuyện, không thư", "Hỏi bài" in B.get_by_test_id("home-focus").inner_text() and [w.strip() for w in bways.all_inner_texts()] == ["Tự chọn việc", "Soạn cặp"] and B.get_by_test_id("home-mail").count() == 0, str(bways.all_inner_texts()))
+            check("Nhà (chưa bật sổ): ba lối (Hỏi bài nổi bật), không Kể chuyện, không thư", "Hỏi bài" in B.get_by_test_id("home-focus").inner_text() and [w.strip() for w in bways.all_inner_texts()] == ["Soạn cặp", "Tự chọn việc"] and B.get_by_test_id("home-mail").count() == 0, str(bways.all_inner_texts()))
             check("Nhà (chưa bật sổ): hai lối nhỏ đủ một hàng (không hở ô), thấp hơn khối nổi bật",
                   len(boxes) == 2 and abs(boxes[0]["y"] - boxes[1]["y"]) <= 2 and boxes[0]["height"] < B.get_by_test_id("home-focus").bounding_box()["height"], str(boxes))
             budget(B, "Nhà 390 chưa bật sổ", 40, 844)
 
             # ---------- trang chọn: ngân sách mọi loại, mọi lượt đổi ----------
             go(C, "/")
-            C.locator("main").get_by_role("link", name="Tự chọn việc").click(); C.wait_for_load_state("networkidle"); C.wait_for_timeout(800)
-            check("Lối ở Nhà mở trang Tự chọn việc, có bốn thẻ", "/viec-hom-nay/tu-chon" in C.url and C.locator("[data-card]").count() == 4)
+            go(C, "/viec-hom-nay")  # docs/34: trống việc thì bốn thẻ bày ngay tại trang Việc, không còn lối đi nơi khác
+            check("Trang Việc trống: bày luôn bốn thẻ tự chọn", C.locator("main [data-card]").count() == 4 and "Mình làm gì cùng nhau?" in C.inner_text("main"))
+            go(C, "/viec-hom-nay/tu-chon")
             budget(C, "Tự chọn 390", 45, 1000)
             check("Thẻ xòe: bốn lá nghiêng khác nhau", len(set(rotations(C))) == 4 and "none" not in rotations(C))
             shot(C, "tu-chon")
+            check("Không còn hàng lọc; chỉ có 'Đổi thẻ khác'", C.locator("[role=group][aria-label='Lọc theo loại việc']").count() == 0 and C.get_by_role("button", name="Đổi thẻ khác").count() == 1)
             worst, worst_h = 0, 0
-            chips = C.locator("[role=group][aria-label='Lọc theo loại việc'] button")
-            for i in range(chips.count()):
-                chips.nth(i).click(); C.wait_for_timeout(150)
+            for loai in ("", "hoc", "doc", "cap", "viec_nha", "ca_nhan", "van_dong", "sang_tao", "gia_dinh"):
+                go(C, "/viec-hom-nay/tu-chon" + (f"?loai={loai}" if loai else ""), 400)
                 for _ in range(3):
                     worst, worst_h = max(worst, count_words(C)["ui_words"]), max(worst_h, C.evaluate(HEIGHT_JS))
                     sh = C.get_by_role("button", name="Đổi thẻ khác")
                     if sh.count(): sh.click(); C.wait_for_timeout(100)
             check(f"Mọi loại và lượt đổi: <= 45 từ, <= 1000px (tên việc đếm riêng theo quy tắc nội dung)", worst <= 45 and worst_h <= 1000, f"{worst} từ, {worst_h}px")
-            chips.first.click(); C.wait_for_timeout(200)
+            C.get_by_role("button", name="Xem tất cả").click(); C.wait_for_timeout(200)
+            check("Đang lọc: 'Xem tất cả' bỏ lọc, đủ bốn thẻ nhiều loại", C.locator("[data-card]").count() == 4 and C.get_by_role("button", name="Xem tất cả").count() == 0)
             before = C.locator("[data-card]").evaluate_all("els => els.map(e => e.dataset.card)")
             C.get_by_role("button", name="Đổi thẻ khác").click(); C.wait_for_timeout(200)
             check("'Đổi thẻ khác' đưa ra bộ thẻ khác", C.locator("[data-card]").evaluate_all("els => els.map(e => e.dataset.card)") != before)
@@ -177,17 +179,13 @@ def main():
             C.wait_for_timeout(300)
             check("Bàn phím: Tab tới được thẻ, thẻ đang có tiêu điểm đứng thẳng", C.evaluate("document.activeElement.dataset.card") == cid and rotations(C)[0] in ("matrix(1, 0, 0, 1, 0, -4)",), rotations(C)[0])
             C.keyboard.press("Enter"); C.wait_for_timeout(300)
-            check("Bàn phím: Enter mở thẻ, tiêu điểm về tên việc, có các bước", C.evaluate("document.activeElement.tagName") == "H2" and C.locator("main ol li").count() >= 3)
+            check("Bàn phím: Enter mở thẻ, tiêu điểm về tên việc, ghi số bước, không đọc trước, không chọn giờ", C.evaluate("document.activeElement.tagName") == "H2" and "bước nhỏ" in C.inner_text("main") and C.locator("main ol li").count() == 0 and C.locator("button[data-plan]").count() == 0)
             shot(C, "tu-chon-mo-the")
             C.get_by_role("button", name="Thẻ khác", exact=True).focus(); C.keyboard.press("Enter"); C.wait_for_timeout(300)
             check("'Thẻ khác' trả tiêu điểm về đúng lá vừa mở", C.evaluate("document.activeElement.dataset.card") == cid)
             C.keyboard.press("Enter"); C.wait_for_timeout(300)
-            # docs/31 B: sáu hình "Làm lúc nào?" nằm giữa các bước và nút nhận việc (bỏ qua được).
-            tabs = 0
-            while tabs < 7:
-                C.keyboard.press("Tab"); tabs += 1
-                if "Tớ làm việc này" in C.evaluate("document.activeElement.innerText"): break
-            check("Bàn phím: sau tên việc, Tab qua sáu thời điểm tới nút 'Tớ làm việc này'", tabs == 7 and "Tớ làm việc này" in C.evaluate("document.activeElement.innerText"), f"{tabs}")
+            C.keyboard.press("Tab")
+            check("Bàn phím: sau tên việc, Tab tới ngay nút 'Tớ làm việc này'", "Tớ làm việc này" in C.evaluate("document.activeElement.innerText"))
 
             # ---------- lỗi mạng rồi thử lại: cùng khóa gửi lại; chạm đúp chỉ tạo một ----------
             keys = []
@@ -210,9 +208,10 @@ def main():
             # ---------- làm -> báo -> ba mẹ xác nhận ----------
             C.get_by_role("button", name="Bắt đầu", exact=True).click(); C.wait_for_timeout(900)
             for _ in range(len(own[0]["steps"])):
-                C.get_by_role("button", name="Xong bước này").click(); C.wait_for_timeout(700)
-            C.get_by_role("checkbox").check(); C.get_by_role("button", name="Con báo đã xong").click(); C.wait_for_timeout(1200)
-            check("Làm đủ bước rồi báo xong (chờ ba mẹ)", get_task(ac, tid)["status"] == "child_reported_done" and C.get_by_text("Chờ ba mẹ xem").count() >= 1)
+                C.get_by_role("button", name="Xong", exact=True).click(); C.wait_for_timeout(700)
+            check("Hết bước không tự thành xong", get_task(ac, tid)["status"] == "in_progress")
+            C.get_by_role("button", name="Báo ba mẹ").click(); C.wait_for_timeout(1200)
+            check("Làm đủ bước rồi báo xong (chờ ba mẹ)", get_task(ac, tid)["status"] == "child_reported_done" and C.get_by_text("Ba mẹ sẽ xem nhé").count() >= 1)
             check("Đã báo thì không còn nút bỏ việc", C.get_by_role("button", name="Thôi, không làm nữa").count() == 0)
 
             pc = b.new_context(viewport={"width": 390, "height": 844}, locale="vi-VN"); P = pc.new_page()

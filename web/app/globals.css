@@ -358,7 +358,9 @@ body:has(.shell), body:has(.gate) { background: #fffbf3; }
 .navlink:hover { background: var(--red-50); }
 .navlink.active { background: var(--sky); color: var(--red-700) !important; font-weight: 800; }
 .navlink.active::before { content: ""; position: absolute; top: 0; left: 24%; right: 24%; height: 3px; border-radius: 0 0 3px 3px; background: var(--red-600); }
-.shell .rail-label { display: block; font-size: .875rem; line-height: 1.25; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Năm mục: chữ to thì xuống dòng, không cắt; cỡ chữ có trần theo bề ngang để từ dài nhất vẫn vừa một ô. */
+.shell .rail-label { display: block; font-size: min(.875rem, 5vw); line-height: 1.2; max-width: 100%; white-space: normal; text-align: center; overflow-wrap: anywhere; }
+.play-dot { display: grid; place-items: center; width: 36px; height: 36px; flex: none; border-radius: 50%; background: var(--gold-500); color: var(--ink); box-shadow: 0 0 0 3px var(--gold-100); }
 @media (min-width: 721px) {
   .shell { flex-direction: row; }
   .shell .rail { order: 0; flex-direction: column; justify-content: flex-start; gap: 8px; width: 92px; padding: 16px 8px; border-top: 0; border-right: 1px solid var(--line); box-shadow: none; }
@@ -434,7 +436,41 @@ body:has(.shell), body:has(.gate) { background: #fffbf3; }
 .sticker-mint { background: var(--mint); } .sticker-sky { background: var(--sky); }
 .zone { border-radius: 18px; padding: 14px 16px; }
 .zone.mint { background: var(--mint); } .zone.sky { background: var(--sky); } .zone.peach { background: var(--peach); }
-@media (prefers-reduced-motion: no-preference) { .tile, .btn, .ask-card { transition: filter 180ms ease, background-color 180ms ease, border-color 180ms ease; } }
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes pageRise {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes lacFloat {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-5px); }
+  }
+  @keyframes lacCheer {
+    0% { transform: scale(.92) translateY(6px); }
+    55% { transform: scale(1.06) translateY(-5px); }
+    100% { transform: scale(1) translateY(0); }
+  }
+  @keyframes bubbleIn {
+    from { opacity: 0; transform: translateY(6px) scale(.98); }
+    to { opacity: 1; transform: none; }
+  }
+
+  .child-col > *, .parent-main > * { animation: pageRise 220ms cubic-bezier(.22, 1, .36, 1); }
+  .shell img.lac[src*="welcome"], .shell img.lac[src*="hint"] { animation: lacFloat 3.4s ease-in-out infinite; }
+  .shell img.lac[src*="success"] { animation: lacCheer 480ms cubic-bezier(.22, 1, .36, 1); }
+  .bubble { animation: bubbleIn 200ms cubic-bezier(.22, 1, .36, 1); }
+
+  .tile, .ask-card { transition: transform 160ms cubic-bezier(.22, 1, .36, 1), filter 180ms ease, background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease; }
+  .btn, .option, .shell .navlink, .parent-nav a, .icon-btn, .handback {
+    transition: transform 160ms cubic-bezier(.22, 1, .36, 1), box-shadow 180ms ease, background-color 160ms ease, border-color 160ms ease;
+  }
+  .btn:hover:not(:disabled), .option:hover:not(:disabled), .handback:hover { transform: translateY(-1px); }
+  .btn:active:not(:disabled), .option:active:not(:disabled) { transform: scale(.97); }
+  .shell .navlink:hover, .parent-nav a:hover { transform: translateY(-1px); }
+  .shell .navlink:active, .parent-nav a:active { transform: scale(.97); }
+  .tile:hover, .ask-card:hover { transform: translateY(-2px); box-shadow: 0 8px 18px rgba(37, 54, 83, .09); }
+  .tile:active, .ask-card:active { transform: scale(.98); }
+}
 
 /* ===== Token trực quan dùng chung (docs/reports/ux-it-chu-dac-ta.md, mục B và C). Chỉ thêm, không đổi biến cũ. =====
    Màu trạng thái: nền + chữ/icon (tương phản >= 4,5:1). Màu không bao giờ là dấu hiệu duy nhất: mỗi trạng thái có icon riêng. */
@@ -461,3 +497,29 @@ body:has(.shell), body:has(.gate) { background: #fffbf3; }
 .skel { display: flex; flex-direction: column; gap: 12px; padding: 12px 0; }
 .skel i { display: block; border-radius: 16px; background: #e9eceb; }
 @media (prefers-reduced-motion: no-preference) { .skel i { animation: skel 1.4s ease-in-out infinite alternate; } @keyframes skel { to { opacity: .55; } } }
+
+/* Màn hình máy tính (>= 1024px): thanh bên rộng rãi và bố cục cân giữa. */
+@media (min-width: 1024px) {
+  .parent { grid-template-columns: 244px minmax(0, 1fr); }
+  .parent-main { max-width: 1220px; margin-inline: auto; padding: 28px 40px 44px; }
+  .parent-main .narrow, .parent-main > .stack.narrow { max-width: 960px; margin-inline: auto; }
+  .parent-main > .overview { margin-inline: auto; width: 100%; }
+
+  .shell .rail { flex: none; width: 210px; padding: 24px 14px; gap: 10px; background: #fff; box-shadow: 2px 0 20px rgba(37, 54, 83, .05); }
+  .shell .navlink { flex-direction: row; justify-content: flex-start; gap: 12px; min-height: 56px; padding: 0 16px; border-radius: 16px; }
+  .shell .navlink svg { flex: none; }
+  .shell .navlink.active::before { top: 20%; bottom: 20%; left: 0; right: auto; width: 4px; height: auto; border-radius: 0 4px 4px 0; }
+  .shell .rail-label { font-size: 1.0625rem; }
+  .child-col { max-width: 1140px; }
+  .shell .main {
+    padding: 28px 40px;
+    background: radial-gradient(900px 500px at 85% 0%, rgba(255, 226, 176, .35), transparent 65%),
+      radial-gradient(700px 450px at 10% 100%, rgba(221, 241, 255, .45), transparent 65%);
+  }
+}
+
+/* Chế độ tập trung (docs/32 6.0): chỉ ẩn khi bốn mục đang là thanh dưới; thanh bên của màn rộng giữ nguyên. */
+@media (max-width: 720px) and (min-height: 481px), (max-width: 720px) and (orientation: portrait) {
+  html[data-focus="1"] .shell .rail { display: none; }
+  html[data-focus="1"] .shell .main { padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
+}

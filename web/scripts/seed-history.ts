@@ -19,6 +19,9 @@ import { CATEGORY_INFO, type TaskCategory } from "../lib/task-catalog.ts";
 import { assertDemoAllowed, DEMO, seedDemo } from "./seed-demo.ts";
 import { setLiked } from "../server/journal/service.ts";
 import { seedDemoJournal } from "./seed-journal.ts";
+import { saveRun } from "../server/companion/service.ts";
+import { ALL as SCRIPTS } from "../lib/companion/content/all.ts";
+import { begin, step, view } from "../lib/companion/engine.ts";
 
 const DAY = 86_400_000;
 const HOUR = 3_600_000;
@@ -356,6 +359,22 @@ function seedChildTasks(c: Ctx): void {
   pick(stamp(c, 0, 6, 40), "cat-do-choi");
 }
 
+// ---------- chơi với Lạc (docs/33) ----------
+
+/** Một truyện đang dở: đi ba bước đầu của truyện phiêu lưu đầu tiên bằng chính máy chơi. Chưa có nội dung thì bỏ qua. */
+function seedCompanionRun(c: Ctx): void {
+  const s = SCRIPTS.find((x) => x.activity === "phieu-luu");
+  if (!s) return;
+  let st = begin(s);
+  for (let i = 0; i < 3; i++) {
+    const v = view(s, st);
+    const next = step(s, st, v.node.ask ? { type: "say", text: v.node.ask.ideas[0] } : v.choices.length ? { type: "choose", id: v.choices[0].id } : v.node.tool ? { type: "tool" } : { type: "next" });
+    if (next.done) break;
+    st = next;
+  }
+  saveRun(c.db, childAt(c, stamp(c, -1, 17, 0)), { script: s.id, state: st });
+}
+
 // ---------- điều phối ----------
 
 export async function seedDemoHistory(db: Db, opts: HistoryOptions = {}): Promise<HistorySummary> {
@@ -375,6 +394,7 @@ export async function seedDemoHistory(db: Db, opts: HistoryOptions = {}): Promis
       for (const spec of tasksSpec()) runTask(c, spec);
       for (const l of LESSONS) runLesson(c, l, counters);
       seedChildTasks(c);
+      seedCompanionRun(c);
       // docs/28: bật nhật ký hành trình qua đường đồng ý thật, một năm khoảnh khắc và chia sẻ (giả), vài việc con bấm thích.
       updateConsent(db, parentAt(c, stamp(c, -1, 6, 0)), DEMO.childId, { purpose: "growth_journal", status: "granted", policyVersion: "p0.1" });
       seedDemoJournal(db, { at: (daysAgo, hh, mm) => Math.min(c.t0 - daysAgo * DAY + (hh * 60 + mm) * 60_000, c.realNow - 120_000), parent: (at) => parentAt(c, at), child: (at) => childAt(c, at) }, DEMO.childId);

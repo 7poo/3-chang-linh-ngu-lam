@@ -21,7 +21,7 @@ export type Session = {
   outcome: "active" | "completed" | "ended"; supportLevel: number; askedAdult: boolean;
 };
 export type Child = { nickname: string; ageBand: "8–9" | "10–12"; preference: string };
-export type Consent = { guidance: boolean; photo: boolean; learningProfile: boolean; growthJournal?: boolean };
+export type Consent = { guidance: boolean; photo: boolean; learningProfile: boolean; growthJournal?: boolean; companion?: boolean; companionAi?: boolean; tutorAi?: boolean };
 export type State = {
   child: Child; consent: Consent; tasks: Task[]; sessions: Session[];
   observations: Observation[]; disputed: string[];
@@ -34,7 +34,7 @@ export const today = () => new Date().toLocaleDateString("en-CA");
 export function blank(): State {
   return {
     child: { nickname: "con", ageBand: "8–9", preference: "" },
-    consent: { guidance: false, photo: false, learningProfile: false, growthJournal: false },
+    consent: { guidance: false, photo: false, learningProfile: false, growthJournal: false, companion: false, companionAi: false, tutorAi: false },
     tasks: [], sessions: [], observations: [], disputed: [],
   };
 }
@@ -58,7 +58,7 @@ export function seed(): State {
     ({ id, title, kind, startedAt: at(days), outcome: "completed", supportLevel: 1, askedAdult: false });
   return {
     child: { nickname: "An", ageBand: "8–9", preference: "Gợi ý từng bước ngắn" },
-    consent: { guidance: true, photo: true, learningProfile: true, growthJournal: true },
+    consent: { guidance: true, photo: true, learningProfile: true, growthJournal: true, companion: true, companionAi: false, tutorAi: false },
     tasks: [
       task({ id: "t-cap", title: "Chuẩn bị cặp cho ngày mai", kind: "cap", status: "assigned", steps: bagSteps() }),
       task({ id: "t-toan", title: "Ôn 2 bài toán lời văn", kind: "hoc", status: "in_progress",
@@ -164,7 +164,7 @@ type Store = State & {
 const Ctx = createContext<Store | null>(null);
 const uid = () => Math.random().toString(36).slice(2, 9);
 
-const PURPOSE_OF = { guidance: "guidance", photo: "photo", learningProfile: "learning_profile", growthJournal: "growth_journal" } as const;
+const PURPOSE_OF = { guidance: "guidance", photo: "photo", learningProfile: "learning_profile", growthJournal: "growth_journal", companion: "companion", companionAi: "companion_ai", tutorAi: "tutor_ai" } as const;
 
 export function StoreProvider({ children }: { children: ReactNode }) {
   const mode = appMode();
@@ -573,13 +573,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       if (demo) return { child: state.child, consent: state.consent };
       if (auth.status === "child") {
         const has = (p: Purpose) => auth.purposes.includes(p);
-        return { child: { nickname: childName, ageBand: "8–9" as const, preference: "" }, consent: { guidance: has("guidance"), photo: has("photo"), learningProfile: has("learning_profile"), growthJournal: has("growth_journal") } };
+        return { child: { nickname: childName, ageBand: "8–9" as const, preference: "" }, consent: { guidance: has("guidance"), photo: has("photo"), learningProfile: has("learning_profile"), growthJournal: has("growth_journal"), companion: has("companion"), companionAi: has("companion_ai"), tutorAi: has("tutor_ai") } };
       }
       const k = kids.find((c) => c.id === activeChildId);
       const g = (p: string) => !!k?.consents[p]?.granted;
       return {
         child: { nickname: k?.nickname ?? "con", ageBand: ageBand(k?.age ?? 8), preference: "" },
-        consent: { guidance: g("guidance"), photo: g("photo"), learningProfile: g("learning_profile"), growthJournal: g("growth_journal") },
+        consent: { guidance: g("guidance"), photo: g("photo"), learningProfile: g("learning_profile"), growthJournal: g("growth_journal"), companion: g("companion"), companionAi: g("companion_ai"), tutorAi: g("tutor_ai") },
       };
     })(),
     localReady,
@@ -660,7 +660,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     async handOver(childId, ttlMinutes) {
       return track(async () => {
         const k = kids.find((c) => c.id === childId);
-        const purposes = (["guidance", "photo", "learning_profile", "growth_journal"] as const).filter((p) => k?.consents[p]?.granted);
+        const purposes = (["guidance", "photo", "learning_profile", "growth_journal", "companion", "companion_ai", "tutor_ai"] as const).filter((p) => k?.consents[p]?.granted);
         const tok = acct.current.token;
         try {
           const r = await api.issueChildSession(childId, ttlMinutes, purposes);
@@ -791,7 +791,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     },
     updateChild(patch) { setState((s) => ({ ...s, child: { ...s.child, ...patch } })); },
     async setConsent(patch, childId) {
-      if (demo) { setState((s) => ({ ...s, consent: { ...s.consent, ...patch } })); return null; }
+      if (demo) {
+        if (patch.companion === false) { try { window.sessionStorage.removeItem("lac-companion-demo"); } catch { /* không có storage */ } }
+        setState((s) => ({ ...s, consent: { ...s.consent, ...patch } })); return null;
+      }
       const id = childId ?? live.current.activeChildId;
       if (!id) return "Chưa chọn hồ sơ của con.";
       return track(async () => {

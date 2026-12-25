@@ -1,0 +1,13 @@
+.bubble { position: relative; display: flex; flex-direction: column; justify-content: center; gap: 10px; min-width: 0; padding: 14px; border-radius: 24px; background: #fff; border: 3px solid #cfa21f; box-shadow: var(--shadow); }
+.line { margin: 0; font-weight: 800; font-size: 1.125rem; line-height: 1.35; overflow-wrap: anywhere; text-align: center; }
+.go { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 56px; padding: 8px 18px; border: 2px solid #c58f00; border-radius: 999px; background: var(--gold-500); color: var(--ink) !important; font: inherit; font-weight: 800; font-size: 1.1875rem; text-align: center; text-decoration: none; cursor: pointer; }
+.go:hover { background: #ffd257; }
+.replies { display: flex; flex-wrap: wrap; gap: 6px; }
+.reply { flex: 1 1 4.5em; min-height: 48px; min-width: 48px; padding: 6px 10px; border-radius: 16px; border: 2px solid #1d4e89; background: #fff; color: #1d4e89; font: inherit; font-weight: 800; line-height: 1.2; cursor: pointer; }
+.reply:last-child { flex-basis: 100%; }
+.reply:hover { background: #eef6ff; }
+.go:focus-visible, .reply:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+@media (prefers-reduced-motion: no-preference) {
+  .go { transition: transform 160ms ease; }
+  .go:active { transform: scale(.97); }
+}

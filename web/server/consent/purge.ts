@@ -3,6 +3,7 @@ import type { Db } from "../db/index.ts";
 import { purgeChild as purgeMedia } from "../media/purge.ts";
 import { purgeChild as purgeContext } from "../context/purge.ts";
 import { purgeChild as purgeJournal } from "../journal/purge.ts";
+import { purgeChild as purgeCompanion } from "../companion/purge.ts";
 
 export type PurgeArgs = { childId: string; familyId: string };
 export type PurgeResult = { deleted: number } | { unconfirmed: true };
@@ -32,7 +33,8 @@ export function defaultRegistry(): Registry {
   return {
     media: purgeMedia,
     context: purgeContext,
-    journal: purgeJournal,
+    // docs/33: trí nhớ khi chơi đi cùng bước journal (cùng là điều con kể ra), để không thêm bước mới vào yêu cầu xóa.
+    journal: (db, a) => ({ deleted: purgeJournal(db, a).deleted + purgeCompanion(db, a).deleted }),
     tasks: lazy("../tasks/purge.ts", () => import("../tasks/purge.ts")),
     learning: lazy("../learning/purge.ts", () => import("../learning/purge.ts")),
     provider,

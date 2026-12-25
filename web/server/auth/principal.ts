@@ -4,7 +4,7 @@ import { now } from "../clock.ts";
 import { SESSION_COOKIE, verifyToken } from "./crypto.ts";
 
 export type Role = "parent" | "child";
-export const PURPOSES = ["guidance", "photo", "learning_profile", "growth_journal"] as const;
+export const PURPOSES = ["guidance", "photo", "learning_profile", "growth_journal", "companion", "companion_ai", "tutor_ai"] as const;
 export type Purpose = (typeof PURPOSES)[number];
 export const isPurpose = (v: unknown): v is Purpose => typeof v === "string" && (PURPOSES as readonly string[]).includes(v);
 

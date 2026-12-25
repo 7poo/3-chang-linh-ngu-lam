@@ -24,11 +24,13 @@ export function ListGroup<T>({ title, illustration, items, renderItem, keyOf, in
         <span className={s.badge} aria-label={`${items.length} mục`}>{items.length}</span>
         <span aria-hidden="true" className={`${s.chev} ${open ? s.chevOpen : ""}`}>›</span>
       </button>
-      <div id={id} hidden={!open}>
-        <ul className={`${s.list} ${horizontal ? s.scroll : ""}`}>
-          {shown.map((it, i) => <li key={keyOf ? keyOf(it, i) : i}>{renderItem(it, i)}</li>)}
-        </ul>
-        {more > 0 && <button type="button" className={moreLabel ? s.moreLink : s.more} onClick={() => setLimit(limit + step)}>{moreLabel ? <>{moreLabel(more)}<span aria-hidden="true" className={s.moreCaret}><Icon name="chevron" size={16} strokeWidth={3} /></span></> : `+${more}`}</button>}
+      <div id={id} className={`${s.collapse} ${open ? s.collapseOpen : ""}`} aria-hidden={!open} inert={!open}>
+        <div className={s.collapseInner}>
+          <ul className={`${s.list} ${horizontal ? s.scroll : ""}`}>
+            {shown.map((it, i) => <li key={keyOf ? keyOf(it, i) : i}>{renderItem(it, i)}</li>)}
+          </ul>
+          {more > 0 && <button type="button" className={moreLabel ? s.moreLink : s.more} onClick={() => setLimit(limit + step)}>{moreLabel ? <>{moreLabel(more)}<span aria-hidden="true" className={s.moreCaret}><Icon name="chevron" size={16} strokeWidth={3} /></span></> : `+${more}`}</button>}
+        </div>
       </div>
     </section>
   );

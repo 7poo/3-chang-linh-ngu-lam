@@ -70,3 +70,17 @@ test("ask qua HTTP: ghi mức gợi ý, không lưu câu hỏi, chặn sai quy�
   assert.equal((await act(s.child, { text: " " })).status, 422);
   assert.ok([401, 403].includes((await act(await s.parentCookie(), { text: "xin chào" })).status));
 });
+
+test("chia đều (hỏi mỗi phần) khác chia nhóm (hỏi số nhóm): lời kể và hình đúng loại", () => {
+  const item = { ...bank[0], a: 24, b: 4, op: ":" as const, result: 6 };
+  const kind = (text: string) => pictureOf(item, text).kind;
+  for (const text of [
+    "Lan có 24 cái kẹo, chia đều cho 4 bạn. Hỏi mỗi bạn được mấy cái kẹo?",
+    "Cô xếp đều 24 quyển vở vào 4 ngăn. Hỏi mỗi ngăn được bao nhiêu quyển?",
+    "Có 24 quả cam, chia đều vào 4 hộp. Mỗi hộp có bao nhiêu quả cam?",
+  ]) assert.equal(kind(text), "share", text);
+  for (const text of [
+    "Có 24 quả cam, xếp vào các hộp, mỗi hộp 4 quả. Hỏi được mấy hộp?",
+    "Chia 24 cái kẹo, mỗi bạn được 4 cái. Hỏi chia được mấy bạn?",
+  ]) assert.equal(kind(text), "fit", text);
+});

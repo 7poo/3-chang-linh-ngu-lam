@@ -9,7 +9,21 @@ export function StepDots({ total, completed, size = "md", label, count = false }
   const dots = (
     <span className={`${s.dots} ${size === "sm" ? s.sm : size === "lg" ? s.lg : ""}`} role="img" aria-label={label ?? `Bước ${Math.min(done + 1, st.length)} trên ${st.length}`}>
       {st.map((x, i) => (
-        <span key={i} aria-hidden="true" className={`${s.dot} ${x === "done" ? s.dotDone : x === "current" ? s.dotCurrent : s.dotTodo}`}>{x === "done" ? "✓" : ""}</span>
+        <span key={i} aria-hidden="true" className={`${s.dot} ${x === "done" ? s.dotDone : x === "current" ? s.dotCurrent : s.dotTodo}`}>
+          {x === "done" ? (
+            <svg className={s.dotCheck} viewBox="0 0 12 12" aria-hidden="true">
+              <path
+                d="M2.5 6.3 5 8.8 9.6 3.5"
+                pathLength={1}
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.1"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          ) : null}
+        </span>
       ))}
     </span>
   );

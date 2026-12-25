@@ -1,11 +1,14 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
+import { KidHeader } from "@/components/child/KidHeader";
 import { Icon } from "@/components/Icon";
+import { Lac } from "@/components/Lac";
 import { HandBack } from "@/components/HandBack";
+import { InviteBubble } from "./choi/InviteBubble";
+import { useInvite } from "./choi/useInvite";
 import { Skeleton } from "@/components/ui";
 import { AdultSign } from "@/components/visual/AdultSign";
-import { MascotSpeech } from "@/components/visual/MascotSpeech";
 import { StatusChip } from "@/components/visual/StatusChip";
 import { StepDots } from "@/components/visual/StepDots";
 import { taskIllustration } from "@/components/visual/logic-b";
@@ -18,7 +21,7 @@ import css from "./nha.module.css";
 
 const shortDate = (d: string) => d.split("-").reverse().slice(0, 2).join("/");
 
-type Lane = { id: "ask" | "tell" | "pick" | "bag"; href: string; art: string; label: string; name?: string; tone: string; sub: string };
+type Lane = { id: "ask" | "tell" | "pick" | "bag"; href: string; art: string; label: string; name?: string; tone: string };
 
 function Way({ href, art, label, name, tone }: Lane) {
   return (
@@ -36,6 +39,8 @@ export default function Home() {
   const mail = consent.growthJournal === true && childJournal.hasNewMail;
   const now = today();
   const clock = familyClock(Date.now());
+  const { companion, invite } = useInvite();
+  const replying = invite?.kind === "follow-up"; // ba câu đáp đang hiện: tạm cất các lối nhỏ
   const bag = useBag(mode, ready);
   const tomorrow = nextDay(clock.date);
   const sum = ready ? homeSummary(tasks, now) : null;
@@ -45,35 +50,41 @@ export default function Home() {
   const top = focus?.kind === "task" ? focus.task : sum?.top;
   const done = top ? top.steps.filter((s) => s.done).length : 0;
 
-  // Đề mẫu, Chọn ảnh, Gõ đề, Ôn Toán nằm trong Hỏi bài. Không lối nào bị ẩn: lối nổi bật thì đứng riêng ở trên.
+  // Thứ tự các ô nhỏ (docs/32 6.1). Tự chọn việc chỉ hiện ở Nhà khi không còn việc nào đang mở.
   const lanes: Lane[] = [
     photoOk
-      ? { id: "ask", href: "/hoi-bai?anh=chup", art: "camera", label: "Chụp bài", name: "Chụp bài hỏi Lạc", tone: css.ask, sub: "Mình cùng xem" }
-      : { id: "ask", href: "/hoi-bai", art: "book", label: "Hỏi bài", name: "Hỏi bài cùng Lạc", tone: css.ask, sub: "Mình cùng xem" },
-    ...(consent.growthJournal ? [{ id: "tell", href: "/tien-bo/ke", art: "story", label: "Kể chuyện", tone: css.tell, sub: "Hôm nay có gì?" } as const] : []),
-    { id: "pick", href: "/viec-hom-nay/tu-chon", art: "cards", label: "Tự chọn việc", tone: css.pick, sub: "" },
-    { id: "bag", href: "/chuan-bi-cap", art: "bag", label: "Soạn cặp", tone: css.bag, sub: "Cho ngày mai" },
+      ? { id: "ask", href: "/hoi-bai?anh=chup", art: "camera", label: "Chụp bài", name: "Chụp bài hỏi Lạc", tone: css.ask }
+      : { id: "ask", href: "/hoi-bai", art: "book", label: "Hỏi bài", name: "Hỏi bài cùng Lạc", tone: css.ask },
+    ...(consent.growthJournal ? [{ id: "tell", href: "/tien-bo/ke", art: "story", label: "Kể chuyện", tone: css.tell } as const] : []),
+    { id: "bag", href: "/chuan-bi-cap", art: "bag", label: "Soạn cặp", tone: css.bag },
+    ...(ready && !top ? [{ id: "pick", href: "/viec-hom-nay/tu-chon", art: "cards", label: "Tự chọn việc", tone: css.pick } as const] : []),
   ];
   const big = !waiting && focus && focus.kind !== "task" ? lanes.find((l) => l.id === focus.kind) : undefined;
   const taskBig = !waiting && focus?.kind === "task";
+  const row = !waiting && !taskBig && !!top; // việc đang chờ thu thành một dòng, tính là một lựa chọn nhỏ
+  // Hỏi bài đã có tab ngay dưới nên không thành ô nhỏ. Cả màn tối đa 7 chỗ bấm (docs/32).
+  const small = replying ? [] : lanes.filter((l) => l.id !== big?.id && l.id !== "ask").slice(0, row ? 1 : 2);
+  const main = big?.label ?? (taskBig ? top?.title : undefined);
 
   return (
     <div className={css.page}>
-      <header className={css.head}>
-        <h1>Chào <span data-user-text="">{child.nickname}</span>!</h1>
-        <HandBack onError={setHandError} />
-      </header>
-      {handError && <p className="error" role="alert">{handError}</p>}
+      <KidHeader title={`Chào ${child.nickname}!`} userTitle say={`Chào ${child.nickname}! ${invite?.line ?? "Giờ mình làm gì?"}${main ? ` ${main}.` : ""}`} />
 
-      <section className={`${css.hero} ${mail ? css.heroMail : ""}`} aria-label="Lạc">
-        <MascotSpeech mood="greet" size={128} text={big?.id === "ask" && !mail ? "Cùng học nhé!" : undefined} big />
-        {mail && (
-          // Lạc chìa phong bì ra: không số, không chấm đỏ.
-          <Link className={css.mail} href="/tien-bo/thu" data-testid="home-mail">
-            <img src="/illustrations/envelope.svg" alt="" aria-hidden="true" />
-            <span>Có thư mới</span>
-          </Link>
-        )}
+      <section className={css.hero} aria-label="Lạc">
+        <Link className={css.lac} href="/gioi-thieu" aria-label="Lạc là AI, không phải người thật. Lạc là ai? Ba mẹ thấy gì?">
+          <Lac pose="welcome" size={128} />
+          <span className={css.aiChip}><Icon name="info" size={20} />Lạc là AI</span>
+        </Link>
+        <InviteBubble invite={invite} promise={companion.promise} instead={mail ? {
+          // Lạc chìa phong bì ra: không số, không chấm đỏ. Một lúc một chuyện, nên thư đứng thay lời rủ.
+          line: "Mình đang giữ thư cho con.",
+          action: (
+            <Link className={css.mail} href="/tien-bo/thu" data-testid="home-mail">
+              <img src="/illustrations/envelope.svg" alt="" aria-hidden="true" />
+              <span>Có thư mới</span>
+            </Link>
+          ),
+        } : undefined} />
       </section>
 
       {waiting ? <Skeleton label="Đang mở việc của con…" rows={1} /> : (
@@ -89,12 +100,11 @@ export default function Home() {
               <img className={css.taskImg} src={`/illustrations/${big.art}.svg`} alt="" aria-hidden="true" />
               <span className={css.taskMain}>
                 <span className={css.taskTitle}>{big.label}</span>
-                <span className={css.sub}>{big.sub}</span>
               </span>
-              <span className={css.go}>Mở<Icon name="chevron" size={18} /></span>
+              <span className={css.go}>Mở<Icon name="chevron" size={20} /></span>
             </Link>
           )}
-          {top && (
+          {top && !(replying && !taskBig) && (
             // Việc nổi bật là thẻ lớn; khi giờ này nên làm thứ khác thì việc đang chờ thu thành một dòng, không mất.
             <Link className={taskBig ? css.task : css.later} data-testid="home-task" href={`/viec-hom-nay/${top.id}`}>
               <img className={css.taskImg} src={`/illustrations/${taskIllustration(top)}.svg`} alt="" aria-hidden="true" />
@@ -109,21 +119,24 @@ export default function Home() {
                   {top.dueDate < now && <span className={css.dateTag}><Icon name="calendar" size={14} />{shortDate(top.dueDate)}</span>}
                 </span>
               </span>
-              {taskBig ? <span className={css.go}>{top.status === "in_progress" ? "Làm tiếp" : "Bắt đầu"}<Icon name="chevron" size={18} /></span> : <Icon name="chevron" size={18} />}
+              {taskBig ? <span className={css.go}>{top.status === "in_progress" ? "Làm tiếp" : "Bắt đầu"}<Icon name="chevron" size={20} /></span> : <Icon name="chevron" size={18} />}
             </Link>
           )}
         </>
       )}
 
-      <section className={css.waysBox} aria-label="Lối đi">
-        <div className={css.ways}>
-          {lanes.filter((l) => l.id !== big?.id).map((l) => <Way key={l.id} {...l} />)}
-        </div>
-      </section>
+      {small.length > 0 && (
+        <section className={css.waysBox} aria-label="Lối đi">
+          <div className={css.ways}>
+            {small.map((l) => <Way key={l.id} {...l} />)}
+          </div>
+        </section>
+      )}
 
+      {/* Nút của ba mẹ nằm cuối trang. */}
       <footer className={css.foot}>
-        <Link href="/gioi-thieu" aria-label="Lạc là trợ lý AI, không phải người thật. Lạc là ai? Ba mẹ thấy gì?"><Icon name="info" size={22} />Lạc là AI</Link>
-        <Link href="/gioi-thieu/nguoi-lon"><Icon name="hand" size={22} />Tìm người lớn</Link>
+        <HandBack onError={setHandError} />
+        {handError && <p className="error" role="alert">{handError}</p>}
       </footer>
     </div>
   );

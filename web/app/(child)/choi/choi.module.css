@@ -1,0 +1,26 @@
+.page { display: flex; flex-direction: column; gap: 12px; max-width: 640px; margin: 0 auto; }
+.feature { display: grid; grid-template-columns: 96px minmax(0, 1fr); align-items: center; gap: 10px; padding: 12px; border-radius: 28px; background: linear-gradient(135deg, #ffefc2 0%, #ffe0d4 55%, #e6e0ff 100%); }
+.cover { width: 96px; height: 96px; padding: 10px; box-sizing: border-box; border-radius: 24px; background: #fff; transform: rotate(-4deg); }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.5rem), 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+.tile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; height: 100%; min-height: 104px; padding: 8px 6px; box-sizing: border-box; border: 2px solid; border-bottom-width: 6px; border-radius: 28px; color: var(--ink) !important; font-weight: 800; font-size: 1.125rem; line-height: 1.2; text-align: center; text-decoration: none; overflow-wrap: anywhere; }
+.tile img { width: 56px; height: 56px; flex: none; }
+.sea { background: #d4f0ee; border-color: #4ea8a0; }
+.sun { background: #ffeeb0; border-color: #cfa21f; }
+.sky { background: #dcefff; border-color: #6ba8d8; }
+.leaf { background: #ddf3d6; border-color: #72ae6c; }
+.rose { background: #ffdfe2; border-color: #dd8791; }
+.plum { background: #ece4ff; border-color: #9c87d6; }
+.more { display: flex; flex-wrap: wrap; gap: 10px; }
+.small { flex: 1 1 9rem; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 56px; padding: 6px 12px; border-radius: 999px; border: 2px solid var(--line); background: #fff; color: var(--ink) !important; font-weight: 800; text-decoration: none; text-align: center; }
+.small img { width: 32px; height: 32px; flex: none; object-fit: contain; }
+.tile:focus-visible, .small:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+@media (prefers-reduced-motion: no-preference) {
+  .tile { transition: transform 180ms cubic-bezier(.22, 1, .36, 1), box-shadow 180ms ease; }
+  .tile:hover { transform: translateY(-3px); box-shadow: 0 10px 22px rgba(37, 54, 83, .12); }
+  .tile:active { transform: scale(.97); }
+}
+@media (prefers-reduced-motion: reduce) { .cover { transform: none; } }
+@media (max-width: 380px) {
+  .feature { grid-template-columns: minmax(0, 1fr); }
+  .cover { display: none; }
+}

@@ -11,4 +11,19 @@ export type ProblemStepSpec = { key: "plan" | "calc"; label: string; input: "op"
 
 export type ProblemGradingView =
   | { gradable: true; scope: "bank" | "parsed"; level: 0 | 1; topic: string; knowledge: string; steps: ProblemStepSpec[] }
-  | { gradable: false; reason: AskAgainReason; message: string };
+  | { gradable: false; reason: AskAgainReason; message: string; split?: TwoStepSplit };
+
+/**
+ * Bài hai bước tách thành hai bài một bước (docs/34 mục 6.6). Chỉ có khi reason = two_step_pending và đề thuộc bốn dạng máy đọc được.
+ * KHÔNG chứa phép tính hay kết quả nào: `then` có chỗ trống {x}, giao diện điền bằng số bé vừa tính ĐÚNG ở bài thứ nhất.
+ */
+export type TwoStepSplit = {
+  /** Hai lối của "Cần tìm gì trước?", thứ tự ổn định theo đề. */
+  options: [string, string];
+  /** Lối nên tìm trước (0 hoặc 1). Chỉ là thứ tự làm, không phải đáp án. */
+  first: 0 | 1;
+  /** Đề bài thứ nhất, máy chủ chấm được. */
+  start: string;
+  /** Đề bài thứ hai, `{x}` là số vừa tìm. */
+  then: string;
+};

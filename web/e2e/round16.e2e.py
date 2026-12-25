@@ -139,7 +139,7 @@ def main():
 
             # ---- P1-d: bé hỏi bài trong kho; trình duyệt không tự chấm, đáp án chỉ hiện khi máy chủ cho phép
             cp = cctx.new_page()
-            cp.goto(BASE + "/hoi-bai?on=1"); cp.wait_for_load_state("networkidle"); cp.wait_for_timeout(1200)
+            cp.goto(BASE + "/hoi-bai/luyen?on=1"); cp.wait_for_load_state("networkidle"); cp.wait_for_timeout(1200)
             lesson_calls = []
             cp.on("request", lambda r: lesson_calls.append(r.post_data_json) if r.url.endswith("/lesson") and r.method == "POST" else None)
             t = body(cp)
@@ -158,7 +158,7 @@ def main():
             check("P1-d: tính đúng: máy chủ cho phép hiện phép tính và kết quả", cp.locator("[data-testid=eq]").count() == 1 and cp.locator("[data-testid=eq]").inner_text().strip() == "13 + 4 = 17", body(cp)[-200:].replace("\n", " "))
             steps = [c.get("step") for c in lesson_calls if c.get("action") == "check"]
             check("P1-d: mọi lần kiểm đều đi qua máy chủ (plan, plan, calc, calc)", steps == ["plan", "plan", "calc", "calc"], str(lesson_calls))
-            cp.get_by_role("button", name="Thử một câu nhỏ").click(); cp.wait_for_timeout(600)
+            cp.get_by_role("button", name="Thử thêm").click(); cp.wait_for_timeout(600)
             cp.locator("[data-testid=num-input]").fill("5"); cp.get_by_role("button", name="Trả lời").click(); cp.wait_for_timeout(1000)
             check("P1-d: câu nhỏ do máy chủ chấm và giải thích", "Đúng rồi" in body(cp) or "Mình cùng xem" in body(cp))
             # mã tải về trình duyệt không chứa nội dung dạy theo bài hay phép tính đáp án

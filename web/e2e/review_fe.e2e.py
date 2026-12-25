@@ -83,6 +83,29 @@ def layout_report(page, label):
     check(f"{label}: chữ chính >= 16px", not r["tiny"], ", ".join(r["tiny"][:4]))
 
 
+ANN_PROBLEM = "Hà có 15 kẹo, Hà cho bạn 6 kẹo. Hà còn mấy kẹo?"
+ANN_DRAFT = "Chữ nháp riêng của Ann chưa gửi"
+BAG_ITEMS = "main section[aria-label='Cặp ngày mai'] button[aria-pressed]"  # lúc hỏi môn, nút môn cũng khớp: kiểm thêm data-testid=bag
+
+
+def bag_state(page):
+    """(chữ trong trang Soạn cặp, số món đã vào cặp, có đang hỏi môn không)."""
+    page.goto(BASE + "/chuan-bi-cap"); page.wait_for_load_state("networkidle"); page.wait_for_timeout(1500)
+    return (page.locator("main").last.inner_text(), page.locator(BAG_ITEMS + "[aria-pressed=true]").count(), page.get_by_role("button", name="Nghỉ học").count() == 1)
+
+
+def history(page):
+    """Mở Khu vườn > "Xem lại" (nếu có) và mọi nhóm bên trong. Trả (chữ cả trang, số bài Toán xem lại được)."""
+    page.goto(BASE + "/tien-bo/vuon"); page.wait_for_load_state("networkidle"); page.wait_for_timeout(2000)
+    if page.get_by_role("button", name="Xem lại", exact=True).count():
+        page.get_by_role("button", name="Xem lại", exact=True).click(); page.wait_for_timeout(500)
+        page.evaluate("() => document.querySelectorAll('#lich-su-chi-tiet details').forEach((d) => { d.open = true })")
+        closed = page.locator("#lich-su-chi-tiet button[aria-expanded=false]")
+        while closed.count():
+            closed.first.click(); page.wait_for_timeout(200)
+    return page.locator("main").last.text_content(), page.locator("#lich-su-chi-tiet article").count()
+
+
 def main():
     srv = start_server()
     try:
@@ -186,9 +209,27 @@ def main():
             page.get_by_label("Con nào dùng máy?").select_option(kids["Ann"])
             page.get_by_role("button", name="Giao máy cho Ann").click()
             page.wait_for_url(BASE + "/", timeout=8000)
-            page.goto(BASE + "/chuan-bi-cap"); page.wait_for_load_state("networkidle")
-            page.get_by_role("button", name="Tập thử", exact=True).click()
-            page.wait_for_timeout(500)
+            # docs/32: bỏ "Tập thử". Cách ly BL-03 kiểm trên dữ liệu còn gắn từng bé: cặp đã soạn, "Xem lại" ở Khu vườn, chữ đang gõ.
+            page.goto(BASE + "/chuan-bi-cap"); page.wait_for_load_state("networkidle"); page.wait_for_timeout(1200)
+            if page.get_by_role("button", name="Toán", exact=True).count():
+                page.get_by_role("button", name="Toán", exact=True).click()
+                page.get_by_role("button", name="Xong", exact=True).click(); page.wait_for_timeout(1200)
+            has_bag = page.locator(BAG_ITEMS).count() > 0  # mai là Chủ nhật thì không có đồ để soạn
+            if has_bag:
+                page.locator(BAG_ITEMS).first.click(); page.wait_for_timeout(1500)
+                check("BL-03: Ann đã bỏ một món vào cặp", bag_state(page)[1] == 1)
+            else:
+                print("BỎ QUA phần cặp: mai nghỉ học")
+            page.goto(BASE + "/hoi-bai/luyen?go=1"); page.wait_for_load_state("networkidle"); page.wait_for_timeout(1000)
+            page.locator("textarea").fill(ANN_PROBLEM)
+            page.get_by_role("button", name="Xong", exact=True).click(); page.wait_for_timeout(2000)
+            page.get_by_role("button", name="Bỏ qua").click(); page.wait_for_timeout(700)
+            page.get_by_role("button", name="Trừ").click(); page.wait_for_timeout(1500)
+            page.get_by_role("button", name="Dừng", exact=True).click(); page.wait_for_timeout(1000)
+            text, n_hist = history(page)
+            check("BL-03: Ann xem lại được bài vừa làm (mục trên máy và trên máy chủ)", "Hà có 15 kẹo" in text and n_hist >= 1, f"{n_hist} bài")
+            page.goto(BASE + "/hoi-bai/luyen?go=1"); page.wait_for_load_state("networkidle"); page.wait_for_timeout(1000)
+            page.locator("textarea").fill(ANN_DRAFT)
             keys = page.evaluate("Object.keys(sessionStorage)")
             check("BL-03: khóa lưu gắn với trẻ", all(":" in k for k in keys if k.startswith("lac-local-v1") or k.startswith("lac-cap-guide")) and any(kids["Ann"] in k for k in keys), str(keys))
             check("BL-03: không còn khóa dùng chung cũ", "lac-local-v1" not in keys and "lac-cap-guide" not in keys)
@@ -217,13 +258,42 @@ def main():
             page.get_by_role("button", name="Thử lại").first.click(); page.wait_for_timeout(1500)
             txt = page.locator("main").inner_text()
             check("M-08: bấm Thử lại thì tải lại được", "chưa tải được" not in txt, txt[:100].replace("\n", " "))
-            page.goto(BASE + "/chuan-bi-cap"); page.wait_for_load_state("networkidle")
-            check("BL-03: Bo không thấy phiên hướng dẫn của Ann", page.get_by_role("button", name="Tập thử", exact=True).count() > 0 or page.get_by_role("button", name="Chỉ tập thử").count() > 0)
+            text, packed, asking = bag_state(page)
+            no_bag = page.get_by_test_id("bag").count() == 0
+            check("BL-03: Bo không thấy cặp của Ann (đang được hỏi môn từ đầu, không món nào trong cặp)", (asking and no_bag and packed == 0) if has_bag else packed == 0, f"{packed} món; hỏi môn={asking}")
+            text, n_hist = history(page)
+            check("BL-03: Bo không thấy bài hay lịch sử của Ann ở Khu vườn", "Hà có 15 kẹo" not in text and ANN_DRAFT not in text and n_hist == 0, f"{n_hist} bài; {text[:120]}")
+            page.goto(BASE + "/hoi-bai/luyen?go=1"); page.wait_for_load_state("networkidle"); page.wait_for_timeout(1000)
+            check("BL-03: Bo không thấy chữ Ann đang gõ", page.locator("textarea").count() == 1 and page.locator("textarea").input_value() == "" and "Hà có 15 kẹo" not in page.content())
+            keys = page.evaluate("Object.keys(sessionStorage)")
+            check("BL-03: phiên của Bo không còn khóa nào mang mã của Ann", not any(kids["Ann"] in k for k in keys), str(keys))
+            # quay lại Ann: dữ liệu của Ann vẫn còn (cách ly, không phải xóa nhầm)
+            page.goto(BASE + "/"); page.wait_for_load_state("networkidle")
+            page.locator("button.handback").first.click()
+            page.wait_for_url("**/dang-nhap**", timeout=8000)
+            api(ctx, "POST", "/api/auth/login", {"login": login, "pin": pin})
+            page.goto(BASE + "/phu-huynh/giao-may?cach=chung"); page.wait_for_load_state("networkidle")
+            page.get_by_label("Con nào dùng máy?").select_option(kids["Ann"])
+            page.get_by_role("button", name="Giao máy cho Ann").click()
+            page.wait_for_url(BASE + "/", timeout=8000)
+            if has_bag:
+                check("BL-03: trở lại Ann thì cặp của Ann vẫn còn", bag_state(page)[1] == 1)
+            text, n_hist = history(page)
+            check("BL-03: trở lại Ann thì bài Toán đã lưu trên máy chủ vẫn xem lại được", n_hist >= 1 and ANN_DRAFT not in text, f"{n_hist} bài")
+            # M-06 chạy tiếp trong phiên của Bo như trước
+            page.goto(BASE + "/"); page.wait_for_load_state("networkidle")
+            page.locator("button.handback").first.click()
+            page.wait_for_url("**/dang-nhap**", timeout=8000)
+            api(ctx, "POST", "/api/auth/login", {"login": login, "pin": pin})
+            page.goto(BASE + "/phu-huynh/giao-may?cach=chung"); page.wait_for_load_state("networkidle")
+            page.get_by_label("Con nào dùng máy?").select_option(kids["Bo"])
+            page.get_by_role("button", name="Giao máy cho Bo").click()
+            page.wait_for_url(BASE + "/", timeout=8000)
 
             # M-06: mở bài ôn lỗi không được tự gọi lại vô hạn
             calls = []
             page.route("**/api/media/problems", lambda r: (calls.append(1), r.abort())[1])
-            page.goto(BASE + "/hoi-bai?on=1"); page.wait_for_timeout(6000)
+            page.goto(BASE + "/hoi-bai/luyen?on=1"); page.wait_for_timeout(6000)
             n = len(calls)
             page.wait_for_timeout(3000)
             check("M-06: không tự lặp request khi lỗi", len(calls) == n and n <= 4, f"{n} -> {len(calls)}")

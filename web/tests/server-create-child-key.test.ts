@@ -21,8 +21,8 @@ test("PH07: cùng khóa + cùng nội dung -> trả lại đúng hồ sơ cũ, k
   assert.equal(b.id, a.id);
   assert.equal(count(p.familyId), before + 1);
   assert.equal(get<{ n: number }>(db, "SELECT COUNT(*) AS n FROM consents WHERE child_id = ? AND granted = 1", a.id)!.n, 0);
-  assert.equal(get<{ n: number }>(db, "SELECT COUNT(*) AS n FROM consents WHERE child_id = ?", a.id)!.n, 4, "không nhân đôi dòng đồng ý");
-  assert.deepEqual(db.prepare("SELECT purpose FROM consents WHERE child_id = ? ORDER BY purpose").all(a.id).map((r) => (r as { purpose: string }).purpose), ["growth_journal", "guidance", "learning_profile", "photo"]);
+  assert.equal(get<{ n: number }>(db, "SELECT COUNT(*) AS n FROM consents WHERE child_id = ?", a.id)!.n, 7, "không nhân đôi dòng đồng ý");
+  assert.deepEqual(db.prepare("SELECT purpose FROM consents WHERE child_id = ? ORDER BY purpose").all(a.id).map((r) => (r as { purpose: string }).purpose), ["companion", "companion_ai", "growth_journal", "guidance", "learning_profile", "photo", "tutor_ai"]);
 });
 
 test("PH07: cùng khóa nhưng khác nội dung -> 409 idempotency_conflict; khóa lạ -> hồ sơ mới; không khóa -> hành vi cũ; khóa sai dạng -> 400", async () => {

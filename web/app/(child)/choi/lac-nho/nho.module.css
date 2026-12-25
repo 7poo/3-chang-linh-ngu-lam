@@ -1,0 +1,19 @@
+.page { display: flex; flex-direction: column; gap: 12px; max-width: 640px; margin: 0 auto; }
+.list { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.list li { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 6px 8px; border: 2px solid var(--line); border-radius: 20px; background: #fff; }
+.list img { width: 44px; height: 44px; flex: none; }
+.fact { display: flex; flex: 1; flex-direction: column; align-items: flex-start; justify-content: center; min-width: 0; min-height: 52px; padding: 2px 4px; border: 0; background: transparent; color: var(--ink); font: inherit; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.fact span { font-size: .9375rem; color: var(--muted); }
+.fact b { font-size: 1.1875rem; }
+.fact em { font-style: normal; font-weight: 800; color: var(--red-600); }
+.drop { display: grid; place-items: center; width: 48px; height: 48px; flex: none; border: 2px solid var(--line); border-radius: 50%; background: #fff; color: var(--muted); cursor: pointer; }
+.fact:focus-visible, .drop:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.stories { padding: 12px 14px; border-radius: 20px; background: #dcefff; }
+.stories h2 { margin: 0 0 6px; }
+.stories ul { margin: 0 0 10px; padding-left: 20px; overflow-wrap: anywhere; }
+.never { margin: 0; text-align: center; color: var(--muted); }
+.wipe { align-self: center; }
+.confirm { margin: 0; font-size: 1.25rem; font-weight: 800; text-align: center; }
+.big { align-self: center; width: 112px; height: 112px; }
+.off { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; font-weight: 800; font-size: 1.125rem; }
+.off img { width: 128px; }

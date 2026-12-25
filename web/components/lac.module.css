@@ -1,0 +1,289 @@
+/* Hybrid living mascot rig for Lạc: grounded breathing, natural blink, and activity cues. */
+.rig {
+  position: relative;
+  display: inline-block;
+  font-style: normal;
+  line-height: 0;
+  max-width: 100%;
+  flex: none;
+  vertical-align: bottom;
+}
+
+/* Preserve parent layout constraints that previously targeted img.lac directly. */
+:global(.says) .rig {
+  flex: 0 1 auto;
+  max-width: 30%;
+}
+
+:global(.h-hero) .rig {
+  flex: none;
+  max-width: 40%;
+}
+
+.body {
+  position: relative;
+  display: inline-block;
+  font-style: normal;
+  max-width: 100%;
+  z-index: 1;
+  transform-origin: 50% 95%;
+}
+
+/* Suppress legacy globals.css lacFloat/lacCheer on inner img.lac so the rig animates cleanly once. */
+.rig :global(img.lac) {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  animation: none !important;
+}
+
+/* Soft grounded shadow beneath Lạc's feet (full-body poses only). */
+.shadow {
+  position: absolute;
+  left: 50%;
+  bottom: 3%;
+  width: 58%;
+  height: 10%;
+  border-radius: 50%;
+  font-style: normal;
+  transform: translate3d(-50%, 0, 0);
+  background: radial-gradient(
+    ellipse at center,
+    rgba(61, 18, 11, 0.16) 0%,
+    rgba(61, 18, 11, 0.06) 48%,
+    rgba(61, 18, 11, 0) 76%
+  );
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Natural blink SVG overlay aligned 1:1 with the 640x700 pose artwork. */
+.blinkOverlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 2;
+  overflow: visible;
+}
+
+/* Concentric pulsing sound rings for speaking / listening states. */
+.soundRingsOverlay {
+  position: absolute;
+  inset: -12%;
+  width: 124%;
+  height: 124%;
+  pointer-events: none;
+  z-index: 0;
+  overflow: visible;
+}
+
+.soundRing {
+  fill: none;
+  stroke: var(--red-500, #3a78c2);
+  stroke-width: 3;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.soundRingListening {
+  stroke: var(--accent, #ff8748);
+}
+
+.soundRingSecond {
+  opacity: 0;
+}
+
+/* Floating thought cloud for thinking state (zero text nodes). */
+.thoughtOverlay {
+  position: absolute;
+  top: -8%;
+  right: -12%;
+  width: 44%;
+  max-width: 60px;
+  height: auto;
+  pointer-events: none;
+  z-index: 3;
+  overflow: visible;
+}
+
+.thoughtDot {
+  fill: var(--red-600, #1d4e89);
+}
+
+/* One-shot celebration sparkle burst (<= 600ms, forwards, no loop). */
+.sparkleOverlay {
+  position: absolute;
+  inset: -8%;
+  width: 116%;
+  height: 116%;
+  pointer-events: none;
+  z-index: 3;
+  overflow: visible;
+}
+
+.sparkle {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes lacBreathe {
+    0%, 100% {
+      transform: translate3d(0, 0, 0) scaleY(1);
+    }
+    50% {
+      transform: translate3d(0, -2px, 0) scaleY(1.022);
+    }
+  }
+
+  @keyframes lacShadowBreathe {
+    0%, 100% {
+      transform: translate3d(-50%, 0, 0) scaleX(1);
+      opacity: 0.92;
+    }
+    50% {
+      transform: translate3d(-50%, 0, 0) scaleX(0.93);
+      opacity: 0.72;
+    }
+  }
+
+  @keyframes lacCelebrateHop {
+    0% {
+      transform: translate3d(0, 4px, 0) scaleY(0.95);
+    }
+    52% {
+      transform: translate3d(0, -5px, 0) scaleY(1.035);
+    }
+    100% {
+      transform: translate3d(0, 0, 0) scaleY(1);
+    }
+  }
+
+  @keyframes lacSpeakBob {
+    0%, 100% {
+      transform: translate3d(0, 0, 0) scaleY(1);
+    }
+    45% {
+      transform: translate3d(0, -2.5px, 0) scaleY(1.026);
+    }
+  }
+
+  @keyframes lacBlinkClose {
+    0% {
+      opacity: 0;
+    }
+    22%, 78% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+    }
+  }
+
+  @keyframes lacSoundRing {
+    0% {
+      transform: scale(0.84);
+      opacity: 0.45;
+    }
+    100% {
+      transform: scale(1.16);
+      opacity: 0;
+    }
+  }
+
+  @keyframes lacThoughtIn {
+    from {
+      opacity: 0;
+      transform: translate3d(-4px, 6px, 0) scale(0.86);
+    }
+    to {
+      opacity: 1;
+      transform: translate3d(0, 0, 0) scale(1);
+    }
+  }
+
+  @keyframes lacSparkleBurst {
+    0% {
+      opacity: 0;
+      transform: scale(0.45) rotate(-18deg);
+    }
+    38% {
+      opacity: 1;
+      transform: scale(1.08) rotate(8deg);
+    }
+    100% {
+      opacity: 0;
+      transform: scale(0.72) rotate(24deg) translate3d(0, -8px, 0);
+    }
+  }
+
+  .bodyBreathing {
+    animation: lacBreathe 3.6s ease-in-out infinite;
+  }
+
+  .bodySpeaking {
+    animation: lacSpeakBob 1.6s ease-in-out infinite;
+  }
+
+  .bodyCelebrating {
+    animation: lacCelebrateHop 480ms var(--ease-spring, cubic-bezier(0.34, 1.56, 0.64, 1)) both;
+  }
+
+  .shadowBreathing {
+    animation: lacShadowBreathe 3.6s ease-in-out infinite;
+  }
+
+  .blinkGroup {
+    animation: lacBlinkClose 160ms ease-in-out both;
+  }
+
+  .soundRing {
+    animation: lacSoundRing 1.7s var(--ease-out-soft, cubic-bezier(0.22, 1, 0.36, 1)) infinite;
+  }
+
+  .soundRingSecond {
+    animation-delay: 0.85s;
+  }
+
+  .thoughtOverlay {
+    animation: lacThoughtIn var(--dur-med, 240ms) var(--ease-spring, cubic-bezier(0.34, 1.56, 0.64, 1)) both;
+  }
+
+  .thoughtDot {
+    animation: lacDotBounce 1.2s ease-in-out infinite;
+  }
+
+  .thoughtDot2 {
+    animation-delay: 140ms;
+  }
+
+  .thoughtDot3 {
+    animation-delay: 280ms;
+  }
+
+  .sparkle {
+    animation: lacSparkleBurst 560ms var(--ease-out-soft, cubic-bezier(0.22, 1, 0.36, 1)) forwards;
+  }
+
+  .sparkleDelay1 {
+    animation-delay: 40ms;
+  }
+
+  .sparkleDelay2 {
+    animation-delay: 80ms;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .soundRing {
+    opacity: 0.28;
+  }
+
+  .sparkle {
+    opacity: 0;
+  }
+}

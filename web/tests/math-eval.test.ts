@@ -195,3 +195,27 @@ test("tra cứu bài, dạng, kiến thức nền khớp curriculum", () => {
   // Lọc theo hỏi lại
   assert.equal(matchCurriculum("Tính 4 800 : 4"), null);
 });
+
+test("đề hai bước không bị chấm như một bước: đọc đúng hoặc hỏi lại, không ra số sai", () => {
+  const right: [string, string, number][] = [
+    ["Buổi sáng bán 45 kg, buổi chiều bán được gấp 2 lần buổi sáng. Hỏi cả ngày bán bao nhiêu kg?", "MUL_SUM", 135],
+    ["An có 5 viên bi, Bình có số bi gấp 3 lần An. Hỏi hai bạn có bao nhiêu viên bi?", "MUL_SUM", 20],
+    ["An có 12 viên bi, Bình có nhiều hơn An 5 viên. Hỏi hai bạn có bao nhiêu viên bi?", "MORE_TOTAL", 29],
+    ["Mẹ mua 3 túi, mỗi túi 5 quả cam. Mẹ cho bà 4 quả. Hỏi mẹ còn bao nhiêu quả?", "TOTAL_TAKE", 11],
+  ];
+  for (const [q, form, result] of right) { const p = ok(q); assert.equal(p.form, form, q); assert.equal(p.result, result, q); }
+  for (const q of [
+    "Truyện dày 96 trang, Hà đã đọc được số trang đó giảm đi 3 lần. Hỏi Hà còn phải đọc bao nhiêu trang?",
+    "An có 5 viên bi, Bình có số bi gấp 3 lần An. Hỏi Bình nhiều hơn An bao nhiêu viên bi?",
+    "Bình có 18 viên bi, An có số bi giảm đi 3 lần so với Bình. Hỏi cả hai bạn có bao nhiêu viên bi?",
+    "Thùng to có 24 lít, thùng nhỏ có số lít giảm đi 4 lần. Hỏi thùng to nhiều hơn thùng nhỏ bao nhiêu lít?",
+    "Có 24 kẹo, chia đều cho 4 bạn. Mỗi bạn ăn 2 cái. Hỏi mỗi bạn còn mấy cái?",
+    "Tổng hai số là 50, hiệu là 10. Tìm hai số.",
+    "Tổng của hai số là 50, hiệu của hai số là 10. Tìm số lớn.",
+    // Số đã cho là của bên nhiều hơn.
+    "An có 12 viên bi, nhiều hơn Bình 5 viên. Hỏi cả hai bạn có bao nhiêu viên bi?",
+    "Lan có 12 viên bi, Lan có nhiều hơn Mai 5 viên. Hỏi cả hai bạn có bao nhiêu viên bi?",
+    "Lan có 12 viên bi, gấp 3 lần Mai. Hỏi Mai có bao nhiêu viên bi?",
+    "Lan có 12 viên bi, gấp 3 lần số bi của Mai. Hỏi cả hai bạn có bao nhiêu viên bi?",
+  ]) askReason(q);
+});

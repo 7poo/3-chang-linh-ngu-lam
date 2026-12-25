@@ -1,0 +1,131 @@
+/* Một trang vở ô li: nét mực nâu, màu tô mềm. */
+.root { width: 100%; height: 100%; min-width: 0; display: flex; flex-direction: column; justify-content: center; }
+.paper {
+  width: 100%; max-height: 100%; min-height: 0; margin-inline: auto; overflow: hidden; border-radius: 16px; border: 1.5px solid var(--line, #f1d9c8);
+  background-color: #fffdf7;
+  background-image: linear-gradient(#e6eef7 1px, transparent 1px), linear-gradient(90deg, #e6eef7 1px, transparent 1px);
+  background-size: 22px 22px; background-position: center;
+}
+.svg { display: block; width: 100%; height: 100%; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+
+.part { transition: opacity .3s; }
+.dim { opacity: .4; }
+
+/* Nét */
+.ink { stroke: var(--ink, #3d120b); stroke-width: 2.2; }
+.shape { stroke-width: 2.8; }
+.rule { stroke: var(--ink, #3d120b); stroke-width: 2.6; }
+.thin { stroke: var(--ink, #3d120b); stroke-width: 1.4; }
+.dimline { stroke: #8a5a4c; }
+.cell { stroke: #9a7a6e; stroke-width: 1; }
+.strong { stroke: var(--ink, #3d120b); stroke-width: 1.4; }
+.dash { stroke-dasharray: 6 6; }
+.side { stroke: var(--ink, #3d120b); stroke-width: 2.8; }
+.height { stroke: var(--red-600, #c8261b); stroke-width: 2.4; }
+.cut { stroke: var(--red-600, #c8261b); stroke-width: 2.6; }
+.mark { stroke: var(--red-600, #c8261b); stroke-width: 2; }
+.around { stroke: #f09a00; stroke-width: 6; }
+.arrow { stroke: #9c4a2f; stroke-width: 2.6; }
+.lead { stroke: #9a7a6e; }
+.brace { stroke: var(--red-600, #c8261b); stroke-width: 2.4; }
+.jump { stroke-width: 2.8; }
+.j0 { stroke: var(--red-600, #c8261b); }
+.j1 { stroke: var(--ok, #17663a); }
+.j2 { stroke: #2f6fb0; }
+.cross { stroke: var(--red-700, #a91b14); stroke-width: 2.6; }
+.hand-h { stroke: var(--ink, #3d120b); stroke-width: 6; }
+.hand-m { stroke: var(--red-600, #c8261b); stroke-width: 3.6; }
+.dial { stroke: #e9c9a8; stroke-width: 1.2; }
+.under { stroke: var(--ink, #3d120b); stroke-width: 2.4; }
+.u1 { stroke-dasharray: 7 6; }
+.u2 { stroke-dasharray: 1 6; stroke-width: 3.4; }
+
+/* Màu tô */
+.f0 { fill: #ffeeba; }
+.f1 { fill: #ffded5; }
+.f2 { fill: #d5f0db; }
+.f3 { fill: #d8ecfb; }
+.f4 { fill: #ebe2fb; }
+.f-empty { fill: #fffefb; }
+.soft { stroke: none; }
+.soft.ink { stroke: var(--ink, #3d120b); }
+.shade.f1 { fill: #ff9d8a; }
+.shade.f2 { fill: #86d196; }
+.shade.f3 { fill: #8ccbf2; }
+.rowfill.f3 { fill: #a9d8f6; }
+.face1 { fill: #ffe3a1; }
+.face2 { fill: #fff2cc; }
+.face3 { fill: #f7c977; }
+.face2.f3 { fill: #d8ecfb; }
+.wash { opacity: .75; }
+.face { stroke-width: 3; }
+.cellbox { stroke: #8a5a4c; stroke-width: 1.4; }
+.copy.f2 { fill: #cdeccf; }
+.copy.ink { stroke: var(--ok, #17663a); }
+.dot { fill: var(--ink, #3d120b); stroke: none; }
+.dot.accent { fill: var(--red-600, #c8261b); stroke: #fff; stroke-width: 2; }
+.walker { fill: var(--gold-500, #ffc53d); stroke: var(--ink, #3d120b); stroke-width: 2.4; offset-rotate: 0deg; opacity: 0; }
+
+/* Chữ */
+.t { fill: var(--ink, #3d120b); stroke: none; font-weight: 500; }
+.t.bold { font-weight: 700; }
+.muted { fill: var(--muted, #7a5248); }
+.accent { fill: var(--red-700, #a91b14); }
+.ask { fill: var(--red-600, #c8261b); }
+.name { fill: #2f5f94; }
+.faded { opacity: .28; }
+
+/* Chiếu sáng: khung vàng và nét dày hơn, không chỉ đổi màu. */
+.halo { fill: rgba(255, 197, 61, .22); stroke: #d99400; stroke-width: 2.4; stroke-dasharray: 3 6; }
+.lit .ink, .lit .rule, .lit .side, .lit .height, .lit .cut { stroke-width: 4; }
+.lit .side, .lit .height { stroke: var(--red-600, #c8261b); }
+.lit .thin { stroke-width: 2.2; }
+.lit .wash { opacity: 1; }
+.lit .wash.f2 { fill: #a6dfb2; }
+.lit .wash.f1 { fill: #ffb9aa; }
+.lit .brace, .lit .arrow, .lit .jump { stroke-width: 3.8; }
+.lit .cellbox { stroke: var(--ink, #3d120b); stroke-width: 3; }
+.lit .t { font-weight: 800; }
+
+/* Khung theo đúng đường của hình phẳng */
+.haloLine { fill: none; stroke: #ffc53d; stroke-width: 15; stroke-opacity: .6; }
+.band { fill: none; pointer-events: stroke; stroke: #2f6fb0; stroke-width: 12; stroke-opacity: .38; stroke-dasharray: 9 7; stroke-linecap: butt; animation: breathe 1.8s ease-in-out infinite; }
+.area { fill: rgba(47, 111, 176, .07); }
+.tap:hover .band { stroke-opacity: .6; }
+.tap:focus-visible .band { stroke: var(--ink, #3d120b); stroke-opacity: .8; stroke-dasharray: none; animation: none; }
+.picked .band { stroke: #d99400; stroke-opacity: .75; stroke-dasharray: none; animation: none; }
+.right .band { stroke: var(--ok, #17663a); stroke-opacity: .65; stroke-dasharray: none; animation: none; }
+.wrong .band { stroke: var(--red-700, #a91b14); stroke-opacity: .6; stroke-dasharray: 12 6; animation: none; }
+.picked .area { fill: rgba(255, 197, 61, .35); }
+.right .area { fill: rgba(23, 102, 58, .2); }
+
+/* Vẽ từng nét */
+.draw { stroke-dasharray: 1; animation: draw .55s ease-out both, appear .55s ease-out both; }
+.fade { animation: appear .55s ease-out both; }
+@keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes appear { from { fill-opacity: 0; opacity: 0; } 30% { opacity: 1; } to { fill-opacity: 1; opacity: 1; } }
+.walk { animation: walk 2.6s .5s ease-in-out both; }
+@keyframes walk { 0% { offset-distance: 0%; opacity: 1; } 90% { opacity: 1; offset-distance: 100%; } 100% { offset-distance: 100%; opacity: 0; } }
+
+/* Chạm */
+.tapHit { fill: transparent; stroke: none; pointer-events: all; cursor: pointer; }
+.tap { cursor: pointer; outline: none; }
+.ring { fill: transparent; pointer-events: all; stroke: #2f6fb0; stroke-width: 2.4; stroke-dasharray: 7 6; animation: breathe 1.8s ease-in-out infinite; }
+.tap:hover .ring { fill: rgba(47, 111, 176, .1); }
+.tap:focus-visible .ring { stroke: var(--ink, #3d120b); stroke-width: 4.5; stroke-dasharray: none; }
+.picked .ring { stroke: var(--ink, #3d120b); stroke-width: 3.6; stroke-dasharray: none; fill: rgba(255, 197, 61, .2); animation: none; }
+.right .ring { stroke: var(--ok, #17663a); stroke-width: 4; stroke-dasharray: none; fill: rgba(23, 102, 58, .1); animation: none; }
+.wrong .ring { stroke: var(--red-700, #a91b14); stroke-width: 3.6; stroke-dasharray: 10 5; fill: none; animation: none; }
+.badge { fill: var(--ink, #3d120b); stroke: #fff; stroke-width: 2; }
+.right .badge { fill: var(--ok, #17663a); }
+.wrong .badge { fill: var(--red-700, #a91b14); }
+.badgeMark { stroke: #fff; stroke-width: 2.8; fill: none; }
+@keyframes breathe { 50% { stroke-opacity: .35; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .draw, .fade, .ring, .band { animation: none; }
+  .draw { stroke-dasharray: none; }
+  .draw.dash { stroke-dasharray: 6 6; }
+  .walk { animation: none; }
+  .part { transition: none; }
+}

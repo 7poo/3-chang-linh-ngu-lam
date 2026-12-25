@@ -86,6 +86,12 @@ export function parseMathProblem(raw: string, opts: { maxScope?: MathScope } = {
     return build("SCALE_TIMES", t, [big, small], [plan("p1", "Chọn phép tính (số lớn : số bé)", `${big} : ${small}`, q), calc("c1", "Tính số lần", `${big} : ${small}`, q, "p1")], q, limit);
   }
 
+  // Câu HỎI của đề quyết định số bước: hỏi cả hai bên, hỏi hơn kém hay hỏi phần còn lại thì phép "gấp/giảm" chỉ là bước đầu.
+  const asked = t.slice(Math.max(t.lastIndexOf("hoi "), t.replace(/[.?\s]+$/, "").lastIndexOf(". "), 0));
+  const askBoth = /\b(ca ngay|ca hai|ca tuan|hai (ban|lop|buoi|ngay|thung|bao|ke|to|bo|nguoi|anh em|chi em))\b/.test(asked);
+  const askGap = /\b(hon|kem)\b.*\b(may|bao nhieu)\b/.test(asked), askLeft = /\bcon (phai|lai)\b/.test(asked);
+  const manyIdeas = () => ask("ambiguous", "Đề có nhiều ý nên mình chưa chắc em hỏi gì. Em gõ lại từng câu nhé.");
+
   // Giảm đi n lần (SCALE_DOWN); "giảm đi n" không có "lần" là phép trừ, hỏi lại.
   if (/\bgiam\b/.test(t) && /\bdi \d+/.test(t)) {
     const m = t.match(/(\d+)\s+lan\b/);
@@ -95,15 +101,22 @@ export function parseMathProblem(raw: string, opts: { maxScope?: MathScope } = {
     if (others.length < 1) return missing(2);
     if (others.length > 1) return extra();
     if (k === 0) return ask("invalid", "Số lần bằng 0 nên không tính được.");
+    if (askBoth || askGap || askLeft || /\b(tat ca|tong)\b/.test(asked)) return manyIdeas();
     if (others[0] % k !== 0) return ask("not_exact", "Số này không chia hết cho số lần, chưa chấm được dạng có dư ở đây. Em kiểm tra lại đề nhé.");
     const q = others[0] / k;
     return build("SCALE_DOWN", t, [others[0], k], [plan("p1", "Chọn phép tính (chia cho số lần)", `${others[0]} : ${k}`, q), calc("c1", "Tính kết quả", `${others[0]} : ${k}`, q, "p1")], q, limit);
   }
 
   const gap = t.match(/gap\s+(\d+)\s+lan/);
-  const total = /\b(tat ca|tong|ca hai|cung co|co tat ca)\b/.test(t);
+  const total = /\b(tat ca|tong|ca hai|cung co|co tat ca)\b/.test(t) || ((!!gap || /\b(nhieu|it) hon\b/.test(t)) && askBoth);
+
+  // Tổng và hiệu cùng cho (toán tổng hiệu lớp 4): không phải phép cộng, chưa chấm được.
+  if (/\btong\b/.test(t) && /\bhieu\b/.test(t) && n.length >= 2) return manyIdeas();
+  // "An có 12 viên, nhiều hơn Bình 5 viên" / "An có 12 viên, gấp 3 lần Bình": số đã cho là của bên NHIỀU, tính xuôi là sai nên hỏi lại.
+  const turned = /\b(\w+) (?:co|duoc|ban|hai|trong|nuoi)(?: duoc)? \d+[^\d]*?[,.;]\s*(?:\1 (?:co )?(?:so [^\d,.;]*?)?)?(?:(?:nhieu|it) hon|gap)\b/.test(t);
 
   // Hai bước: gấp lên rồi cộng (MUL_SUM)
+  if (gap && turned) return manyIdeas();
   if (gap && total) {
     const k = Number(gap[1]);
     const others = n.filter((_, i) => i !== n.indexOf(k));
@@ -118,6 +131,7 @@ export function parseMathProblem(raw: string, opts: { maxScope?: MathScope } = {
 
   // Hai bước: nhiều hơn / ít hơn rồi tổng (MORE_TOTAL)
   const diff = t.match(/(nhieu|it) hon\s+[^\d,.;?]*?(\d+)/);
+  if (diff && total && turned) return manyIdeas();
   if (diff && total) {
     const d = Number(diff[2]);
     const rest = n.filter((_, i) => i !== n.indexOf(d));
@@ -153,7 +167,7 @@ export function parseMathProblem(raw: string, opts: { maxScope?: MathScope } = {
   // Hai bước: gộp nhóm rồi bớt (TOTAL_TAKE)
   const take = t.match(/\b(cho|tang|lay ra|bot|de rieng|lam hong|dung het|ban di|an het|mat)\b(?:\s+(?:ban|em|anh|chi|co|me|ba))?[^\d]*?(\d+)/);
   const per = t.match(/\bmoi\b[^\d]*?(\d+)/);
-  if (take && per && /\bcon\b/.test(t) && !gap) {
+  if (take && per && /\bcon\b/.test(t) && !gap && !share) {
     const k = Number(take[2]), m = Number(per[1]);
     const left = [...n]; for (const v of [k, m]) { const i = left.indexOf(v); if (i >= 0) left.splice(i, 1); }
     if (left.length < 1) return missing(3);
@@ -172,6 +186,7 @@ export function parseMathProblem(raw: string, opts: { maxScope?: MathScope } = {
     const others = n.filter((_, i) => i !== n.indexOf(k));
     if (others.length < 1) return missing(2);
     if (others.length > 1) return extra();
+    if (askGap || askLeft) return manyIdeas();
     const a = others[0], r = a * k;
     return build("SCALE_UP", t, [a, k], [plan("p1", "Chọn phép tính (nhân với số lần)", `${a} × ${k}`, r), calc("c1", "Tính kết quả", `${a} × ${k}`, r, "p1")], r, limit);
   }
@@ -183,7 +198,9 @@ export function parseMathProblem(raw: string, opts: { maxScope?: MathScope } = {
     const [a, b] = [Math.max(...n), Math.min(...n)];
     if (b === 0) return ask("invalid", "Số chia bằng 0 nên không tính được.");
     if (a % b !== 0) return ask("not_exact", "Không chia hết, mình chưa chấm dạng có dư trong lời văn này. Em kiểm tra lại đề nhé.");
-    return build("DIV_GROUP", t, [a, b], [plan("p1", "Chọn phép tính (chia)", `${a} : ${b}`, a / b), calc("c1", "Tính số nhóm", `${a} : ${b}`, a / b, "p1")], a / b, limit);
+    // "mỗi hộp 6 bút" cho biết cỡ nhóm, hỏi số nhóm. "mỗi bạn được mấy cái" thì ngược lại: biết số phần, hỏi một phần (chia đều).
+    const size = /\bmoi\b(?:(?!\b(?:may|bao nhieu)\b)[^\d])*\d/.test(t);
+    return build(size ? "DIV_GROUP" : "DIV", t, [a, b], [plan("p1", "Chọn phép tính (chia)", `${a} : ${b}`, a / b), calc("c1", size ? "Tính số nhóm" : "Tính kết quả", `${a} : ${b}`, a / b, "p1")], a / b, limit);
   }
 
   // ---- Một bước + − × : cho đề tự nhập (FIX-BE-02). Không đoán: thiếu/thừa số hoặc tín hiệu mâu thuẫn thì hỏi lại. ----

@@ -8,6 +8,7 @@ import { InfoButton } from "@/components/visual/InfoSheet";
 import { ASPECTS, HELP_INFO, type Aspect } from "@/lib/growth-catalog";
 import { aspectView, dayView, monthView, type JourneyEvent } from "@/lib/growth";
 import { CANNOT_SEE } from "@/lib/insights";
+import { useSlidingPill } from "@/lib/motion";
 import { today, useStore } from "@/lib/store";
 import { BookShelf, defaultSubject } from "./BookShelf";
 import { Bunting } from "./Bunting";
@@ -45,13 +46,20 @@ export function GrowthBook({ detail }: { detail: (part: "toan" | "ki_nang") => R
   const off = ready && (!consent.growthJournal || current.load.state === "off");
 
   // Phóng gần (Năm → Tháng → Ngày) hay phóng xa.
-  const last = useRef(level);
+  const last = useRef({ level, aspect });
   const [zoom, setZoom] = useState("");
+  const levelsRef = useRef<HTMLDivElement>(null);
+  const levelPill = useSlidingPill(levelsRef, 'button[aria-pressed="true"]', [level, aspect, off, narrow, ready]);
   useEffect(() => {
-    if (last.current === level) return;
-    setZoom(DEPTH[level] > DEPTH[last.current] ? b.zoomIn : b.zoomOut);
-    last.current = level;
-  }, [level]);
+    if (last.current.aspect !== aspect) {
+      setZoom("");
+      last.current = { level, aspect };
+      return;
+    }
+    if (last.current.level === level) return;
+    setZoom(DEPTH[level] > DEPTH[last.current.level] ? b.zoomIn : b.zoomOut);
+    last.current = { level, aspect };
+  }, [level, aspect]);
   useEffect(() => { if (!dropped) return; const t = setTimeout(() => setDropped(null), 4000); return () => clearTimeout(t); }, [dropped]);
   useEffect(() => { setEditing(null); setSaved(""); }, [activeChildId]);
 
@@ -100,7 +108,8 @@ export function GrowthBook({ detail }: { detail: (part: "toan" | "ki_nang") => R
 
       {!aspect && !off && (
         <>
-          <div className={b.levels} role="group" aria-label="Xem theo">
+          <div ref={levelsRef} className={b.levels} data-pill-ready={levelPill.ready ? "1" : undefined} role="group" aria-label="Xem theo">
+            {levelPill.ready && <span className={b.pill} style={levelPill.style} aria-hidden="true" />}
             {LEVELS.map((l) => <button key={l.id} type="button" aria-pressed={level === l.id} onClick={() => level !== l.id && go({ level: l.id })}>{l.name}</button>)}
           </div>
           <div className={b.stepper}>

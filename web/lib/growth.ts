@@ -107,15 +107,15 @@ export function reflections(events: JourneyEvent[]): Reflection[] {
 }
 export type Question = { text: string; about: JourneyEvent };
 const QUESTION: Record<Aspect, string> = {
-  hoc_tap: "Con kể ba mẹ nghe con học chuyện này ra sao nhé?",
-  tam_tu: "Con muốn kể thêm cho ba mẹ nghe chuyện này không?",
-  ki_nang: "Con làm được chuyện này bằng cách nào, chỉ ba mẹ với?",
-  so_thich: "Con kể ba mẹ nghe thêm về chuyện này nhé?",
-  quan_he: "Chuyện này con thấy sao, kể ba mẹ nghe nhé?",
-  suc_khoe: "Hôm đó con thấy trong người thế nào?",
+  hoc_tap: "Con học chuyện này ra sao, kể ba mẹ nhé?",
+  tam_tu: "Con muốn kể thêm chuyện này không?",
+  ki_nang: "Con làm bằng cách nào, chỉ ba mẹ với?",
+  so_thich: "Con kể thêm về chuyện này nhé?",
+  quan_he: "Chuyện này con thấy sao?",
+  suc_khoe: "Hôm đó con thấy thế nào?",
 };
 /** Điều còn đang khó thì hỏi con cần gì, không hỏi "làm được bằng cách nào". */
-const QUESTION_HARD = "Chuyện này con muốn ba mẹ giúp thế nào, hay để con tự thử thêm?";
+const QUESTION_HARD = "Con muốn ba mẹ giúp thế nào, hay tự thử thêm?";
 /** Một câu hỏi mở mỗi tháng từ một khoảnh khắc có thật (ưu tiên lời người, không lấy tâm trạng hay bản nhìn lại). UI hiện câu hỏi kèm about.text. */
 export function monthlyQuestion(events: JourneyEvent[], month: string): Question | null {
   const mine = events.filter((e) => monthOf(e.date) === month && e.kind !== "mood" && e.kind !== "reflection");

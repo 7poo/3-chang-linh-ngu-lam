@@ -1,0 +1,86 @@
+/* Sliding active pill for ChildShell navigation rail + HearButton speaking pulse. */
+.rail {
+  position: relative;
+}
+
+.rail :global(.navlink) {
+  z-index: 1;
+}
+
+/* Once the sliding pill is measured and visible, let the pill paint the active sky fill. */
+.hasPill :global(.navlink.active) {
+  background: transparent;
+}
+
+.hasPill :global(.navlink.active:hover) {
+  background: transparent;
+}
+
+.pill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--pill-w, 0px);
+  height: var(--pill-h, 0px);
+  border-radius: 14px;
+  background: var(--sky, #ddf1ff);
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0;
+  transform: translate3d(var(--pill-x, 0px), var(--pill-y, 0px), 0);
+  will-change: transform;
+}
+
+.pillReady {
+  opacity: 1;
+}
+
+@media (min-width: 1024px) {
+  .pill {
+    border-radius: 16px;
+  }
+}
+
+.hearBtn {
+  position: relative;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pillAnimate {
+    transition: transform var(--dur-med, 240ms) var(--ease-spring, cubic-bezier(0.34, 1.56, 0.64, 1));
+  }
+
+  @keyframes hearPulseRing {
+    0% {
+      transform: scale(0.96);
+      opacity: 0.55;
+    }
+    100% {
+      transform: scale(1.26);
+      opacity: 0;
+    }
+  }
+
+  @keyframes hearIconPulse {
+    0%, 100% {
+      transform: scale(1);
+    }
+    50% {
+      transform: scale(1.08);
+    }
+  }
+
+  .hearSpeaking::after {
+    content: "";
+    position: absolute;
+    inset: -3px;
+    border-radius: 50%;
+    border: 2px solid var(--red-600, #1d4e89);
+    pointer-events: none;
+    animation: hearPulseRing 1.5s var(--ease-out-soft, cubic-bezier(0.22, 1, 0.36, 1)) infinite;
+  }
+
+  .hearSpeaking svg {
+    animation: hearIconPulse 1.5s ease-in-out infinite;
+  }
+}

@@ -34,6 +34,8 @@ export default function DataPage() {
         <p className="muted">Chọn hoặc tạo hồ sơ của con trước.</p>
       )}
       <p role="status" className={a.status}>{status}</p>
+      {/* Ghi công bắt buộc của giọng đọc (CC BY 4.0), xem voice/README.md. */}
+      <p className="muted"><small>Giọng Lạc: Piper vi_VN-vais1000 (<a href="https://ieee-dataport.org/documents/vais-1000-vietnamese-speech-synthesis-corpus" target="_blank" rel="noreferrer">VAIS-1000</a>, <a href="https://creativecommons.org/licenses/by/4.0/deed.vi" target="_blank" rel="noreferrer">CC BY 4.0</a>)</small></p>
     </div>
   );
 }

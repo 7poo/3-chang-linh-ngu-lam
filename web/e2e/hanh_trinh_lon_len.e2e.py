@@ -195,8 +195,12 @@ def main():
             k.on("request", lambda r: posts.append(r.url) if r.method == "POST" and r.url.endswith("/api/journal/mine") else None)
             # docs/30: thư ở /tien-bo/thu, kể chuyện ở /tien-bo/ke, nhìn lại ở /tien-bo/nhin-lai
             k.goto(BASE + "/tien-bo/thu"); k.locator("[data-mail]").first.wait_for(timeout=60000)
-            mail = k.locator("[data-parent-mail]").inner_text()
-            mail_body = k.inner_text("body")
+            opened = []  # docs/34: phong bì đóng, chạm mới thấy chữ
+            for i in range(k.locator("[data-mail] button").count()):
+                k.locator("[data-mail] button").nth(i).click(); opened.append(k.locator("[data-letter]").inner_text())
+                k.keyboard.press("Escape"); k.locator("[data-letter]").wait_for(state="detached")
+            mail = " ".join(opened)
+            mail_body = k.inner_text("body") + mail
             k.goto(BASE + "/tien-bo/ke"); k.locator("[data-mood-card]").wait_for(timeout=60000); k.wait_for_timeout(800)
             _, mine = api(kid, "GET", "/api/journal/mine")
             check("Con thấy điều ba mẹ cho cùng xem", shared_note in mail)
@@ -205,7 +209,16 @@ def main():
             mood_text = "Kiểm thử: hôm nay con vui vì được vẽ."
             k.locator("[data-pick=vui]").click()
             card = k.locator("[data-mood-card]")
-            check("Trước khi gửi luôn thấy 'Ba mẹ sẽ đọc được', có nút 'Thôi' ngang hàng", "Ba mẹ sẽ đọc được" in card.inner_text() and card.get_by_role("button", name="Thôi").is_visible())
+            back = k.get_by_role("link", name="Về Thư")  # docs/34, docs/32: không còn nút 'Thôi', rời bằng mũi tên đầu trang
+            check("Trước khi gửi luôn thấy 'Ba mẹ sẽ đọc được', có lối rời không gửi ở đầu trang", "Ba mẹ sẽ đọc được" in card.inner_text() and back.count() == 1 and back.is_visible())
+            _, mine_before = api(kid, "GET", "/api/journal/mine")
+            posts.clear()
+            back.click(); k.wait_for_url("**/tien-bo/thu"); k.wait_for_timeout(1000)
+            _, mine_after = api(kid, "GET", "/api/journal/mine")
+            check("Rời bằng mũi tên quay lại: không gửi gì", not posts and mine_after["entries"] == mine_before["entries"], str(posts))
+            k.goto(BASE + "/tien-bo/ke"); card.wait_for(timeout=60000); k.wait_for_timeout(800)
+            check("Quay lại Kể chuyện: khuôn mặt chưa gửi không bị giữ hay tự gửi", k.locator("[data-picked]").count() == 0 and not posts)
+            k.locator("[data-pick=vui]").click()
             card.locator("[data-next]").click(); card.locator("[data-next]").click()  # docs/31 C: kể thêm -> bỏ qua chủ đề -> viết
             card.locator("textarea").fill(mood_text); card.get_by_role("button", name="Gửi").click()
             card.get_by_text("Đã gửi cho ba mẹ.").wait_for(timeout=30000)
@@ -213,7 +226,7 @@ def main():
             page.reload(); diary.wait_for(timeout=60000); page.wait_for_timeout(800)
             check("Ba mẹ thấy điều con kể, ghi 'Con kể'", mood_text in diary.inner_text() and "Con kể" in diary.inner_text() and diary.locator("h2 ~ * img[data-mood], header img[data-mood]").count() >= 1)
             shot(page, "03b-ngay-con-ke")
-            k.reload(); k.locator("li[data-mine]", has_text=mood_text).wait_for(timeout=60000)
+            k.goto(BASE + "/tien-bo/thu"); k.locator("li[data-mine]", has_text=mood_text).wait_for(timeout=60000)  # docs/34: chuyện đã kể ở Thư
             row = k.locator("li[data-mine]", has_text=mood_text)
             row.get_by_role("button", name="Xóa", exact=True).click(); k.get_by_role("button", name="Xóa đi").click()
             row.wait_for(state="detached", timeout=30000)
@@ -221,6 +234,7 @@ def main():
             check("Con xóa thì ba mẹ cũng không còn thấy", mood_text not in diary.inner_text())
 
             # ---------- an toàn: kiểm TRƯỚC khi gửi ----------
+            k.goto(BASE + "/tien-bo/ke"); card.wait_for(timeout=60000); k.wait_for_timeout(800)
             count_mine = lambda: sum(e["text"] == DANGER for e in api(kid, "GET", "/api/journal/mine")[1]["entries"])
             n0 = count_mine(); posts.clear()
             k.locator("[data-pick=lo]").click(); card.locator("[data-next]").click(); card.locator("[data-next]").click(); card.locator("textarea").fill(DANGER); card.get_by_role("button", name="Gửi").click()

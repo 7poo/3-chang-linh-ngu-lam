@@ -30,7 +30,7 @@ export function stepFor(kid: ApiChild | undefined, answered?: boolean): OnboardS
   return (answered ?? permsAnswered(kid.id)) ? 4 : 3;
 }
 
-type Want = Record<"guidance" | "photo" | "learningProfile", boolean> & { growthJournal?: boolean };// thiết lập lần đầu không hỏi nhật ký hành trình (mặc định tắt)
+type Want = Record<"guidance" | "photo" | "learningProfile", boolean> & { growthJournal?: boolean; companion?: boolean; companionAi?: boolean; tutorAi?: boolean };// thiết lập lần đầu không hỏi nhật ký hay trí nhớ khi chơi (mặc định tắt)
 /**
  * Thay đổi cần ghi lên máy chủ để trạng thái khớp lựa chọn: cả bật lẫn tắt.
  * `have` = null nghĩa là KHÔNG CHẮC trạng thái máy chủ (đọc lại lỗi): gửi tường minh cả ba giá trị mong muốn (idempotent),

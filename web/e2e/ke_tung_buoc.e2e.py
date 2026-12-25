@@ -103,7 +103,7 @@ def main():
             box = card.locator("textarea")
             nxt = card.locator("[data-next]")
             send = card.get_by_role("button", name="Gửi", exact=True)
-            check("Bước 1: một câu hỏi, sáu khuôn mặt lớn, chưa có chủ đề hay ô viết", card.locator("h2").all_inner_texts() == ["Hôm nay con thấy thế nào?"] and card.locator("[data-pick]").count() == 6 and all(x.bounding_box()["height"] >= 96 for x in card.locator("[data-pick]").all()) and card.locator("[data-aspect]").count() == 0 and box.count() == 0)
+            check("Bước 1: một câu hỏi, sáu khuôn mặt lớn, chưa có chủ đề hay ô viết", card.locator("[data-ask]").all_inner_texts() == ["Hôm nay con thấy thế nào?"] and card.locator("[data-pick]").count() == 6 and all(x.bounding_box()["height"] >= 96 for x in card.locator("[data-pick]").all()) and card.locator("[data-aspect]").count() == 0 and box.count() == 0)
             layout_ok(kid, "bước 1")
             shot(kid, "c01-khuon-mat")
             card.locator("[data-pick=vui]").click()
@@ -121,8 +121,10 @@ def main():
             check("Chỉ có câu mở: báo chỉ gửi khuôn mặt", "chỉ gửi khuôn mặt" in card.inner_text())
             shot(kid, "c04-cau-mo")
             kid.keyboard.type("được đọc thơ.")
-            card.get_by_role("button", name="Quay lại").click(); card.get_by_role("button", name="Quay lại").click()
-            check("Quay lại bước đầu: mặt còn chọn, nói rõ sẽ gửi cả chữ", card.locator("[data-pick=vui]").get_attribute("aria-pressed") == "true" and "Gửi cả chữ" in card.inner_text())
+            check("Đang viết: ẩn thanh tab", kid.evaluate("document.documentElement.dataset.focus") == "1")
+            back = kid.get_by_role("button", name="Quay lại")
+            back.click(); back.click()
+            check("Quay lại bước đầu: mặt còn chọn, nói rõ sẽ gửi cả chữ", card.locator("[data-picked=vui]").count() == 1 and "Gửi cả chữ" in card.inner_text() and kid.evaluate("document.documentElement.dataset.focus") is None)
             nxt.click(); card.locator("[data-aspect=hoc_tap]").click()
             story = "Hôm nay ở lớp, tớ được đọc thơ."
             check("Quay lại rồi tới: không mất chữ", box.input_value() == story)
@@ -135,7 +137,7 @@ def main():
             # chỉ câu mở, không chọn mặt: không gửi được
             open_tell(); nxt.click(); nxt.click()
             openers.first.click(); writes.clear()
-            check("Chỉ câu mở, không mặt: không gửi", send.is_disabled() and "Viết thêm" in card.inner_text())
+            check("Chỉ câu mở, không mặt: chưa có nút Gửi", send.count() == 0 and "Viết thêm" in card.inner_text())
             box.press("Enter"); kid.wait_for_timeout(300)
             check("Không có yêu cầu nào đi", not writes, str(writes))
 
@@ -165,7 +167,7 @@ def main():
             kid.goto(BASE + "/tien-bo/vuon"); praise = kid.locator("[data-praise]"); praise.wait_for(timeout=60000); kid.wait_for_timeout(800)
             said = praise.inner_text()
             check("Vườn: một câu nêu đúng một việc có thật, không đếm", re.match(r"(Hôm nay|Hôm qua|Hôm \d\d/\d\d) con ", said) is not None and "nhiều thứ" not in said and said.count(".") == 1, said)
-            tiles = kid.locator("ol[aria-label='Vườn của tớ'] button")
+            tiles = kid.locator("ol[aria-label='Kệ của tớ'] button")
             check("Mọi biểu tượng có nhãn cho trình đọc màn hình", all(x.get_attribute("aria-label") for x in tiles.all()))
             shot(kid, "c08-vuon")
 

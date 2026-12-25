@@ -33,7 +33,7 @@ test("PH3: form giao việc tách theo hồ sơ trẻ (key) và thông báo gắ
 });
 
 test("trình đọc màn hình: dữ kiện không có aria-label nhắc lại nội dung bên trong", () => {
-  const page = src("../app/(child)/hoi-bai/parts.tsx"); // giao diện dữ kiện tách khỏi page.tsx khi thiết kế lại Hỏi bài
+  const page = src("../app/(child)/hoi-bai/luyen/parts.tsx"); // giao diện dữ kiện tách khỏi page.tsx khi thiết kế lại Hỏi bài
   const facts = page.slice(page.indexOf("export function Facts("), page.indexOf("/** Gợi ý theo nấc"));
   assert.ok(facts.length > 100, "tìm thấy khối Facts");
   assert.doesNotMatch(facts, /aria-label/);

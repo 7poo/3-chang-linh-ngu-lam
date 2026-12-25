@@ -1,5 +1,5 @@
 """
-Kiểm trình duyệt trang Khu vườn trong "Căn phòng của tớ" (/tien-bo/vuon, docs/27, docs/30). Dữ liệu GIẢ từ `npm run seed:demo`.
+Kiểm trình duyệt trang Kệ của tớ (trước là Khu vườn) trong "Căn phòng của tớ" (/tien-bo/vuon, docs/27, docs/30). Dữ liệu GIẢ từ `npm run seed:demo`.
 Chạy từ web/:
   PYTHONUTF8=1 LAC_E2E_CHROME="C:/Program Files/Google/Chrome/Application/chrome.exe" python e2e/cua_to.e2e.py
 Mặc định tự seed CSDL tạm và mở `next start` cổng 3484 (cần `npm run build` trước). Đặt LAC_E2E_BASE để dùng máy chủ đang chạy
@@ -14,7 +14,7 @@ BASE = os.environ.get("LAC_E2E_BASE") or f"http://localhost:{PORT}"
 WEB = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 OUT = os.environ.get("LAC_E2E_OUT") or tempfile.mkdtemp(prefix="lac-cuato-shots-")
 CHILD = "demo-child"
-VINE = "[aria-label='Vườn của tớ']"
+VINE = "[aria-label='Kệ của tớ']"  # docs/34: khu vườn thành kệ
 ZOOM = "html { font-size: 200% !important; }"
 results = []
 
@@ -61,7 +61,7 @@ def api(ctx, method, path, body=None):
 def go(page, zoom=False, wait=1200):
     page.goto(BASE + "/tien-bo/vuon")
     page.wait_for_load_state("networkidle")
-    page.wait_for_selector(f"{VINE}, img[src*='seed']", timeout=60000)
+    page.wait_for_selector(f"{VINE}, [data-empty-shelf]", timeout=60000)
     if zoom:
         page.add_style_tag(content=ZOOM)
     page.wait_for_timeout(wait)
@@ -107,7 +107,7 @@ def main():
             go(kid)
             tiles = kid.locator(f"{VINE} button")
             arts = set(kid.eval_on_selector_all(f"{VINE} img", "els => els.map(e => e.getAttribute('src').split('/').pop())"))
-            check("Vườn có hình của nhiều loại việc, không chỉ Toán", len(arts) >= 5 and "math-blocks.svg" in arts, ", ".join(sorted(arts)))
+            check("Kệ có hình của nhiều loại việc, và khối Toán", len(arts) >= 5 and kid.locator(f"{VINE} button[data-type=lesson] svg").count() >= 1, ", ".join(sorted(arts)))
             check("Mọi hình trong vườn tải được", kid.eval_on_selector_all(f"{VINE} img", "els => els.every(e => e.complete && e.naturalWidth > 0)"))
             days = kid.locator(f"{VINE} > li").count()
             check("Lúc đầu tối đa bốn ngày, có 'Xem thêm'", days <= 4 and kid.get_by_role("button", name="Xem thêm").count() == 1, f"{days} ngày")
@@ -115,10 +115,10 @@ def main():
             check("Ít chữ: tối đa 80 từ (docs/29 mục 9; trang Khu vườn)", words <= 80, f"{words} từ")
             body = kid.inner_text("body").lower()
             check("Không điểm, xếp hạng, chuỗi ngày, nhãn năng lực, chữ 'sai'", not re.search(r"điểm|xếp hạng|chuỗi|giỏi quá|yếu|so với bạn|\bsai\b", body))
-            both = lambda: kid.get_by_role("link", name=re.compile("Lạc là AI")).count() == 1 and kid.get_by_role("link", name=re.compile("Tìm người lớn")).count() == 1
-            garden_ok = both()
+            adult = lambda: kid.get_by_role("link", name=re.compile("Tìm người lớn")).count() == 1
+            garden_ok = adult()
             kid.goto(BASE + "/tien-bo"); kid.locator("[data-room]").wait_for(timeout=60000)
-            check("Lịch sử ở căn phòng; 'Lạc là AI', 'Tìm người lớn' còn ở phòng và vườn", kid.get_by_role("button", name="Lịch sử", exact=True).count() == 1 and both() and garden_ok)
+            check("Phòng không còn nút Lịch sử; 'Lạc là AI' ở phòng, 'Tìm người lớn' ở cả phòng và vườn", kid.get_by_role("button", name="Lịch sử", exact=True).count() == 0 and kid.get_by_role("link", name=re.compile("Lạc là AI")).count() == 1 and adult() and garden_ok)
             go(kid)
             layout_ok(kid, "390")
             shot(kid, "cuato-390")
@@ -126,11 +126,11 @@ def main():
             first.focus()
             kid.keyboard.press("Enter")
             kid.wait_for_timeout(300)
-            panel = kid.locator(f"{VINE} [role=status]")
-            check("Bàn phím mở được một hình: câu kể bằng lời của bé", panel.count() == 1 and panel.inner_text().startswith("Tớ đã") and first.get_attribute("aria-expanded") == "true", panel.inner_text().replace("\n", " ") if panel.count() else "")
+            panel = kid.locator("[data-zoom]")  # docs/34: chạm vật thì phóng to thành thẻ
+            check("Bàn phím mở được một vật: thẻ có tên và ngày", panel.count() == 1 and "Hôm" in panel.inner_text(), panel.inner_text().replace("\n", " ") if panel.count() else "")
             shot(kid, "cuato-390-mo")
-            kid.get_by_role("button", name="Đóng").click()
-            check("Đóng lại được", panel.count() == 0)
+            kid.keyboard.press("Escape"); kid.wait_for_timeout(300)
+            check("Esc đóng lại được", panel.count() == 0)
             kid.get_by_role("button", name="Xem thêm").click()
             kid.wait_for_timeout(500)
             check("Xem thêm hiện các ngày cũ hơn", kid.locator(f"{VINE} > li").count() > days)
@@ -150,8 +150,6 @@ def main():
             for w in (390, 360):
                 kid.set_viewport_size({"width": w, "height": 844})
                 go(kid, zoom=True)
-                kid.locator(f"{VINE} button").first.click()
-                kid.wait_for_timeout(300)
                 layout_ok(kid, f"{w} chữ 200%")
                 shot(kid, f"cuato-{w}-200")
 
@@ -164,11 +162,12 @@ def main():
             current = {"tasks": done}
             kid.route("**/api/tasks?**", lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps(current)))
             go(kid)
-            check("Gần trống: một hình, câu ấm áp, không ô trống", kid.locator(f"{VINE} button").count() == 1 and re.search(r"con (tự|đã|làm xong)", kid.locator("[data-praise]").inner_text()) is not None)
+            check("Gần trống: một vật việc làm, câu ấm áp, không ô trống", kid.locator(f"{VINE} button[data-type=task]").count() == 1 and kid.locator(f"{VINE} button[data-type=lesson]").count() == 0 and re.search(r"con (tự|đã|làm xong)", kid.locator("[data-praise]").inner_text()) is not None)
             shot(kid, "cuato-it")
             current = {"tasks": []}
             go(kid)
-            check("Trống: hạt mầm và một nút 'Hỏi bài', không vườn", kid.locator(VINE).count() == 0 and kid.locator("img[src*='seed']").count() == 1 and kid.locator("main, .main").get_by_role("link", name="Hỏi bài").count() >= 1)
+            # docs/34: kệ trống vẫn có hai lối có hình. Truyện, tranh, chuyện món thích không thuộc việc nên vẫn còn nếu có.
+            check("Trống: hai lối 'Vẽ một bức', 'Chơi với Lạc', không vật giả", kid.locator(f"{VINE} button[data-type=task]").count() == 0 and (kid.locator(VINE).count() == 1 or kid.locator("[data-empty-shelf] a img").count() == 2))
             shot(kid, "cuato-trong")
             kid.unroute("**/api/learning/*/profile**")
             kid.unroute("**/api/tasks?**")

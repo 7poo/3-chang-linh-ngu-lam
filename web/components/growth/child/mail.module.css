@@ -1,16 +1,116 @@
-.letters { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+/* Mặt bàn viết thư: ván gỗ, khăn lót xanh, phong bì nằm nghiêng. */
+/* Chuyện đã kể nằm dưới nên mặt bàn giữ trọn màn đầu, nút chính vẫn ở đáy. */
+@media (max-width: 899px) { .first { min-height: calc(100dvh - 7rem); } }
+.desk { position: absolute; inset: 0; overflow-y: auto; overflow-x: clip; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 10px; padding: 16px 12px; background: repeating-linear-gradient(90deg, #c98f5a 0 76px, #b9824f 76px 79px); }
+.letters { list-style: none; margin: 0; padding: 10px; display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; width: 100%; max-width: 440px; box-sizing: border-box; border: 3px solid #253653; border-radius: 18px; background: #9dcabb; }
 .letters:empty { display: none; }
-.letters li { position: relative; padding: 10px 14px 14px; border: 2.5px solid #253653; color: #253653; box-shadow: 0 5px 0 rgba(37, 54, 83, .16); }
-/* Phong bì đã mở: viền thư hàng không quanh tờ giấy kem. */
-.letter { border-radius: 10px; background: #fff0c4; padding: 18px 14px 14px !important; }
-.letter::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 9px; border-bottom: 2px solid #253653; border-radius: 7px 7px 0 0; background: repeating-linear-gradient(135deg, #e8564a 0 12px, #fff 12px 20px, #4a7fc1 20px 32px, #fff 32px 40px); }
-.card { border-radius: 4px 20px 4px 20px; background: #fffdf5; rotate: -.6deg; }
-.card:nth-child(even) { rotate: .6deg; }
-.letters li[data-new] { box-shadow: 0 0 0 4px #ffc53d, 0 6px 0 4px rgba(37, 54, 83, .16); }
-.top { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 0; font-weight: 800; }
-.new { padding: 1px 10px; border: 2px solid #253653; border-radius: 99px; background: #ffd257; }
-.stampBox { display: grid; place-items: center; width: 40px; height: 46px; margin-left: auto; border: 2.5px dotted #253653; background: #cfe6ff; rotate: 4deg; }
-.words { margin: 8px 0 0; font-size: 1.125rem; overflow-wrap: anywhere; white-space: pre-line; }
-.reply { display: inline-block; margin: 8px 0; padding: 8px 14px; border: 2.5px dashed #9c1d55; border-radius: 14px; background: #fdeaf1; color: #7a1442; font-size: 1.2rem; font-weight: 800; rotate: -1.5deg; }
-.letters blockquote { margin: 0; padding: 4px 10px; border-left: 4px solid #8fc3f2; background: #eef6fd; font-size: .9375rem; overflow-wrap: anywhere; }
-.empty { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; font-weight: 700; }
+.letters li { flex: 0 1 9rem; min-width: 7rem; rotate: -3deg; }
+.letters li:nth-child(even) { rotate: 3deg; }
+.letters button { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 100%; min-height: 48px; padding: 4px; border: 0; border-radius: 12px; background: none; color: #253653; font: inherit; font-weight: 800; cursor: pointer; }
+.letters button:focus-visible { outline: 3px solid #253653; }
+.letters svg { width: 100%; filter: drop-shadow(0 4px 0 rgba(37, 54, 83, .25)); }
+.letters span { display: flex; align-items: center; gap: 6px; padding: 0 8px; border-radius: 8px; background: #fffdf5; font-size: .9375rem; }
+.letters b { padding: 0 8px; border: 2px solid #253653; border-radius: 99px; background: #ffd257; }
+.letters li[data-new] svg { filter: drop-shadow(0 0 7px #fff3a8) drop-shadow(0 0 4px #ffc53d); }
+.heartGlow { opacity: 0; }
+.letters li[data-new] .heartGlow { opacity: .34; }
+.ink { flex: none; width: 90px; align-self: flex-end; margin-top: auto; }
+.empty { display: flex; align-items: flex-end; justify-content: center; margin-block: auto; width: 100%; }
+.empty > svg { width: min(220px, 62%); }
+.go:global(.btn.btn.primary) { justify-content: center; min-height: 64px; font-size: 1.1875rem; text-decoration: none; }
+.lantern { display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 60px; padding: 4px 14px; border: 2.5px solid #253653; border-radius: 20px; background: #fff0c4; color: #253653; font-weight: 800; text-decoration: none; }
+
+.open { width: min(26rem, 100vw - 24px); max-height: calc(100dvh - 24px); padding: 0; border: 3px solid #253653; border-radius: 18px; background: #fffdf5; color: #253653; }
+.open::backdrop { background: rgba(37, 54, 83, .6); }
+.sheet, .card { display: flex; flex-direction: column; gap: 10px; padding: 22px 18px 16px; background: repeating-linear-gradient(#fffdf5 0 31px, #d5e2f4 31px 32px); }
+.sheet { border-top: 10px solid #e8564a; }
+.card { border-top: 10px solid #4a7fc1; }
+.open a:global(.btn) { justify-content: center; text-decoration: none; }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0; font-weight: 800; }
+.stampBox { flex: none; display: grid; place-items: center; width: 40px; height: 46px; border: 2.5px dotted #253653; background: #cfe6ff; rotate: 4deg; }
+.words { margin: 0; font-size: 1.25rem; line-height: 32px; overflow-wrap: anywhere; white-space: pre-line; }
+.reply { align-self: flex-start; margin: 0; padding: 8px 14px; border: 2.5px dashed #9c1d55; border-radius: 14px; background: #fdeaf1; color: #7a1442; font-size: 1.2rem; font-weight: 800; rotate: -1.5deg; }
+.card blockquote { margin: 0; padding: 4px 10px; border-left: 4px solid #8fc3f2; background: #eef6fd; overflow-wrap: anywhere; }
+
+.told { width: 100%; max-width: 640px; margin: 8px auto 0; color: #253653; }
+.told h2 { margin: 8px 0; font-size: 1.2rem; }
+.told h3 { margin: 8px 0 6px; }
+.told ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.told li { display: flex; flex-wrap: wrap; gap: 10px; padding: 10px; border: 2px solid #253653; border-radius: 6px 18px 18px 6px; background: #fffdf5; }
+.told li > div:nth-of-type(1) { flex: 1 1 8rem; min-width: 0; }
+.told li > div:has([role="group"]) { flex-basis: 100%; }
+.told p { margin: 4px 0; overflow-wrap: anywhere; }
+.stamp { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border: 2px dashed #9c1d55; border-radius: 10px; background: #fdeaf1; color: #7a1442; font-weight: 800; rotate: -1.5deg; }
+.more { margin-top: 12px; }
+@media (prefers-reduced-motion: no-preference) {
+  .letters button {
+    transition: transform var(--dur-fast, 180ms) var(--ease-out-soft, cubic-bezier(0.22, 1, 0.36, 1));
+  }
+  .letters button:hover,
+  .letters button:focus-visible {
+    transform: translate3d(0, -3px, 0);
+  }
+  .letters button:active {
+    transform: translate3d(0, 0, 0) scale(0.98);
+  }
+  .flap {
+    transform-box: fill-box;
+    transform-origin: top center;
+    transition: transform var(--dur-med, 240ms) var(--ease-out-soft, cubic-bezier(0.22, 1, 0.36, 1));
+  }
+  .letters button:hover .flap,
+  .letters button:focus-visible .flap {
+    transform: scaleY(0.82) translate3d(0, -1px, 0);
+  }
+  .heart {
+    transform-box: fill-box;
+    transform-origin: center;
+    transition: transform var(--dur-med, 240ms) var(--ease-out-soft, cubic-bezier(0.22, 1, 0.36, 1));
+  }
+  .letters button:hover .heart,
+  .letters button:focus-visible .heart {
+    transform: translate3d(0, -4px, 0) scale(1.06);
+  }
+  .heartGlow {
+    transition: opacity var(--dur-med, 240ms) ease;
+  }
+  .letters li[data-new] .heartGlow {
+    animation: heartWarmGlow 3.2s ease-in-out infinite;
+  }
+  .letters li:not([data-new]) button:hover .heartGlow,
+  .letters li:not([data-new]) button:focus-visible .heartGlow {
+    opacity: .3;
+  }
+  .lantern {
+    transition: transform var(--dur-fast, 180ms) var(--ease-out-soft, cubic-bezier(0.22, 1, 0.36, 1));
+  }
+  .lantern:hover,
+  .lantern:focus-visible {
+    transform: translate3d(0, -2px, 0);
+  }
+  .open[open] {
+    transform-origin: top center;
+    animation: unfold 260ms var(--ease-out-soft, cubic-bezier(0.22, 1, 0.36, 1));
+  }
+  .open[open]::backdrop {
+    animation: mailBackdropIn 220ms ease-out;
+  }
+  @keyframes heartWarmGlow {
+    0%, 100% { opacity: 0.2; }
+    50% { opacity: 0.56; }
+  }
+  @keyframes unfold {
+    from {
+      opacity: 0;
+      transform: translate3d(0, 12px, 0) scale(0.95) scaleY(0.88);
+    }
+    to {
+      opacity: 1;
+      transform: translate3d(0, 0, 0) scale(1) scaleY(1);
+    }
+  }
+  @keyframes mailBackdropIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+}

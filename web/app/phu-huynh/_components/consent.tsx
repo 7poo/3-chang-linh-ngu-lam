@@ -83,3 +83,55 @@ export function JournalConsent({ on, disabled, name, onChange }: { on: boolean; 
     </div>
   );
 }
+
+/** docs/33 mục 6: "Lạc nhớ khi chơi". Mặc định tắt; tắt thì máy chủ xóa nên hỏi lại trước. AI chỉ hiện khi máy chủ bật. */
+export function CompanionConsent({ on, disabled, name, onChange }: { on: boolean; disabled?: boolean; name: string; onChange(next: boolean): void | Promise<void> }) {
+  const [asking, setAsking] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const run = async (next: boolean) => { setBusy(true); try { await onChange(next); } finally { setBusy(false); setAsking(false); } };
+  return (
+    <div data-companion-consent="">
+      <IconToggle icon="heart" label="Nhớ khi chơi" checked={on} pending={busy}
+        onChange={(next) => { if (disabled || busy) return; if (next) void run(true); else setAsking(true); }}
+        info={<>
+          <p>Lạc nhớ truyện đang dở, câu đố đã gặp, vài điều con thích, cách bày phòng và tranh con vẽ. Không nhớ tâm sự.</p>
+          <p>Ba mẹ không xem được phòng và tranh của con.</p>
+          <p className="muted">Khi tắt: {name} vẫn chơi được, Lạc quên hết.</p>
+        </>} />
+      {asking && (
+        <div className={j.ask} role="group" aria-label="Tắt nhớ khi chơi" onKeyDown={(e) => { if (e.key === "Escape") setAsking(false); }}>
+          <p><strong>Tắt là xóa.</strong> Truyện đã chơi, phòng, tranh và điều Lạc nhớ về con sẽ mất.</p>
+          <div className="row">
+            <button type="button" className="btn primary" autoFocus onClick={() => setAsking(false)}>Giữ lại</button>
+            <button type="button" className="btn danger" disabled={busy} onClick={() => void run(false)}>Tắt và xóa</button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function CompanionAiConsent({ on, disabled, onChange }: { on: boolean; disabled?: boolean; onChange(next: boolean): void | Promise<void> }) {
+  const [busy, setBusy] = useState(false);
+  return (
+    <IconToggle icon="message" label="AI khi chơi" checked={on} pending={busy}
+      onChange={async (next) => { if (disabled || busy) return; setBusy(true); try { await onChange(next); } finally { setBusy(false); } }}
+      info={<>
+        <p>Câu con viết trong truyện và câu hỏi “vì sao” được gửi tới nhà cung cấp AI ở nước ngoài. Không gửi tâm sự.</p>
+        <p className="muted">Khi tắt: Lạc dùng câu soạn sẵn.</p>
+      </>} />
+  );
+}
+
+/** docs/36 mục 9: gửi câu hỏi bài và ảnh đề cho công ty AI. Mục đích riêng, mặc định tắt; chỉ hiện khi máy chủ bật AI. */
+export function TutorAiConsent({ on, disabled, onChange }: { on: boolean; disabled?: boolean; onChange(next: boolean): void | Promise<void> }) {
+  const [busy, setBusy] = useState(false);
+  return (
+    <IconToggle icon="bulb" label="AI giảng bài" checked={on} pending={busy}
+      onChange={async (next) => { if (disabled || busy) return; setBusy(true); try { await onChange(next); } finally { setBusy(false); } }}
+      info={<>
+        <p>Câu hỏi bài và ảnh đề được gửi tới Claude của Anthropic, có thể ở nước ngoài. Không gửi tên con. AI là máy, có thể sai.</p>
+        <p className="muted">Khi tắt: Lạc vẫn giảng các bài có sẵn.</p>
+      </>} />
+  );
+}

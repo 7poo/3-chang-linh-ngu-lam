@@ -103,21 +103,25 @@ def main():
             # ---------- trang việc chưa bắt đầu: chọn, đổi, bỏ ----------
             go(K, f"/viec-hom-nay/{math}")
             chips = K.locator("button[data-plan]")
-            check("Trang việc: sáu thời điểm có hình, nút >= 48px, bắt đầu được mà không cần chọn",
-                  chips.count() == 6 and K.locator("button[data-plan] img").count() == 6 and small_targets(K, "button[data-plan]") == 0 and K.get_by_role("button", name="Bắt đầu", exact=True).is_enabled())
+            later = K.get_by_role("button", name="Hẹn lúc khác")
+            check("Trang việc: bắt đầu được mà không cần chọn giờ; chỉ có một nút 'Hẹn lúc khác'",
+                  chips.count() == 0 and later.count() == 1 and K.get_by_role("button", name="Bắt đầu", exact=True).is_enabled())
+            later.click(); K.wait_for_timeout(300)
+            check("Màn hẹn: tiêu điểm tới câu hỏi, sáu thời điểm có hình, nút >= 48px",
+                  K.evaluate("document.activeElement.innerText") == "Con làm lúc nào?" and chips.count() == 6 and K.locator("button[data-plan] img").count() == 6 and small_targets(K, "button[data-plan]") == 0)
             shot(K, "1-chon-luc")
             K.locator("button[data-plan=after_dinner]").focus(); K.keyboard.press("Enter")
             line = K.get_by_test_id("plan-line"); line.wait_for(timeout=10000); K.wait_for_timeout(300)
             check("Bàn phím: chọn 'Ăn tối xong' thành câu, lưu ở máy chủ, tiêu điểm tới 'Đổi lúc khác'",
-                  line.inner_text().strip() == "Khi ăn tối xong, thì tớ ôn bảng nhân." and get(math)["plan"] == "after_dinner" and "Đổi lúc khác" in K.evaluate("document.activeElement.innerText"), line.inner_text())
+                  line.inner_text().strip() == "Khi ăn tối xong, thì tớ ôn bảng nhân." and get(math)["plan"] == "after_dinner" and K.evaluate("document.activeElement.getAttribute('aria-label')") == "Đổi lúc khác", line.inner_text())
             shot(K, "2-da-hen")
             K.get_by_role("button", name="Đổi lúc khác").click(); K.locator("button[data-plan=after_bath]").click(); K.wait_for_timeout(900)
             check("Đổi được", get(math)["plan"] == "after_bath" and "Khi tắm xong" in K.get_by_test_id("plan-line").inner_text())
             K.get_by_role("button", name="Bỏ kế hoạch").click(); K.wait_for_timeout(900)
-            check("Bỏ kế hoạch được, sáu hình hiện lại", "plan" not in get(math) and K.locator("button[data-plan]").count() == 6 and K.get_by_test_id("plan-line").count() == 0)
-            K.locator("button[data-plan=after_dinner]").click(); K.wait_for_timeout(900)
+            check("Bỏ kế hoạch được, nút 'Hẹn lúc khác' hiện lại", "plan" not in get(math) and later.count() == 1 and K.get_by_test_id("plan-line").count() == 0)
+            later.click(); K.locator("button[data-plan=after_dinner]").click(); K.wait_for_timeout(900)
             go(K, f"/viec-hom-nay/{read}")
-            K.locator("button[data-plan=after_school]").click(); K.wait_for_timeout(900)
+            later.click(); K.locator("button[data-plan=after_school]").click(); K.wait_for_timeout(900)
             rest = give("Gấp chăn màn")
 
             # ---------- màn Việc ----------
@@ -160,17 +164,18 @@ def main():
                   cards.count() == 4 and "viec_nha" in cards.first.get_attribute("class") and len({c.split("_", 1)[0] for c in cards.locator("img").evaluate_all("els => els.map(e => e.alt)")}) >= 2,
                   cards.first.inner_text())
             cards.first.click(); K.wait_for_timeout(400)
-            K.locator("button[data-plan=weekend]").click(); K.wait_for_timeout(300)
-            check("Mở thẻ: chọn thời điểm thì thấy câu, chưa tạo việc", "Khi tới cuối tuần, thì tớ" in K.get_by_test_id("plan-line").inner_text() and K.locator("button[data-plan=weekend]").get_attribute("aria-pressed") == "true")
-            shot(K, "5-tu-chon-hen")
+            check("Mở thẻ: không chọn giờ ở đây, chưa tạo việc", K.locator("button[data-plan]").count() == 0 and K.get_by_role("button", name="Tớ làm việc này").count() == 1)
             K.get_by_role("button", name="Tớ làm việc này").click()
             K.wait_for_url(lambda u: "/viec-hom-nay/tsk_" in u, timeout=15000); K.wait_for_load_state("networkidle"); K.wait_for_timeout(900)
             own = K.url.rsplit("/", 1)[-1]
-            check("Nhận việc kèm kế hoạch", get(own)["plan"] == "weekend" and "Khi tới cuối tuần" in K.get_by_test_id("plan-line").inner_text())
+            check("Nhận việc chưa kèm kế hoạch", "plan" not in get(own))
+            later.click(); K.locator("button[data-plan=weekend]").click(); K.wait_for_timeout(900)
+            check("Hẹn ở trang của việc", get(own)["plan"] == "weekend" and "Khi tới cuối tuần" in K.get_by_test_id("plan-line").inner_text())
+            shot(K, "5-tu-chon-hen")
             go(K, "/viec-hom-nay/tu-chon?loai=doc")
             check("?loai= hợp lệ thì lọc đúng loại", K.locator("[data-card].x, [data-card]").count() >= 1 and all("doc" in c for c in K.locator("[data-card]").evaluate_all("els => els.map(e => e.className)")))
             go(K, "/viec-hom-nay/tu-chon?loai=%3Cscript%3E")
-            check("?loai= lạ thì coi như không lọc", K.locator("[data-card]").count() == 4 and K.get_by_role("button", name="Tất cả").get_attribute("aria-pressed") == "true")
+            check("?loai= lạ thì coi như không lọc", K.locator("[data-card]").count() == 4 and K.get_by_role("button", name="Xem tất cả").count() == 0)
 
             # ---------- Nhìn lại, Điều tớ thích ----------
             st, d = api(kc, "POST", "/api/journal/mine", {"kind": "reflection", "try": "Con muốn trồng cây đậu."}, key())
@@ -183,8 +188,10 @@ def main():
             seek.click(); K.wait_for_url(BASE + "/viec-hom-nay/tu-chon", timeout=15000)
             check("Dẫn tới Tự chọn việc, không lọc theo câu con viết", True)
             go(K, "/tien-bo/thich", 1300)
-            item = K.locator("a[data-like^=viec-]")
-            check("Kệ: việc đã thích là lối tới loại đó", item.count() == 1 and item.get_attribute("href") == "/viec-hom-nay/tu-chon?loai=viec_nha")
+            item = K.locator("button[data-type=task]")  # docs/34: /tien-bo/thich là Kệ lọc "Tớ thích"
+            item.first.click(); again = K.locator("[data-zoom] [data-again]")
+            check("Kệ: việc đã thích là lối tới loại đó", item.count() == 1 and again.get_attribute("href") == "/viec-hom-nay/tu-chon?loai=viec_nha")
+            K.keyboard.press("Escape")
             shot(K, "7-thich")
 
             # ---------- 360px, chữ 200%, giảm chuyển động ----------

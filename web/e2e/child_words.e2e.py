@@ -7,6 +7,7 @@ Tự mở `next start` cổng 3492. Ảnh chụp 4 kích thước vào docs/repo
 Cách đếm từ: bộ đếm chuẩn e2e/_wordcount.py (văn bản nhìn thấy gồm thanh điều hướng; bỏ sr-only, aria-hidden, aria-label, nội dung gấp).
 """
 import os, secrets, subprocess, sys, tempfile, time, urllib.request
+from datetime import date, timedelta
 from playwright.sync_api import sync_playwright
 from _wordcount import count_words  # bộ đếm chữ chuẩn dùng chung (docs/23, bảng kiểm)
 
@@ -87,13 +88,13 @@ def main():
             go(C, "/", 1200)
             first_screen = C.evaluate("""() => { const nav = document.querySelector('.rail').getBoundingClientRect().top;
               const vis = (s) => { const e = document.querySelector(s); if (!e) return false; const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= nav + 1; };
-              return { lac: vis('img.lac'), task: vis('[data-testid=home-task]'), ask: vis('main a[href="/hoi-bai"]') }; }""")
-            check("Nhà: thấy Lạc, việc ưu tiên và nút hỏi bài ngay khi mở (390x844)", all(first_screen.values()), str(first_screen))
-            check("Nhà: không đoạn hướng dẫn dài (không câu > 12 từ)", C.evaluate("""() => [...document.querySelectorAll('main p, main span, main a')].every(e => e.children.length > 0 || e.textContent.trim().split(/\\s+/).length <= 12)"""))
+              return { lac: vis('img.lac'), task: vis('[data-testid=home-task]'), invite: vis('[data-testid=invite]') }; }""")
+            check("Nhà: thấy Lạc, lời rủ và việc ưu tiên ngay khi mở (390x844)", all(first_screen.values()), str(first_screen))
+            check("Nhà: không đoạn hướng dẫn dài (không câu > 12 từ; câu Lạc rủ <= 16 tiếng, docs/33)", C.evaluate("""() => [...document.querySelectorAll('main p, main span, main a')].every(e => e.children.length > 0 || e.textContent.trim().split(/\\s+/).length <= (e.closest('[data-testid=invite]') ? 16 : 12))"""))
             lac_w = C.evaluate("document.querySelector('img.lac').getBoundingClientRect().width")
             check("Nhà: Lạc 128-144px", 126 <= lac_w <= 146, f"{lac_w:.0f}")
             cta = C.evaluate("getComputedStyle(document.querySelector('[data-testid=home-task]')).backgroundColor")
-            check("Nhà: đúng một khối nền đặc làm nút chính (việc ưu tiên), lối Hỏi bài là nút nhẹ khi có việc", cta != "rgba(0, 0, 0, 0)" and C.locator("main a[href='/hoi-bai']").evaluate("e => getComputedStyle(e).backgroundColor") != cta)
+            check("Nhà: đúng một khối nền đặc làm nút chính (việc ưu tiên), nút của lời rủ không tranh màu", cta != "rgba(0, 0, 0, 0)" and all(x != cta for x in C.locator("[data-testid=invite] a, [data-testid=invite] button").evaluate_all("es => es.map(e => getComputedStyle(e).backgroundColor)")))
             tid = (C.locator("[data-testid=home-task]").get_attribute("href") or "").rsplit("/", 1)[-1]
             st0 = ctx.request.get(BASE + f"/api/tasks/{tid}").json()
             C.locator("[data-testid=home-task]").click(); C.wait_for_load_state("networkidle"); C.wait_for_timeout(900)
@@ -108,6 +109,7 @@ def main():
             check("Việc: không render hàng loạt lịch sử mặc định (<= 4 việc hiện khi gấp)", vis_rows <= 4, f"{vis_rows} hàng hiện")
             heads = [t for t in C.evaluate("[...document.querySelectorAll('button[aria-expanded]')].map(b => b.innerText.replace(/\\s+/g, ' '))")]
             check("Việc: có nhóm gấp 'Ba mẹ duyệt' và KHÔNG khoe tổng số (docs/30)", any("Ba mẹ duyệt" in h and not any(c.isdigit() for c in h) for h in heads), str(heads))
+            C.get_by_role("button", name="Việc khác", exact=True).click(); C.wait_for_timeout(300)  # docs/32 6.2
             C.get_by_role("button", name="Ba mẹ duyệt").first.click(); C.wait_for_timeout(400)
             conf_rows = C.evaluate("(() => { const b = [...document.querySelectorAll('button[aria-expanded]')].find(x => x.innerText.includes('Ba mẹ duyệt')); return b.nextElementSibling.querySelectorAll('li').length; })()")
             check("Việc: mở nhóm Ba mẹ duyệt hiện tối đa 5 hàng + nút 'Xem thêm' (không ghi số còn lại)", conf_rows <= 5 and C.get_by_role("button", name="Xem thêm", exact=True).count() == (1 if conf_rows == 5 else 0), f"{conf_rows} hàng")
@@ -125,18 +127,31 @@ def main():
             go(C, "/chuan-bi-cap", 1200)
             prim = C.evaluate("[...document.querySelectorAll('main button, main a')].filter(e => e.checkVisibility() && getComputedStyle(e).backgroundColor === 'rgb(29, 78, 137)').length")
             check("Soạn cặp: không quá một nút nền đặc cạnh tranh", prim <= 1, f"{prim}")
-            C.locator("button", has_text="Tập thử").first.click(); C.wait_for_timeout(600)
-            wd = count_words(C); words = wd["ui_words"]
-            if os.environ.get("LAC_E2E_DEBUG"): print("tap-thu", wd)
-            check(f"Soạn cặp (tập thử): {words} từ (<= 35)", words <= 35)
-            check("Soạn cặp (tập thử): chip trung tính 'Chỉ tập thử' xuyên suốt", "Chỉ tập thử" in C.inner_text("main"))
-            C.screenshot(path=os.path.join(OUT, "soan-cap-tap-thu-390x844.png"), full_page=False)
-            tiles = C.locator("button[aria-pressed]")
-            for i in range(tiles.count()): tiles.nth(i).click(); C.wait_for_timeout(150)
-            C.wait_for_timeout(300)
-            C.screenshot(path=os.path.join(OUT, "soan-cap-xong-390x844.png"), full_page=False)
-            C.get_by_role("button", name="Xong lượt tập").click(); C.wait_for_timeout(500)
-            check("Soạn cặp: xong lượt tập chỉ báo trong máy (không có nút/văn bản xác nhận của ba mẹ)", "xác nhận" not in C.inner_text("main").lower())
+            # docs/32 6.6: bỏ "Tập thử". Đo ngân sách chữ ở trạng thái đang soạn và đủ đồ; soạn cặp không được tự đổi việc hay giả xác nhận của ba mẹ.
+            check("Soạn cặp: không còn chế độ tập thử", "tập thử" not in C.inner_text("main").lower())
+            cap_state = lambda: sorted((t["id"], t["status"], t["version"]) for t in ctx.request.get(BASE + f"/api/tasks?from={date.today() - timedelta(days=15)}&to={date.today() + timedelta(days=15)}").json()["tasks"] if t["kind"] == "cap")
+            before = cap_state()
+            if C.get_by_role("button", name="Toán", exact=True).count():
+                C.get_by_role("button", name="Toán", exact=True).click(); C.get_by_role("button", name="Thể dục", exact=True).click()
+                C.get_by_role("button", name="Xong", exact=True).click(); C.wait_for_timeout(900)
+            tiles = C.locator("main section[aria-label='Cặp ngày mai'] button[aria-pressed]")
+            if tiles.count():  # mai là Chủ nhật thì không có đồ để soạn
+                words = count_words(C)["ui_words"]
+                check(f"Soạn cặp (đang soạn): {words} từ (<= 35)", words <= 35)
+                C.screenshot(path=os.path.join(OUT, "soan-cap-dang-soan-390x844.png"), full_page=False)
+                for i in range(tiles.count()):
+                    if tiles.nth(i).get_attribute("aria-pressed") != "true": tiles.nth(i).click(); C.wait_for_timeout(150)
+                C.wait_for_timeout(900)
+                words = count_words(C)["ui_words"]
+                # Trạng thái đủ đồ chưa từng có ngân sách chữ: chỉ ghi số đo, không đặt trần mới ở đây.
+                print(f"ĐO (không chấm) Soạn cặp đủ đồ: {words} từ")
+                if os.environ.get("LAC_E2E_DEBUG"): print("du-do", count_words(C))
+                check("Soạn cặp: soạn hết thì báo đủ đồ", "đủ đồ" in C.inner_text("main"))
+                C.screenshot(path=os.path.join(OUT, "soan-cap-xong-390x844.png"), full_page=False)
+            else:
+                print("BỎ QUA: mai nghỉ học, không đo trạng thái đang soạn")
+            check("Soạn cặp: soạn đủ chỉ báo trong máy (không có nút/văn bản xác nhận của ba mẹ)", "xác nhận" not in C.inner_text("main").lower())
+            check("Soạn cặp: soạn đủ không đổi trạng thái việc soạn cặp nào", len(before) > 0 and cap_state() == before, f"{len(before)} việc cặp")
             b.close()
     finally:
         stop_server(srv)

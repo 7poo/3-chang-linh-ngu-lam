@@ -1,12 +1,12 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Icon, type IconName } from "@/components/Icon";
 import { Lac } from "@/components/Lac";
 import { Skeleton } from "@/components/ui";
 import { useStore, type Child } from "@/lib/store";
-import { ConsentToggles, JournalConsent, TOGGLES } from "../_components/consent";
+import { CompanionAiConsent, CompanionConsent, ConsentToggles, JournalConsent, TOGGLES, TutorAiConsent } from "../_components/consent";
 import a from "../phA.module.css";
 
 /** Một hàng cài đặt cao >= 60px: biểu tượng, nhãn ngắn, mũi tên. */
@@ -16,12 +16,17 @@ function NavRow({ icon, label, href, onClick }: { icon: IconName; label: string;
 }
 
 export default function ParentProfile() {
-  const { child, consent, updateChild, setConsent, ready, mode, busy, children: kids, activeChildId, logout } = useStore();
+  const { child, consent, updateChild, setConsent, ready, mode, busy, children: kids, activeChildId, logout, api } = useStore();
   const router = useRouter();
   const demo = mode === "demo";
   const activeKid = kids.find((k) => k.id === activeChildId);
   const [status, setStatus] = useState("");
   const [outErr, setOutErr] = useState("");
+  const [aiOn, setAiOn] = useState(false);
+  useEffect(() => {
+    if (demo || !activeChildId) return;
+    api.consentState(activeChildId).then((r) => setAiOn(!!r.ai_available), () => setAiOn(false));
+  }, [api, demo, activeChildId]);
   if (!ready) return <Skeleton label="Đang mở…" rows={3} />;
 
   const name = child.nickname;
@@ -60,9 +65,21 @@ export default function ParentProfile() {
           const failed = await setConsent({ growthJournal: v });
           setStatus(failed ?? (v ? "Đã bật Sổ lớn lên." : "Đã tắt Sổ lớn lên và xóa chuyện đã ghi."));
         }} />
+        <CompanionConsent name={name} on={!!consent.companion} disabled={busy} onChange={async (v) => {
+          const failed = await setConsent({ companion: v });
+          setStatus(failed ?? (v ? "Đã bật Nhớ khi chơi. Giao máy lại cho con." : "Đã tắt và xóa điều Lạc nhớ. Giao máy lại cho con."));
+        }} />
+        {aiOn && <CompanionAiConsent on={!!consent.companionAi} disabled={busy} onChange={async (v) => {
+          const failed = await setConsent({ companionAi: v });
+          setStatus(failed ?? `Đã ${v ? "bật" : "tắt"} AI khi chơi. Giao máy lại cho con.`);
+        }} />}
+        {aiOn && <TutorAiConsent on={!!consent.tutorAi} disabled={busy} onChange={async (v) => {
+          const failed = await setConsent({ tutorAi: v });
+          setStatus(failed ?? `Đã ${v ? "bật" : "tắt"} AI giảng bài. Giao máy lại cho con.`);
+        }} />}
       </ConsentToggles>
       <p role="status" className={a.status}>{status}</p>
-      <div className={a.list}>
+      <div className={a.pairList}>
         <NavRow icon="trash" label="Dữ liệu" href="/phu-huynh/ho-so/du-lieu" />
         {!demo && <NavRow icon="logout" label="Đăng xuất" onClick={async () => { setOutErr(""); const failed = await logout(); if (failed) setOutErr(failed); else router.replace("/phu-huynh/dang-nhap"); }} />}
       </div>

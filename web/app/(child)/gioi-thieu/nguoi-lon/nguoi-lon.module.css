@@ -1,3 +1,8 @@
 .box { display: grid; justify-items: center; gap: 16px; padding: 28px 16px; text-align: center; background: var(--card, #fff); border-radius: 24px; }
 .pic { width: min(52vw, 220px); height: auto; }
 .say { margin: 0; font-size: clamp(1.6rem, 6vw, 2rem); line-height: 1.25; }
+.page > :global(.btn) { min-height: 64px; font-size: 1.1875rem; }
+.page > .call { flex-direction: column; gap: 0; }
+.call strong { font-size: 1.25rem; }
+.call span { font-size: 1rem; font-weight: 600; }
+.note { margin: 0; text-align: center; font-weight: 700; }

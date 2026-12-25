@@ -2,7 +2,8 @@
 // bản demo (NEXT_PUBLIC_LAC_MODE=demo) nạp riêng qua lib/lesson-demo.ts. Trình duyệt ở chế độ máy chủ KHÔNG import file này.
 import { bank, parsedItem, photos, type Item, type Skill } from "../../lib/math.ts";
 import { oneStepOf, parseMathProblem } from "../../lib/math-eval.ts";
-import type { AskAgainReason, ProblemGradingView } from "../../lib/grading-view.ts";
+import type { AskAgainReason, ProblemGradingView, TwoStepSplit } from "../../lib/grading-view.ts";
+import { splitTwoStep } from "./two-step.ts";
 import { hints, understandingCheck, shownHints } from "./lesson-content.ts";
 
 export type GradeStep = "plan" | "calc";
@@ -32,14 +33,14 @@ export const ASK_AGAIN_MESSAGE: Record<AskAgainReason, string> = {
 };
 
 export type ResolvedSpec = { scope: "bank" | "parsed"; item: Item };
-export type Resolution = { ok: true; spec: ResolvedSpec } | { ok: false; reason: AskAgainReason; message: string };
+export type Resolution = { ok: true; spec: ResolvedSpec } | { ok: false; reason: AskAgainReason; message: string; split?: TwoStepSplit };
 const refuse = (reason: AskAgainReason): Resolution => ({ ok: false, reason, message: ASK_AGAIN_MESSAGE[reason] });
 
 /**
  * FIX-00 mục 4: MỘT nơi duy nhất quyết định đề này chấm được không và chấm theo phép tính nào (lessonAction, appendEvent, verifyClientObservation).
  * - `bankItemId` do máy chủ cấp lúc tạo đề và đề đúng nguyên văn bài trong kho: scope "bank" (nguồn chuẩn).
  * - Còn lại (gõ tay, ảnh, kể cả gõ trùng chữ trong kho): scope "parsed", chỉ là bằng chứng hỗ trợ.
- * Đề hai bước và chia có dư chưa chấm ở Chặng 1: two_step_pending, không đoán.
+ * Đề hai bước và chia có dư: two_step_pending, không đoán. Hai bước tách được chắc chắn thì kèm `split` (hai đề một bước).
  */
 export function resolveProblemSpec(text: string, bankItemId?: string | null): Resolution {
   if (bankItemId) {
@@ -51,13 +52,16 @@ export function resolveProblemSpec(text: string, bankItemId?: string | null): Re
   const parsed = parseMathProblem(text);
   if (parsed.status !== "ok") return refuse(parsed.reason);
   const step = oneStepOf(parsed.problem);
-  if (!step) return refuse("two_step_pending");
+  if (!step) {
+    const split = splitTwoStep(text, parsed.problem);
+    return { ...refuse("two_step_pending"), ...(split ? { split } : {}) };
+  }
   return { ok: true, spec: { scope: "parsed", item: parsedItem(text, step.op, step.a, step.b, step.result) } };
 }
 
 /** Bản gửi cho trình duyệt: KHÔNG có phép tính đúng, biểu thức hay kết quả. Đề tự nhập dùng nhãn chung để nhãn không lộ phép tính. */
 export function gradingView(r: Resolution): ProblemGradingView {
-  if (!r.ok) return { gradable: false, reason: r.reason, message: r.message };
+  if (!r.ok) return { gradable: false, reason: r.reason, message: r.message, ...(r.split ? { split: r.split } : {}) };
   const { scope, item } = r.spec;
   return {
     gradable: true, scope, level: item.level,

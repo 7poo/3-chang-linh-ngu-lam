@@ -55,13 +55,11 @@ def login(C):
 
 
 def type_problem(C, text):
-    C.goto(BASE + "/hoi-bai"); C.wait_for_load_state("networkidle"); C.wait_for_timeout(700)
-    C.get_by_role("button", name="Gõ đề").click(); C.wait_for_timeout(300)
+    C.goto(BASE + "/hoi-bai/luyen?go=1"); C.wait_for_load_state("networkidle"); C.wait_for_timeout(700)
     C.locator("textarea").fill(text)
-    C.get_by_role("button", name="Xem lại đề").click(); C.wait_for_timeout(400)
-    C.get_by_role("button", name="Đúng", exact=True).click(); C.wait_for_timeout(1800)
-    if C.get_by_role("button", name="Con hiểu rồi").count():  # docs/31: đề có lời văn thì qua bước đọc hiểu trước
-        C.get_by_role("button", name="Con hiểu rồi").click(); C.wait_for_timeout(500)
+    C.get_by_role("button", name="Xong", exact=True).click(); C.wait_for_timeout(1800)  # docs/32: đề tự gõ vào bài luôn
+    if C.get_by_role("button", name="Bỏ qua", exact=True).count():  # docs/31: đề có lời văn thì qua bước đọc hiểu trước
+        C.get_by_role("button", name="Bỏ qua", exact=True).click(); C.wait_for_timeout(500)
 
 
 def solve(C, op_name, answer, label):
@@ -92,7 +90,7 @@ def main():
             check("Toán 1 bước: đề tự gõ (trừ) mở thẳng màn giải, không báo 'chưa chắc đề'", "Mình chưa chắc" not in C.inner_text("main") and C.get_by_role("button", name="Trừ").count() == 1)
             check("Toán 1 bước: có đủ bốn phép Cộng, Trừ, Nhân, Chia", all(C.get_by_role("button", name=n).count() == 1 for n in ("Cộng", "Trừ", "Nhân", "Chia")))
             C.get_by_role("button", name="Gợi ý", exact=True).click(); C.wait_for_timeout(900)
-            hint = C.locator("[data-testid=hint] p").inner_text() if C.locator("[data-testid=hint] p").count() else ""
+            hint = " ".join(C.locator("[data-testid=hint] > span:not(.sr-only)").all_inner_texts())  # docs/34: gợi ý nằm trong câu của Lạc
             check("Toán 1 bước: gợi ý mức 1 có và không quá 8 từ", hint and len(hint.split()) <= 8, hint)
             solve(C, "Trừ", 9, "Trừ 15 − 6")
             C.get_by_role("button", name="Xong rồi").click(); C.wait_for_timeout(800)
@@ -115,12 +113,12 @@ def main():
             # 4) đề 2 bước: máy chủ báo chưa chấm được; một CTA chính "Xem đề mẫu"
             for vw, vh in ((390, 844), (360, 780)):
                 C.set_viewport_size({"width": vw, "height": vh})
-                type_problem(C, "Lan có 12 bút, Mai có nhiều hơn Lan 5 bút. Hỏi cả hai bạn có tất cả bao nhiêu bút?")
+                type_problem(C, "17 : 5")  # docs/34 6.6: đề lời văn hai bước đã được tách; màn thoát này còn cho chia có dư
                 txt = C.inner_text("main")
                 check(f"Đề 2 bước @{vw}x{vh}: hiện lời của máy chủ, không phải câu cứng 'Mình chưa chắc đề này'", "Bài hai bước" in txt and "Mình chưa chắc đề này" not in txt, txt[:90].replace("\n", " | "))
                 ctas = C.evaluate("() => [...document.querySelectorAll('main [data-cta], [data-cta]')].filter(e => e.checkVisibility()).map(e => e.innerText.trim())")
                 check(f"Đề 2 bước @{vw}x{vh}: đúng MỘT CTA chính là 'Xem đề mẫu'", ctas == ["Xem đề mẫu"], str(ctas))
-                check(f"Đề 2 bước @{vw}x{vh}: có nút phụ 'Gọi người lớn' và 'Sửa đề'", C.get_by_role("button", name="Gọi người lớn").count() >= 1 and C.get_by_role("button", name="Sửa đề").count() == 1)
+                check(f"Đề 2 bước @{vw}x{vh}: có lối 'Tìm người lớn' và nút 'Sửa đề'", C.get_by_role("button", name="Tìm người lớn").count() >= 1 and C.get_by_role("button", name="Sửa đề").count() == 1)
                 words = count_words(C, user_selectors=['.question', '[aria-label="Bàn phím số"]'])["ui_words"]
                 h = C.evaluate("document.documentElement.scrollHeight")
                 check(f"Đề 2 bước @{vw}x{vh}: ngân sách chữ ({words} từ <= 24) và cao {h}px <= 1,5 màn", words <= 24 and h <= vh * 1.5)
@@ -130,7 +128,7 @@ def main():
                 check(f"Đề 2 bước @{vw}x{vh}: sửa đề mà vẫn chưa chấm được thì quay lại đúng màn thoát, CTA vẫn 'Xem đề mẫu'", C.get_by_role("button", name="Xem đề mẫu").count() == 1)
                 C.get_by_role("button", name="Xem đề mẫu").click(); C.wait_for_timeout(500)
                 check(f"Đề 2 bước @{vw}x{vh}: 'Xem đề mẫu' mở danh sách đề mẫu", "Chọn một đề" in C.inner_text("main"))
-                C.goto(BASE + "/hoi-bai"); C.wait_for_timeout(500)
+                C.goto(BASE + "/hoi-bai/luyen"); C.wait_for_timeout(500)
 
             # 5) chia có dư: cũng chưa chấm, không đoán
             C.set_viewport_size({"width": 390, "height": 844})
@@ -138,11 +136,11 @@ def main():
             check("Chia có dư: máy chủ báo bài hai bước/có dư, không mở màn giải", "Bài hai bước" in C.inner_text("main") and C.get_by_role("button", name="Chia").count() == 0)
 
             # 6) đề mẫu chia (E) chấm được
-            C.goto(BASE + "/hoi-bai"); C.wait_for_timeout(600)
+            C.goto(BASE + "/hoi-bai/luyen"); C.wait_for_timeout(600)
             C.get_by_role("button", name="Đề mẫu").click(); C.wait_for_timeout(500)
-            C.get_by_role("button", name="Có 24 quả cam, chia đều vào 4 hộp. Mỗi hộp có bao nhiêu quả cam?").click(); C.wait_for_timeout(500)
-            C.get_by_role("button", name="Đúng", exact=True).click(); C.wait_for_timeout(1800)
-            C.get_by_role("button", name="Con hiểu rồi").click(); C.wait_for_timeout(500)
+            C.get_by_role("button", name="Có 24 quả cam, chia đều vào 4 hộp. Mỗi hộp có bao nhiêu quả cam?").click(); C.wait_for_timeout(1800)
+            check("Đề mẫu: chạm là vào bài luôn, không hỏi 'Đúng đề chưa'", C.get_by_role("button", name="Đúng", exact=True).count() == 0 and C.get_by_role("button", name="Bỏ qua", exact=True).count() == 1)
+            C.get_by_role("button", name="Bỏ qua", exact=True).click(); C.wait_for_timeout(500)
             check("Đề mẫu chia: mở màn giải", C.get_by_role("button", name="Chia").count() == 1)
             b.close()
     finally:

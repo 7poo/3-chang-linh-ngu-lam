@@ -3,6 +3,7 @@ import { opOf, type Operation } from "../../lib/activity-series.ts";
 import { shiftDay, type ApiProfile } from "../../lib/api.ts";
 import { CATEGORY_INFO, categoryOf, type TaskCategory } from "../../lib/task-catalog.ts";
 import type { Task } from "../../lib/tasks.ts";
+import { taskArt } from "../../lib/task-art.ts";
 
 const WD = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
 const at = (day: string) => new Date(`${day}T00:00:00`);
@@ -24,14 +25,18 @@ export function xLabel(day: string, index: number, count: number, range: 7 | 28)
   return index % 5 === 0 || index === count - 1 ? dateShort(day) : "";
 }
 
-// ---------- "Của tớ": vườn những điều bé đã làm ----------
+// ---------- "Của tớ": kệ những điều bé đã làm ----------
 
 /** Khung ngày hiện cho bé: bằng cửa sổ máy chủ trả việc cho bé (14 ngày trước) cộng hôm nay. */
 export const GARDEN_DAYS = 15;
 /** Loại việc thuộc việc học: tắt đồng ý hồ sơ học tập thì không đưa vào vườn. */
 const LEARNING: ReadonlySet<TaskCategory> = new Set<TaskCategory>(["hoc", "doc"]);
 export type GardenItem = {
-  id: string; day: string; type: "task" | "lesson"; art: string;
+  /** "drawing", "story", "note" (chuyện "Món tớ thích") do trang Kệ ghép thêm, không qua gardenDays. */
+  id: string; day: string; type: "task" | "lesson" | "drawing" | "story" | "note"; art: string;
+  /** Tên trên thẻ phóng to; ref là mã để đặt vào phòng. */
+  title?: string;
+  ref?: string;
   /** Tên loại việc (hoặc "Toán"): dùng cho nhãn đọc màn hình. */
   label: string;
   /** Bé làm gì, nói bằng lời của bé. */
@@ -58,7 +63,7 @@ export function gardenDays(tasks: Task[], profile: ApiProfile | null | undefined
     const reported = [...t.events].reverse().find((e) => e.type === "child_report_done");
     const day = reported ? new Date(reported.at).toLocaleDateString("en-CA") : t.dueDate;
     const info = CATEGORY_INFO[category];
-    items.push({ id: `task-${t.id}`, day, type: "task", art: info.art, label: info.label, say: `Tớ đã làm: ${t.title}`, op: null, note: t.feedback.at(-1)?.text ?? null });
+    items.push({ id: `task-${t.id}`, day, type: "task", ref: `viec:${t.id}`, title: t.title, art: taskArt(t), label: info.label, say: `Tớ đã làm: ${t.title}`, op: null, note: t.feedback.at(-1)?.text ?? null });
   }
   if (o.learning && profile) {
     // Máy chủ không gửi mã bài hay mã phiên cho bé. Một bài có nhiều nhất một kết quả ở mỗi bước (PLAN, CALC), nên số bài
@@ -78,12 +83,21 @@ export function gardenDays(tasks: Task[], profile: ApiProfile | null | undefined
       for (let i = 0; i < count; i++) items.push({ id: `lesson-${key}-${i}`, day: g.day, type: "lesson", art: "math-blocks", label: "Toán", say, op: g.op, note: null });
     }
   }
+  return groupDays(items.filter((i) => i.day >= from && i.day <= today));
+}
+
+const groupDays = (items: GardenItem[]): GardenDay[] => {
   const byDay = new Map<string, GardenItem[]>();
-  for (const i of items) {
-    if (i.day < from || i.day > today) continue;
-    byDay.set(i.day, [...(byDay.get(i.day) ?? []), i]);
-  }
+  for (const i of items) byDay.set(i.day, [...(byDay.get(i.day) ?? []), i]);
   return [...byDay].sort(([a], [b]) => b.localeCompare(a)).map(([day, list]) => ({ day, items: list }));
+};
+
+export const SHELF_FILTERS = ["tat-ca", "tranh", "truyen", "thich"] as const;
+export type ShelfFilter = (typeof SHELF_FILTERS)[number];
+/** Vật trên kệ: việc và bài trong vườn, cộng tranh, truyện, chuyện món thích (không giới hạn khung ngày); rồi lọc. */
+export function shelfDays(garden: GardenDay[], extra: GardenItem[], filter: ShelfFilter, liked: ReadonlySet<string>): GardenDay[] {
+  const all = [...extra, ...garden.flatMap((d) => d.items)];
+  return groupDays(all.filter((i) => filter === "tat-ca" || (filter === "tranh" ? i.type === "drawing" : filter === "truyen" ? i.type === "story" : i.type === "note" || liked.has(i.id))));
 }
 
 /** "Hôm nay", "Hôm qua", hoặc "T3 16/12". */

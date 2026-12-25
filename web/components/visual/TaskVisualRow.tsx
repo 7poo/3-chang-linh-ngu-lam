@@ -9,7 +9,7 @@ export function TaskVisualRow({ kind, category, title, date, chip, progress, com
 }) {
   const body = (
     <>
-      <img className={s.rowImg} src={illustrationSrc(taskIllustration({ kind, category }))} alt="" aria-hidden="true" />
+      <img className={s.rowImg} src={illustrationSrc(taskIllustration({ kind, category, title }))} alt="" aria-hidden="true" />
       <span className={s.rowMain}>
         <span className={s.rowTitle} title={title} data-user-text="">{title}</span>
         {!compact && date ? <span className={s.rowDate}>{date}</span> : null}

@@ -111,9 +111,9 @@ export function MonthCalendar({ view, events, today, dropped, narrow, onDay, onA
           {view.question && <>
             <h2>Hỏi con nhé</h2>
             <p className={m.ask}>{view.question.text}</p>
-            <p className={m.about}>Chuyện ngày {dayMonth(view.question.about.date)}: <span data-user-text="">{view.question.about.text}</span></p>
+            <p className={m.about}>{dayMonth(view.question.about.date)} · <span data-user-text="">{view.question.about.text}</span></p>
           </>}
-          {view.lastTry && <p className={m.about}>Tháng trước con muốn thử: <span data-user-text="">{view.lastTry}</span></p>}
+          {view.lastTry && <p className={m.about}>Tháng trước: <span data-user-text="">{view.lastTry}</span></p>}
           {view.reflection && (
             <dl className={m.back}>
               {([["happy", "Con vui vì"], ["hard", "Còn khó"], ["try", "Muốn thử"]] as const).map(([k, t]) => view.reflection!.answers[k] ? <div key={k}><dt>{t}</dt><dd data-user-text="">{view.reflection!.answers[k]}</dd></div> : null)}

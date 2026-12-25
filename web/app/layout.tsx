@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { StoreProvider } from "@/lib/store";
 import "./globals.css";
+import "./motion.css";
 
 export const metadata: Metadata = {
   title: "Lạc · Bạn đồng hành học tập",

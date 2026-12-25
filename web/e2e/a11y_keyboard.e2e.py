@@ -122,13 +122,13 @@ def main():
             check("Giao máy: Enter giao máy được, sang màn của con", True)
 
             # ---- Hỏi bài
-            page.goto(BASE + "/hoi-bai?on=1"); page.wait_for_load_state("networkidle"); page.wait_for_timeout(800)
+            page.goto(BASE + "/hoi-bai/luyen?on=1"); page.wait_for_load_state("networkidle"); page.wait_for_timeout(800)
             check("Hỏi bài: sau khi mở bài ôn, focus nằm trong vùng nội dung (không mất vị trí)", page.evaluate("document.activeElement !== document.body"), focused(page))
             page.get_by_role("button", name="Cộng").focus(); page.keyboard.press("Enter"); page.wait_for_timeout(900)
             check("Hỏi bài: chọn phép tính bằng Enter, focus không rơi về <body>", page.evaluate("document.activeElement !== document.body"), focused(page))
             inp = page.get_by_label("13 + 4 bằng bao nhiêu?")
             inp.focus(); page.keyboard.type("17"); page.keyboard.press("Enter"); page.wait_for_timeout(1000)
-            check("Hỏi bài: nhập số rồi Enter gửi được (sang bước tiếp)", page.get_by_text("Con tính đúng rồi").count() > 0 or page.get_by_text("Thử một câu nhỏ").count() > 0)
+            check("Hỏi bài: nhập số rồi Enter gửi được (sang bước tiếp)", page.get_by_text("Con tính đúng rồi").count() > 0 or page.get_by_text("Thử thêm").count() > 0)
             check("Hỏi bài: focus sau khi đổi bước không rơi về <body>", page.evaluate("document.activeElement !== document.body"), focused(page))
             order = []
             for _ in range(8):

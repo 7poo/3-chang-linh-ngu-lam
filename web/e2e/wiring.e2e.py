@@ -101,7 +101,7 @@ def main():
                 if r.url.endswith("/api/learning/events"): obs.append(json.loads(r.post_data))
                 if "/study-sessions/" in r.url and r.url.endswith("/events"): evs.append((r.post_data_json, r.headers.get("idempotency-key")))
             page.on("request", on_req)
-            page.goto(BASE + "/hoi-bai?on=1"); page.wait_for_load_state("networkidle")
+            page.goto(BASE + "/hoi-bai/luyen?on=1"); page.wait_for_load_state("networkidle")
             page.get_by_role("button", name="Cộng").click()
             page.wait_for_timeout(700)
             page.get_by_label("13 + 4 bằng bao nhiêu?").fill("17")
@@ -121,14 +121,12 @@ def main():
 
             # bài gõ tay: cùng đề nhưng nhập tay thì chỉ là hỗ trợ
             obs.clear()
-            page.goto(BASE + "/hoi-bai"); page.wait_for_load_state("networkidle")
-            page.get_by_role("button", name="Gõ đề").click()  # BE05: màn chọn cách hỏi trước, rồi mới tới ô nhập
-            page.locator("textarea").first.fill(QUESTION)
-            page.get_by_role("button", name="Xem lại đề").click()
-            page.get_by_role("button", name="Đúng", exact=True).click()
+            page.goto(BASE + "/hoi-bai/luyen?go=1"); page.wait_for_load_state("networkidle")
+            page.locator("textarea").first.fill(QUESTION)  # docs/32 6.5: chưa bật ảnh thì vào thẳng ô gõ đề
+            page.get_by_role("button", name="Xong", exact=True).click()  # đề tự gõ vào bài luôn, không hỏi "Đúng đề chưa"
             page.wait_for_timeout(1200)
             # docs/31: đề có lời văn qua bước đọc hiểu, bỏ qua được, rồi tới chọn phép tính
-            page.get_by_role("button", name="Con hiểu rồi").click()
+            page.get_by_role("button", name="Bỏ qua").click()
             page.get_by_role("button", name="Cộng").click()
             page.wait_for_timeout(1200)
             check("H-01: bài gõ tay vẫn gửi quan sát", len(obs) >= 1 and obs[0]["itemKey"].startswith("text-"), str(obs[:1]))
@@ -138,10 +136,10 @@ def main():
             check("H-01: bài gõ tay chỉ là hỗ trợ, không được tính", len(sup) >= 1 and not any(h["counted"] for h in sup), str([(h["source"], h["counted"]) for h in hist]))
 
             # ---- M-09: thử sai rồi bấm Dừng = dừng chủ động; thử sai rồi rời trang = bỏ dở
-            page.goto(BASE + "/hoi-bai?on=2"); page.wait_for_load_state("networkidle")
+            page.goto(BASE + "/hoi-bai/luyen?on=2"); page.wait_for_load_state("networkidle")
             page.get_by_role("button", name="Trừ").click(); page.wait_for_timeout(500)
             page.get_by_role("button", name="Dừng").first.click(); page.wait_for_timeout(1500)
-            page.goto(BASE + "/hoi-bai?on=3"); page.wait_for_load_state("networkidle")
+            page.goto(BASE + "/hoi-bai/luyen?on=3"); page.wait_for_load_state("networkidle")
             page.get_by_role("button", name="Trừ").click(); page.wait_for_timeout(500)
             page.goto(BASE + "/"); page.wait_for_timeout(1500)  # rời trang giữa chừng
             _, prof = api(ctx, "GET", f"/api/learning/{kids['Ann']}/profile?domain=math")

@@ -10,7 +10,8 @@
     "test": "node scripts/run-tests.mjs",
     "db:gen": "node scripts/gen-migrations.ts",
     "db:migrate": "node scripts/migrate.ts",
-    "seed:demo": "node scripts/seed-demo.ts"
+    "seed:demo": "node scripts/seed-demo.ts",
+    "voice": "node ../voice/server.mjs"
   },
   "dependencies": {
     "next": "^16.5.3",

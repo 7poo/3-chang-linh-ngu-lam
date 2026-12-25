@@ -289,7 +289,7 @@ test("R12: nâng DB có dữ liệu từ 910 lên 920: giữ dữ liệu, có c�
   run(old, "INSERT INTO children (id, family_id, nickname, age, created_at) VALUES ('c1', 'f1', 'Bé', 9, 1)");
   run(old, "INSERT INTO study_sessions (id, family_id, child_id, problem_key, problem_version, status, next_seq, access_epoch, started_at, expires_at) VALUES ('s1', 'f1', 'c1', 'k1', 1, 'active', 2, 0, 1, 9999999999999)");
   const applied = migrate(old);
-  assert.deepEqual(applied.filter((n) => /^9\d\d_/.test(n)), ["920_session_task_and_guards.sql", "930_task_category.sql", "940_growth_journal.sql", "950_child_flow.sql", "960_task_plan.sql", "970_bag.sql"]);
+  assert.deepEqual(applied.filter((n) => /^9\d\d_/.test(n)), ["920_session_task_and_guards.sql", "930_task_category.sql", "940_growth_journal.sql", "950_child_flow.sql", "960_task_plan.sql", "970_bag.sql", "980_companion.sql", "990_room.sql", "991_tutor_ai.sql"]);
   const row = get<{ id: string; task_id: string | null }>(old, "SELECT id, task_id FROM study_sessions WHERE id = 's1'")!;
   assert.deepEqual({ ...row }, { id: "s1", task_id: null });
   for (const t of ["lesson_session_windows", "lesson_step_guards"]) assert.ok(get(old, "SELECT 1 AS x FROM sqlite_master WHERE name = ?", t), t);
@@ -311,7 +311,7 @@ test("FIX-00 mục 2: kho công khai có bài chia mới nhưng không có op/re
 });
 
 test("FIX-FE-01: /hoi-bai ở chế độ máy chủ dùng grading của máy chủ, matchItem chỉ còn cho demo; không import mã chấm", () => {
-  const dir = new URL("../app/(child)/hoi-bai/", import.meta.url);
+  const dir = new URL("../app/(child)/hoi-bai/luyen/", import.meta.url);
   const page = readFileSync(new URL("page.tsx", dir), "utf8");
   const uses = page.split("\n").filter((l) => /matchItem\(/.test(l));
   assert.equal(uses.length, 1, "chỉ một chỗ gọi matchItem (nhánh demo)");

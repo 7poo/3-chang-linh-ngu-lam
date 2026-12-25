@@ -149,7 +149,7 @@ def api(ctx, method, path, body=None, headers=None):
 
 
 def deep_steps(b, w, h, cp, task_ids):
-    """Các bước sâu ở 200%: PIN bé, PIN ba mẹ, Gõ đề, Xem lại đề, làm bài (hai bước), việc theo bước, ba mẹ xác nhận việc."""
+    """Các bước sâu ở 200%: PIN bé, PIN ba mẹ, gõ đề, sửa đề, làm bài (hai bước), việc theo bước, ba mẹ xác nhận việc."""
     Q = "An có 13 quả cam, được tặng thêm 4 quả cam. An có tất cả bao nhiêu quả cam?"
     ZOOM = "html { font-size: 200% !important; }"
     # PIN bé và PIN ba mẹ: bàn phím nhập, ô lỗi.
@@ -167,22 +167,25 @@ def deep_steps(b, w, h, cp, task_ids):
         sub.click(); X.wait_for_timeout(1800)
         audit(X, tag + " (sau khi PIN sai)", path)
         X.context.close()
-    # Hỏi bài: Gõ đề -> Xem lại đề -> làm bài.
+    # Hỏi bài: gõ đề -> đọc đề -> sửa đề -> làm bài.
     C = b.new_context(viewport={"width": w, "height": h}, locale="vi-VN"); P = C.new_page()
     go(P, "/vao", 800); P.locator("input").first.fill("demo-be"); P.locator("input[type=password]").first.fill("1357")
     P.get_by_role("button", name="Vào Lạc").click(); P.wait_for_timeout(2500)
-    go(P, "/hoi-bai"); P.add_style_tag(content=ZOOM); P.wait_for_timeout(400)
-    audit(P, f"Hỏi bài/chọn cách hỏi {w}px 200%", "/hoi-bai")
-    P.get_by_role("button", name="Gõ đề").first.click(); P.wait_for_timeout(500)
+    go(P, "/hoi-bai/luyen"); P.add_style_tag(content=ZOOM); P.wait_for_timeout(400)
+    audit(P, f"Hỏi bài/mở đầu {w}px 200%", "/hoi-bai")
+    P.get_by_role("button", name="Gõ đề").click(); P.wait_for_timeout(500)  # docs/34: màn đầu là ba lối
+    check(f"Hỏi bài/Gõ đề {w}px 200%: bấm Gõ đề thì có ô gõ đề", P.locator("textarea").count() == 1)
     P.locator("textarea").fill(Q); P.wait_for_timeout(200)
     audit(P, f"Hỏi bài/Gõ đề {w}px 200%", "/hoi-bai#input")
-    P.get_by_role("button", name="Xem lại đề").click(); P.wait_for_timeout(600)
+    P.get_by_role("button", name="Xong", exact=True).click(); P.wait_for_timeout(1600)  # docs/32: đề tự gõ vào bài luôn
     t0 = P.evaluate(TEXT_JS)
-    check(f"Hỏi bài/Xem lại đề {w}px 200%: đề nguyên văn, không mất chữ", Q in t0, t0[:80])
+    check(f"Hỏi bài/đọc hiểu đề {w}px 200%: đề nguyên văn, không mất chữ", Q in t0, t0[:120])
+    audit(P, f"Hỏi bài/đọc hiểu đề {w}px 200%", "/hoi-bai#read")
+    P.get_by_role("button", name="Giúp tớ").click(); P.get_by_role("button", name="Sửa đề").click(); P.wait_for_timeout(600)  # màn xác nhận vẫn còn, qua "Sửa đề"
+    check(f"Hỏi bài/sửa đề {w}px 200%: đề nguyên văn trong ô sửa", P.locator("textarea").count() == 1 and P.locator("textarea").input_value() == Q)
     audit(P, f"Hỏi bài/Xem lại đề {w}px 200%", "/hoi-bai#confirm")
     P.get_by_role("button", name="Đúng", exact=True).click(); P.wait_for_timeout(1600)
-    audit(P, f"Hỏi bài/đọc hiểu đề {w}px 200%", "/hoi-bai#read")
-    P.get_by_role("button", name="Con hiểu rồi").click(); P.wait_for_timeout(500)
+    P.get_by_role("button", name="Bỏ qua", exact=True).click(); P.wait_for_timeout(500)
     check(f"Hỏi bài/làm bài {w}px 200%: có ba phép chọn và bấm được", all(P.get_by_role("button", name=n).count() == 1 for n in ("Cộng", "Trừ", "Nhân")))
     audit(P, f"Hỏi bài/làm bài, chọn phép {w}px 200%", "/hoi-bai#solve")
     P.get_by_role("button", name="Cộng", exact=True).click(); P.wait_for_timeout(1400)
@@ -194,10 +197,24 @@ def deep_steps(b, w, h, cp, task_ids):
     audit(P, f"Việc/trước khi bắt đầu {w}px 200%", "/viec-hom-nay/[id]")
     P.get_by_role("button", name="Bắt đầu", exact=True).click(); P.wait_for_timeout(1400)
     audit(P, f"Việc/làm theo bước {w}px 200%", "/viec-hom-nay/[id]#steps")
-    ok = P.get_by_role("button", name="Xong bước này").first
-    if ok.count():
-        ok.scroll_into_view_if_needed(); ok.click(); P.wait_for_timeout(1000)
-        audit(P, f"Việc/sau khi xong một bước {w}px 200%", "/viec-hom-nay/[id]#step2")
+    P.get_by_role("button", name="Tớ bí rồi").click(); P.wait_for_timeout(900)  # docs/34: một nút thay Gợi ý/Cần giúp
+    audit(P, f"Việc/mở Tớ bí rồi {w}px 200%", "/viec-hom-nay/[id]#hint")
+    done = P.get_by_role("button", name="Xong", exact=True)
+    check(f"Việc/làm theo bước {w}px 200%: có nút 'Xong'", done.count() == 1)
+    done.click(); P.wait_for_timeout(1000)
+    audit(P, f"Việc/sau khi xong một bước {w}px 200%", "/viec-hom-nay/[id]#step2")
+    for _ in range(2):
+        P.get_by_role("button", name="Xong", exact=True).click(); P.wait_for_timeout(1000)
+    check(f"Việc/hết bước {w}px 200%: có nút 'Báo ba mẹ'", P.get_by_role("button", name="Báo ba mẹ").count() == 1)
+    audit(P, f"Việc/hết bước {w}px 200%", "/viec-hom-nay/[id]#review")
+    P.get_by_role("button", name="Báo ba mẹ").click(); P.wait_for_timeout(1400)
+    audit(P, f"Việc/đã báo {w}px 200%", "/viec-hom-nay/[id]#reported")
+    # Soạn cặp đang soạn (đã chọn môn). Máy chủ nhớ môn nên cỡ sau vào thẳng trạng thái này.
+    go(P, "/chuan-bi-cap"); P.add_style_tag(content=ZOOM); P.wait_for_timeout(400)
+    if P.get_by_role("button", name="Toán", exact=True).count():
+        P.get_by_role("button", name="Toán", exact=True).click(); P.get_by_role("button", name="Xong", exact=True).click(); P.wait_for_timeout(1200)
+    if P.get_by_test_id("bag").count():  # mai là Chủ nhật thì không có đồ để soạn
+        audit(P, f"Soạn cặp/đang soạn {w}px 200%", "/chuan-bi-cap#items")
     C.close()
     # Ba mẹ xác nhận việc con đã báo xong.
     Pp = cp.new_page(); Pp.set_viewport_size({"width": w, "height": h}); parent_login(Pp)

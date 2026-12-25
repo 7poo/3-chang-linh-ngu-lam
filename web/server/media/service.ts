@@ -265,6 +265,8 @@ export function confirmProblem(db: Db, p: Principal, uploadId: string, o: { extr
       }
     }
   }
+  // Ảnh đọc chưa chắc để "___" trong đề: điền số bé vừa nhập vào đúng chỗ, theo thứ tự.
+  q.quantities.forEach((x, i) => { if (x.value === null && typeof quantities[i].value === "number") text = text.replace("___", String(quantities[i].value)); });
   const content = validateProblem(text, quantities);
   return commitVersion(db, p, { problemKey: u.problem_key, expectedVersion: o.expectedVersion, uploadId: u.id, source: "photo", content });
 }

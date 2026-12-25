@@ -505,7 +505,7 @@ def main():
             go(page, "/phu-huynh/ho-so")
             tx = body(page)
             tgl = page.get_by_role("switch")
-            check("PH5 (mới): Gia đình: bốn công tắc quyền (thêm Sổ lớn lên, docs/28) nhìn thấy trên màn đầu, có biểu tượng; sổ mặc định tắt", tgl.count() == 4 and all(in_first_screen(page, tgl.nth(k)) for k in range(4)) and page.locator("[role=switch] svg").count() >= 4 and page.locator("[data-journal-consent] [role=switch]").get_attribute("aria-checked") == "false")
+            check("PH5 (mới): Gia đình: năm công tắc quyền (thêm Sổ lớn lên docs/28, Nhớ khi chơi docs/33) nhìn thấy trên màn đầu, có biểu tượng; sổ mặc định tắt", tgl.count() == 5 and all(in_first_screen(page, tgl.nth(k)) for k in range(5)) and page.locator("[role=switch] svg").count() >= 5 and page.locator("[data-journal-consent] [role=switch]").get_attribute("aria-checked") == "false")
             check("PH5: không còn đoạn 'Khi bật/Khi tắt', không thanh nhảy nhóm, không nút xóa dữ liệu trên trang chính", "Khi bật" not in tx and "Khi tắt" not in tx and "Máy chủ chặn" not in tx and page.get_by_role("button", name=re.compile("Xóa")).count() == 0 and page.locator("nav[aria-label='Các nhóm trong Gia đình']").count() == 0)
             check("PH5: nhóm Thiết bị (Giao máy, Tài khoản con), Quyền riêng tư, Dữ liệu, Đăng xuất", all(page.get_by_role("link", name=n).count() >= 1 for n in ["Giao máy", "Tài khoản con", "Dữ liệu"]) and page.get_by_role("button", name="Đăng xuất").count() == 1 and "Quyền riêng tư" in tx)
             page.get_by_role("button", name="Chi tiết: Đọc ảnh").click(); page.wait_for_timeout(300)

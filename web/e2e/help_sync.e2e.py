@@ -1,6 +1,6 @@
 """
 P0.2 (vong 23): yêu cầu 'cần giúp' phải thật sự tới ba mẹ. Hai ngữ cảnh trình duyệt ĐỘC LẬP (phiên bé, phiên ba mẹ, cookie riêng):
-  bé bấm 'Báo ba mẹ con cần giúp' ở một việc được giao -> ba mẹ thấy ở Hôm nay và ở nhật ký việc;
+  bé bấm 'Cần giúp' (đọc là 'Cần giúp, báo ba mẹ') ở một việc được giao -> ba mẹ thấy ở Hôm nay và ở nhật ký việc;
   bé bấm 'Hết cần giúp' -> ba mẹ thấy 'Con không còn cần giúp' (không suy diễn là ba mẹ đã hỗ trợ).
 Và: màn Hỏi bài (không có kênh gửi sang ba mẹ) không được hứa 'ba mẹ sẽ thấy'.
 Dữ liệu giả, CSDL tạm. Tự mở `next start` cổng 3494.
@@ -88,7 +88,7 @@ def main():
 
             go(kid, f"/viec-hom-nay/{tid}")
             kid.get_by_role("button", name="Bắt đầu", exact=True).click(); kid.wait_for_timeout(1200)
-            kid.get_by_role("button", name="Báo ba mẹ con cần giúp").click(); kid.wait_for_timeout(1800)
+            kid.get_by_role("button", name="Tớ bí rồi").click(); kid.get_by_role("button", name="Nhờ ba mẹ, báo cho ba mẹ", exact=True).click(); kid.wait_for_timeout(1800)
             check("Bé báo giúp: bé thấy 'Đang cần giúp' sau khi máy chủ lưu", "Đang cần giúp" in kid.inner_text("body"))
 
             # Ba mẹ (phiên riêng) thấy ở Hôm nay.
@@ -104,7 +104,8 @@ def main():
 
             # Bé hết cần giúp.
             kid.get_by_role("button", name="Hết cần giúp").click(); kid.wait_for_timeout(1500)
-            check("Bé hết cần giúp: nút trở lại 'Báo ba mẹ'", kid.get_by_role("button", name="Báo ba mẹ con cần giúp").count() == 1)
+            kid.get_by_role("button", name="Tớ bí rồi").click(); kid.wait_for_timeout(300)
+            check("Bé hết cần giúp: trong 'Tớ bí rồi' lại có lối 'Nhờ ba mẹ' (nói rõ là báo ba mẹ)", kid.get_by_role("button", name="Nhờ ba mẹ, báo cho ba mẹ", exact=True).count() == 1)
             go(parent, f"/phu-huynh/viec/{tid}", 1800)
             more = parent.get_by_role("button", name=re.compile("^Xem thêm"))
             if more.count(): more.first.click(); parent.wait_for_timeout(500)
@@ -114,9 +115,8 @@ def main():
             check("Máy chủ: cờ cần giúp đã gỡ, việc vẫn đang làm (không tự báo xong)", not srv_t["needs_help"] and srv_t["status"] == "in_progress")
 
             # Hỏi bài: không hứa ba mẹ sẽ thấy.
-            go(kid, "/hoi-bai")
-            kid.get_by_role("button", name="Gõ đề").first.click(); kid.wait_for_timeout(500)
-            kid.get_by_role("button", name="Gọi người lớn").click(); kid.wait_for_timeout(600)
+            go(kid, "/hoi-bai/luyen")
+            kid.get_by_role("button", name="Tìm người lớn", exact=True).click(); kid.wait_for_timeout(600)
             body = kid.inner_text("body")
             check("Hỏi bài: màn gọi người lớn bảo bé nói với người lớn ở gần", "người lớn ở gần" in body)
             check("Hỏi bài: không hứa 'ba mẹ thấy ... khi mở app'", "ba mẹ thấy con cần giúp" not in kid.content())

@@ -1,0 +1,22 @@
+.page { display: flex; flex-direction: column; gap: 12px; max-width: 640px; margin: 0 auto; }
+.shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.5rem), 1fr)); gap: 18px 12px; margin: 0; padding: 0; list-style: none; }
+.shelf li { display: flex; padding-bottom: 6px; border-bottom: 8px solid #c98f5a; }
+.book { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-width: 0; min-height: 168px; padding: 12px 8px 12px 18px; border: 2px solid #253653; border-radius: 6px 16px 16px 6px; color: var(--ink); font: inherit; font-weight: 800; line-height: 1.25; overflow-wrap: anywhere; cursor: pointer; box-shadow: inset 10px 0 0 rgba(37, 54, 83, .18); }
+.book img { width: 72px; height: 72px; padding: 6px; box-sizing: border-box; border-radius: 16px; background: #fff; }
+.c0 { background: #a9d6f5; }
+.c1 { background: #ffd97a; }
+.c2 { background: #ffb9ae; }
+.c3 { background: #b7e2bd; }
+.book:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+.leaf { overflow: hidden; border: 2px solid var(--line); border-radius: 24px; background: #fffdf5; box-shadow: var(--shadow); }
+.scene { display: block; width: 100%; aspect-ratio: 400 / 260; max-height: 34vh; object-fit: cover; }
+.words { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 16px; text-align: center; }
+.words p { margin: 0; font-size: 1.1875rem; line-height: 1.5; overflow-wrap: anywhere; }
+.art { width: 64px; height: 64px; }
+.who { color: var(--red-700); }
+.mine { padding: 0 4px; border-radius: 6px; background: var(--gold-100); color: inherit; }
+.turn { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; font-weight: 800; }
+.drop { align-self: center; }
+.confirm { margin: 0; font-size: 1.25rem; font-weight: 800; text-align: center; overflow-wrap: anywhere; }
+.empty { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; font-weight: 800; }
+.empty img { width: 112px; height: 112px; }

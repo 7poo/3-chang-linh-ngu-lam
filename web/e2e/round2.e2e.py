@@ -143,7 +143,7 @@ def main():
 
             # ---------------- N-07 dispute: con làm bài, phụ huynh báo sai rồi đổi trẻ khi mạng chậm ----------------
             st, _ = api(ctx, "POST", f"/api/family/children/{kids['Ann']}/session", {"ttlMinutes": 30, "purposes": ["guidance", "photo", "learning_profile"]})
-            page.goto(BASE + "/hoi-bai?on=1"); page.wait_for_load_state("networkidle")
+            page.goto(BASE + "/hoi-bai/luyen?on=1"); page.wait_for_load_state("networkidle")
             page.get_by_role("button", name="Cộng").click(); page.wait_for_timeout(700)
             page.get_by_label("13 + 4 bằng bao nhiêu?").fill("17")
             page.get_by_role("button", name="Thử kết quả").click(); page.wait_for_timeout(1500)
@@ -218,7 +218,7 @@ def main():
 
             # ---------------- M-10: đáp án không có trong DOM/ARIA khi đang hỏi ----------------
             api(ctx, "POST", f"/api/family/children/{kids['Ann']}/session", {"ttlMinutes": 30, "purposes": ["guidance", "photo", "learning_profile"]})
-            page.goto(BASE + "/hoi-bai?on=1"); page.wait_for_load_state("networkidle")
+            page.goto(BASE + "/hoi-bai/luyen?on=1"); page.wait_for_load_state("networkidle")
             page.get_by_role("button", name="Cộng").click(); page.wait_for_timeout(700)  # sang bước tính kết quả
             ans = re.compile(r"(^|\D)17(\D|$)")
             leaked = []
@@ -229,7 +229,7 @@ def main():
                 if lvl < 3:
                     page.get_by_role("button", name=re.compile("^Gợi ý")).first.click(); page.wait_for_timeout(250)
             check("M-10: mức hỏi 0-3 không có '17' trong DOM/ARIA", not leaked, f"lộ ở mức {leaked}")
-            page.get_by_role("button", name="Xem cách làm").click(); page.wait_for_timeout(300)
+            page.get_by_role("button", name="Giúp tớ").click(); page.get_by_role("button", name="Xem cách làm").click(); page.wait_for_timeout(300)
             check("M-10: chỉ sau khi bấm Xem cách làm mới hiện kết quả", ans.search(re.sub(r"<[^>]*>", " ", clean_dom(page))) is not None)
 
             # ---------------- N-11: dữ liệu cục bộ của phiên cũ sau 401 + biệt danh ----------------

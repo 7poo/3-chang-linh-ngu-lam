@@ -330,7 +330,7 @@ test("migration 950 trên CSDL 940 có dữ liệu: giữ nguyên, mặc định
   run(old, "INSERT INTO children (id, family_id, nickname, age, created_at) VALUES ('c1', 'f1', 'Bé', 9, 1)");
   run(old, "INSERT INTO tasks (id, family_id, child_id, title, kind, status, due_date, created_at, updated_at) VALUES ('t1', 'f1', 'c1', 'Việc cũ', 'hoc', 'assigned', '2026-12-01', 1, 1)");
   run(old, "INSERT INTO journal_entries (id, family_id, child_id, author, kind, aspect, text, visibility, happened_on, created_at, updated_at) VALUES ('j1', 'f1', 'c1', 'parent', 'moment', 'ki_nang', 'cũ', 'shared', '2026-12-01', 1, 1)");
-  assert.deepEqual(migrate(old), ["950_child_flow.sql", "960_task_plan.sql", "970_bag.sql"]);
+  assert.deepEqual(migrate(old), ["950_child_flow.sql", "960_task_plan.sql", "970_bag.sql", "980_companion.sql", "990_room.sql", "991_tutor_ai.sql"]);
   assert.deepEqual({ ...get(old, "SELECT title, origin FROM tasks WHERE id = 't1'") as object }, { title: "Việc cũ", origin: "parent" });
   assert.deepEqual({ ...get(old, "SELECT text, parent_reply, child_unread FROM journal_entries WHERE id = 'j1'") as object }, { text: "cũ", parent_reply: null, child_unread: 0 });
   assert.throws(() => run(old, "UPDATE tasks SET origin = 'ai' WHERE id = 't1'"));

@@ -1,8 +1,10 @@
 // Logic thuần cho thành phần trực quan (không phụ thuộc React) để kiểm thử.
-import { CATEGORY_INFO, categoryOf, type TaskCategory } from "../../lib/task-catalog.ts";
+import type { TaskCategory } from "../../lib/task-catalog.ts";
+import { taskArt } from "../../lib/task-art.ts";
 export const ILLUSTRATIONS = [
   "bag", "notebook", "pencil", "ruler", "book", "star", "seed", "sprout", "leaf", "tree",
   "envelope", "clock", "raised-hand", "check", "camera", "photo", "math-blocks", "stamp", "bulb", "stop", "broom", "toothbrush", "ball", "palette", "family", "pot", "cards",
+  "bottle", "shirt", "shoe", "globe", "flask", "blocks", "music",
 ] as const;
 export type IllustrationName = (typeof ILLUSTRATIONS)[number];
 export const illustrationSrc = (n: IllustrationName) => `/illustrations/${n}.svg`;
@@ -46,5 +48,5 @@ export function groupBy<T>(items: readonly T[], keyOf: (t: T) => string, order?:
 
 export type TaskKind = "hoc" | "cap";
 export const kindIllustration = (kind: TaskKind): IllustrationName => (kind === "cap" ? "bag" : "notebook");
-/** Hình của một việc theo loại việc (docs/27 mục 4); việc cũ chưa có loại thì suy từ kind. */
-export const taskIllustration = (t: { kind: TaskKind; category?: TaskCategory | null }) => CATEGORY_INFO[categoryOf(t)].art as IllustrationName;
+/** Hình của một việc: theo tên khi đoán được (docs/34), không thì theo loại việc; việc cũ chưa có loại thì suy từ kind. */
+export const taskIllustration = (t: { title?: string; kind: TaskKind; category?: TaskCategory | null }) => taskArt(t) as IllustrationName;

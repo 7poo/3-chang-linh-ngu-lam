@@ -17,7 +17,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 WEB = os.path.abspath(os.path.join(HERE, ".."))
 SHOTS = os.environ.get("LAC_E2E_OUT") or os.path.abspath(os.path.join(HERE, "..", "..", "docs", "reports", "ux-it-chu-sau"))
 LOGIN, PIN, CHILD = "demo-phuhuynh", "246810", "demo-child"
-VINE = "[aria-label='Vườn của tớ']"
+VINE = "[aria-label='Kệ của tớ']"
 OPEN = "document.querySelectorAll('#lich-su-hanh-trinh details[data-fold]').forEach((d) => d.open = true)"
 # mọi dấu trên đường dấu chân, kể cả số "+n" đã gấp
 MARKS = """() => document.querySelectorAll('button[data-obs]').length + [...document.querySelectorAll('[data-kind] button')].filter((b) => /^\\+\\d+$/.test(b.innerText)).reduce((a, b) => a + Number(b.innerText.slice(1)), 0)"""
@@ -198,16 +198,17 @@ def main():
             check("Cấp phiên máy chung cho bé", st in (200, 201), str(st))
             kid = ctx.new_page()
             go(kid, "/tien-bo", 2200)
-            lastlink = kid.get_by_role("link", name="Tìm người lớn").bounding_box()
+            last = kid.get_by_role("link", name=re.compile("Lạc là AI"))  # docs/32: liên kết cuối trang còn "Lạc là AI"; Tìm người lớn lên đầu trang
             nav_top = kid.evaluate("document.querySelector('nav.rail').getBoundingClientRect().top")
-            kid.get_by_role("link", name="Tìm người lớn").scroll_into_view_if_needed()
             kid.evaluate("() => { window.scrollTo(0, document.body.scrollHeight); document.querySelectorAll('main,.main').forEach((e) => e.scrollTop = e.scrollHeight) }")
-            lastlink = kid.get_by_role("link", name="Tìm người lớn").bounding_box()
-            check("Bé: hai liên kết cuối không bị thanh dưới che", lastlink["y"] + lastlink["height"] <= nav_top + 1, f"{lastlink['y'] + lastlink['height']:.0f} <= {nav_top:.0f}")
-            kid.get_by_role("button", name="Lịch sử", exact=True).click(); kid.wait_for_timeout(400)
-            check("Lịch sử bé: mở tờ nhỏ", kid.locator("[role=dialog]").count() == 1)
+            lastlink = last.bounding_box()
+            adult = kid.get_by_role("link", name="Tìm người lớn", exact=True)
+            check("Bé: liên kết cuối không bị thanh dưới che, đầu trang có Tìm người lớn", lastlink["y"] + lastlink["height"] <= nav_top + 1 and adult.count() == 1, f"{lastlink['y'] + lastlink['height']:.0f} <= {nav_top:.0f}")
+            go(kid, "/tien-bo/vuon", 1800)  # docs/32 6.7: lịch sử là khối gập "Xem lại" trong Khu vườn
+            xem = kid.get_by_role("button", name="Xem lại", exact=True)
+            xem.click(); kid.wait_for_timeout(400)
+            check("Xem lại của bé: mở ra danh sách tại chỗ", xem.get_attribute("aria-expanded") == "true" and kid.locator("#lich-su-chi-tiet details").count() > 0)
             shot(kid, "be-lich-su")
-            kid.keyboard.press("Escape"); kid.wait_for_timeout(200)
             for vw, vh, nm in [(1280, 800, "be-1280")]:
                 kid.set_viewport_size({"width": vw, "height": vh}); go(kid, "/tien-bo", 1500)
                 check(f"Bé {vw}x{vh}: không tràn ngang", not overflow(kid))
@@ -217,7 +218,7 @@ def main():
             kid.route("**/api/learning/*/profile**", lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps(empty)))
             kid.route("**/api/tasks?**", lambda r: r.fulfill(status=200, content_type="application/json", body='{"tasks":[]}'))
             go(kid, "/tien-bo/vuon", 1500)
-            check("Bé chưa có hoạt động: hình hạt mầm, một nút 'Hỏi bài', không vòng/cột giả", kid.locator("img[src*='seed']").count() == 1 and kid.locator(VINE).count() == 0 and kid.locator("main, .main").get_by_role("link", name="Hỏi bài").count() >= 1)
+            check("Bé chưa có hoạt động: không việc hay bài giả trên kệ, không vòng/cột giả", kid.locator(f"{VINE} button[data-type=task], {VINE} button[data-type=lesson]").count() == 0 and kid.locator("[data-cabinet]").count() == 1)
             shot(kid, "be-cua-to-chua-co")
             kid.unroute("**/api/learning/*/profile**")
             kid.unroute("**/api/tasks?**")
@@ -235,10 +236,10 @@ def main():
             while kid.get_by_role("button", name="Xem thêm").count():
                 kid.get_by_role("button", name="Xem thêm").click(); kid.wait_for_timeout(200)
             labels = kid.eval_on_selector_all(f"{VINE} button", "els => els.map(e => e.getAttribute('aria-label') || '')")
-            check("Bé thu hồi quyền: không còn hình thuộc học tập, không 'Xem lại', vẫn có Lịch sử và Lạc là AI", not any(x.startswith(("Toán", "Học bài", "Đọc sách")) for x in labels) and kid.get_by_role("button", name="Xem lại").count() == 0 and kid.get_by_role("link", name=re.compile("Lạc là AI")).count() == 1)
+            check("Bé thu hồi quyền: không còn hình thuộc học tập, không 'Xem lại' bài học, vẫn có Tìm người lớn", not any(x.startswith(("Toán", "Học bài", "Đọc sách")) for x in labels) and kid.get_by_role("button", name="Xem lại").count() == 0 and kid.locator("#lich-su-chi-tiet").count() == 0 and kid.get_by_role("link", name="Tìm người lớn", exact=True).count() == 1)
             shot(kid, "be-tat")
             go(kid, "/tien-bo", 1500)
-            check("Bé thu hồi quyền: căn phòng vẫn có Lịch sử và Lạc là AI", kid.get_by_role("button", name="Lịch sử", exact=True).count() == 1 and kid.get_by_role("link", name=re.compile("Lạc là AI")).count() == 1)
+            check("Bé thu hồi quyền: căn phòng vẫn có lối Khu vườn (nơi xem lại) và Lạc là AI", kid.get_by_role("link", name=re.compile("Kệ của tớ")).count() == 1 and kid.get_by_role("link", name=re.compile("Lạc là AI")).count() == 1)
             api(ctx, "POST", "/api/auth/login", {"login": LOGIN, "pin": PIN})
             grant(ctx, "granted")
             b.close()

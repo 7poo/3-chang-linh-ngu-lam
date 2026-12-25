@@ -5,6 +5,7 @@ import { now } from "../clock.ts";
 import { hashPin, verifyPin } from "./crypto.ts";
 import { assertSessionLive } from "./guard.ts";
 import { purgeChild as purgeJournal } from "../journal/purge.ts";
+import { purgeChild as purgeCompanion } from "../companion/purge.ts";
 import { closeLearningGrant, openLearningGrant } from "../learning/generation.ts";
 import { isPurpose, PURPOSES, type Principal, type Purpose } from "./principal.ts";
 
@@ -117,6 +118,8 @@ export function setConsent(db: Db, p: Principal, childId: string, purpose: Purpo
     if (purpose === "learning_profile") { if (granted) openLearningGrant(db, p.familyId, childId); else closeLearningGrant(db, p.familyId, childId, "revoked"); }
     // docs/28: thu hồi nhật ký thì xóa ngay, trong cùng giao dịch, cho mọi đường đổi đồng ý.
     if (purpose === "growth_journal" && !granted) purgeJournal(db, { childId, familyId: p.familyId });
+    // docs/33: tắt "Lạc nhớ khi chơi" là quên hết, cùng giao dịch.
+    if (purpose === "companion" && !granted) purgeCompanion(db, { childId, familyId: p.familyId });
     // BL-02: mọi đường đổi đồng ý đều hủy job của mục đích bị thu hồi, không chỉ đường có sổ cái.
     if (!granted) run(db, "UPDATE purpose_jobs SET status = 'cancelled', updated_at = ? WHERE child_id = ? AND purpose = ? AND status IN ('queued','running')", now(), childId, purpose);
   });
