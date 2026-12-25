@@ -4,6 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
+import { canonicalMigrationSql } from "../scripts/migration-sql.ts";
 import { getDb, mkReq, ctx, fullSetup, PNG, parentLogin } from "./helpers-a.ts";
 
 const media = await import("../server/media/service.ts");
@@ -297,7 +298,7 @@ test("R12: nâng DB có dữ liệu từ 910 lên 920: giữ dữ liệu, có c�
   assert.equal(get<{ n: number }>(old, "SELECT COUNT(*) AS n FROM lesson_step_guards")!.n, 0, "xóa phiên kéo theo trạng thái chống dò");
   old.close();
   const m920 = loadMigrations().find((m) => m.version === 920)!;
-  const file = readFileSync(new URL("../server/db/migrations/920_session_task_and_guards.sql", import.meta.url), "utf8");
+  const file = canonicalMigrationSql(m920.name, readFileSync(new URL("../server/db/migrations/920_session_task_and_guards.sql", import.meta.url), "utf8"));
   assert.equal(m920.sql, file);
   assert.equal(m920.checksum, createHash("sha256").update(file).digest("hex"));
 });

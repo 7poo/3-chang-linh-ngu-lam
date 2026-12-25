@@ -1,6 +1,6 @@
 # 10 — Harness cho Codex/GPT và Claude Code
 
-> **Ghi chú phiên bản 0.3 (18/12/2026):** Nội dung harness này được giữ từ bộ tài liệu ban đầu; ZIP chỉ chứa tài liệu nên không tự chứng minh có mã hay kết quả chạy. Workspace hiện có coding-agent harness riêng trong các thư mục scripts, .harness và .codex; features.json đã đồng bộ B01–B17 với backlog 0.3. Đọc trạng thái harness hiện tại trước khi nhận việc. Harness phục vụ engineering và không kiểm chứng hành vi AI Companion; hiện có check math-prototype giới hạn cho B01. Kế hoạch kiểm thử runtime ở [20](20-learning-harness.md).
+> Harness quản lý công việc phát triển và chạy các kiểm tra đăng ký trong `.harness/config.json`, gồm build, typecheck, test web và test toán prototype. Đọc trạng thái trước khi nhận việc. Kế hoạch kiểm thử AI runtime ở [20](20-learning-harness.md).
 
 ## Mục đích và kiến trúc
 
@@ -57,6 +57,8 @@ python -m unittest discover -s tests -p "test_*.py" -v
 `doctor` kiểm tra cấu hình và binary/version nếu có; không đăng nhập thay người dùng, không gọi LLM. Codex/Claude cần được cài và đăng nhập riêng để chạy thật. Không có API key vẫn dùng được task, context, checkpoint, check, verify và dry-run.
 
 Có thể dùng wrapper PowerShell: `./scripts/harness.ps1 status`. Không bắt buộc sửa execution policy để dùng Python trực tiếp.
+
+Để chạy đủ các check của `verify`, dùng Node.js 24 như CI và chạy `npm ci --prefix web` tại thư mục dự án. Nếu CLI báo xung đột Git trong file JSON, gộp nội dung file được nêu rồi chạy lại `check`.
 
 ## Một phiên làm việc
 
@@ -130,7 +132,7 @@ Kết quả là `local_checks_and_author_evidence`. Harness không tự chứng 
 
 `context` chỉ đưa metadata, tiêu chí task hiện tại và checkpoint cuối; không nhồi toàn bộ docs/hội thoại. Agent đọc tài liệu liên quan theo nhu cầu.
 
-Fingerprint bao gồm source, cấu hình, tài liệu và evidence. Loại trừ output tạo tự động, secrets theo tên thường dùng, reports/local và file state thay đổi trong vận hành. Đây không phải secret scanner: cần bảo đảm không ghi dữ liệu nhạy cảm dưới tên file khác.
+Fingerprint bao gồm source, cấu hình, tài liệu và evidence. Các phần bị loại trừ gồm output tạo tự động, SQLite cục bộ trong `web/.data/`, secrets theo tên thường dùng, báo cáo cục bộ và file state. Giữ dữ liệu nhạy cảm ngoài source và evidence.
 
 State và evidence có thể commit để bàn giao qua checkout. Log báo cáo không commit mặc định; một checkout mới phải chạy lại verify trước complete. Lịch sử “done” là bằng chứng tại thời điểm hoàn thành, không có nghĩa mọi lần sửa source sau đó đều đã được kiểm tra. Nếu scope hoặc tiêu chí thay đổi sau complete, tạo task mới hoặc cập nhật quy trình revalidation trước khi dựa vào kết quả cũ; CLI hiện chưa có reopen/cascade revalidation.
 
@@ -155,6 +157,6 @@ Codex dùng `AGENTS.md` theo [cơ chế chỉ dẫn chính thức](https://devel
 
 ## CI và giới hạn kiểm chứng
 
-[Workflow CI](../.github/workflows/harness.yml) chạy kiểm tra repo và unittest trên Windows/Linux, không gọi provider. Workflow chưa được chạy trên GitHub trong phiên xây dựng này. Khi có app cần thêm check ứng dụng thật và cổng release riêng.
+[Workflow CI](../.github/workflows/harness.yml) chạy build, typecheck, test web, test toán prototype và các kiểm tra harness trên Windows/Linux.
 
 Harness giúp chuẩn hóa vòng lặp làm việc; chưa có thử nghiệm A/B chứng minh GPT hoặc Claude làm sản phẩm tốt hơn nhờ bộ này. Có thể so sánh cùng task/commit/model với và không có harness, đo tỷ lệ đạt tiêu chí qua review, thời gian, chi phí, lỗi hồi quy và độ đầy đủ bàn giao. Không dùng tự đánh giá của agent làm kết quả duy nhất.

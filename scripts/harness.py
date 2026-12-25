@@ -27,6 +27,7 @@ class HarnessError(Exception):
 
 
 IGNORED_DIRS = {".git", "node_modules", ".venv", "venv", "__pycache__", ".next", "dist", "coverage"}
+IGNORED_DIR_PATHS = {".harness/reports", ".harness/local", "web/.data"}
 IGNORED_PATHS = {".harness/state.json", ".harness/write.lock"}
 STATUSES = {"pending", "in_progress", "paused", "blocked", "done"}
 
@@ -39,6 +40,8 @@ def read_json(path):
     try:
         return json.loads(path.read_text(encoding="utf-8-sig"))
     except (OSError, ValueError) as exc:
+        if isinstance(exc, json.JSONDecodeError) and re.search(r"(?m)^<{7}(?: |$)", exc.doc):
+            raise HarnessError(f"Git conflict in {path}. Resolve the conflict markers and retry.") from exc
         raise HarnessError(f"Cannot read JSON {path.name}: {exc}") from exc
 
 
@@ -63,9 +66,9 @@ def inside(root, relative):
 
 def source_files(root):
     for base, dirs, files in os.walk(root):
-        parent = Path(base).relative_to(root).as_posix()
+        parent = Path(base).relative_to(root)
         selected = [d for d in dirs if d not in IGNORED_DIRS
-                    and not (parent == ".harness" and d in {"reports", "local"})]
+                    and (parent / d).as_posix() not in IGNORED_DIR_PATHS]
         for name in selected:
             if (Path(base) / name).is_symlink():
                 raise HarnessError(f"Source directory symlink is not supported: {name}")

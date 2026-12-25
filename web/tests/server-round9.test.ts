@@ -171,8 +171,9 @@ test("R9-04: hasPinForFamily chỉ đúng với cờ của CHÍNH gia đình đ�
 // ---------------------------------------------------------------- R9-05
 test("R9-05: checksum migrations.generated khớp nội dung file .sql (880 sửa trực tiếp, sinh lại bằng npm run db:gen)", async () => {
   const { readFileSync } = await import("node:fs");
+  const { canonicalMigrationSql } = await import("../scripts/migration-sql.ts");
   for (const m of MIGRATIONS) {
-    const sql = readFileSync(new URL(`../server/db/migrations/${m.name}`, import.meta.url), "utf8");
+    const sql = canonicalMigrationSql(m.name, readFileSync(new URL(`../server/db/migrations/${m.name}`, import.meta.url), "utf8"));
     assert.equal(m.checksum, createHash("sha256").update(sql).digest("hex"), m.name);
   }
   const adr = readFileSync(new URL("../../docs/adr/ADR-003-005-kien-truc.md", import.meta.url), "utf8");

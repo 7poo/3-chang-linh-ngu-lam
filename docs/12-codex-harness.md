@@ -1,6 +1,6 @@
 # 12 — Tích hợp Codex native
 
-> **Ghi chú phiên bản 0.3 (18/12/2026):** Nội dung harness này được giữ từ bộ tài liệu ban đầu; ZIP chỉ chứa tài liệu nên không tự chứng minh có mã hay kết quả chạy. Workspace hiện có coding-agent harness riêng trong các thư mục scripts, .harness và .codex; features.json đã đồng bộ B01–B17 với backlog 0.3. Đọc trạng thái harness hiện tại trước khi nhận việc. Harness phục vụ engineering và không kiểm chứng hành vi AI Companion; hiện có check math-prototype giới hạn cho B01. Kế hoạch kiểm thử runtime ở [20](20-learning-harness.md).
+> Tích hợp Codex dùng chung task, checkpoint và kiểm tra nghiệm thu của [harness phát triển](10-agent-harness.md). Danh sách kiểm tra hiện hành nằm trong [.harness/config.json](../.harness/config.json).
 
 Lớp này bổ sung các khả năng riêng cho Codex/GPT, bên trên [harness dùng chung](10-agent-harness.md). Cập nhật ngày 18/12/2026. Đã kiểm với Codex CLI 0.177.4 trên Windows; chưa gọi model thật trong đợt xây harness.
 
@@ -106,4 +106,4 @@ CLI máy này từ chối `--strict-config` cho `debug`; smoke dùng cờ đó �
 
 Kết quả ở thời điểm xây H01: CLI 0.177.4, shared guidance và ba skills được nạp, dispatcher chạy từ thư mục con; project layer được nhận diện nhưng **chưa active vì repo chưa trusted**, nên hooks native chưa được nạp/chưa cấp trust. Test fixture kiểm tra logic hook không đồng nghĩa đã kiểm lifecycle trong phiên model thật.
 
-CI chạy check tĩnh và unittest trên Windows/Linux; native smoke tùy chọn vì runner không bắt buộc có Codex hoặc tài khoản. Chưa tuyên bố GitHub CI hoặc một lượt model end-to-end đã chạy. Chưa đo mức cải thiện hiệu năng agent bằng A/B; không có budget USD cứng cho Codex trong harness này.
+CI chạy kiểm tra ứng dụng và harness trên Windows/Linux. Native smoke là bước tùy chọn trên máy có CLI và project trust. Các kết quả ở trên là kiểm tra cục bộ, chưa có số liệu A/B về hiệu năng agent. Giới hạn chi phí Codex do tài khoản hoặc provider quản lý.

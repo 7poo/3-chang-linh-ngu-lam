@@ -28,6 +28,7 @@ jobs:
       - run: npm --prefix web run typecheck
       - run: npm --prefix web run build
       - run: npm --prefix web test
+      - run: node --test tests/math.test.js
       - run: python scripts/harness.py check
       - run: python scripts/codex_integration.py check
       - run: python -m unittest discover -s tests -p "test_*.py" -v

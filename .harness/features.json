@@ -91,7 +91,7 @@
     },
     {
       "id": "B02",
-      "title": "Benchmark provider text/vision/OCR/reasoning",
+      "title": "So sánh hai đường đọc đề: vision trực tiếp và OCR kèm chuẩn hóa",
       "depends_on": [
         "B01"
       ],
@@ -101,7 +101,8 @@
         "docs/08-evaluation-and-demo.md",
         "docs/13-ai-pipeline-design.md",
         "docs/17-math-assessment.md",
-        "docs/20-learning-harness.md"
+        "docs/20-learning-harness.md",
+        "docs/23-chia-task.md"
       ],
       "checks": [
         "repository",
@@ -112,7 +113,7 @@
       "criteria": [
         {
           "id": "B02-1",
-          "text": "Chạy cùng bộ dữ liệu giả, scope và cấu hình có version; báo kết quả từng stage, độ đúng, coverage, lỗi, latency, cost và fallback; giữ holdout riêng."
+          "text": "Chạy vision trực tiếp và OCR kèm chuẩn hóa trên cùng bộ dữ liệu giả, cùng phạm vi và cấu hình có phiên bản; giữ holdout riêng. Báo kết quả và độ đúng từng bước, số lần gọi, coverage, lỗi, latency, cost và fallback."
         },
         {
           "id": "B02-2",

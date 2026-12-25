@@ -4,12 +4,13 @@ import io
 import json
 import os
 from pathlib import Path
-import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
 from unittest.mock import patch
+
+from harness_fixture import create_repository
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -21,16 +22,12 @@ from codex_integration import check_project, discovered_skills, hook_argv, valid
 class CodexIntegrationTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory(prefix="codex-native-harness-")
+        self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name) / "repo with spaces"
-        shutil.copytree(ROOT, self.root, ignore=shutil.ignore_patterns(
-            ".git", ".venv", "node_modules", ".next", ".data", "__pycache__", "reports", "local", "write.lock",
-            ".env", ".env.*", "*.pem", "settings.local.json", "CLAUDE.local.md"))
+        create_repository(self.root)
         atomic_json(self.root / ".harness/state.json", {"schema_version": 1, "active_task": None,
                     "tasks": {"H00": {"status": "done"}}, "last_verification": None})
         self.repo = Repository(self.root)
-
-    def tearDown(self):
-        self.temp.cleanup()
 
     def report(self, mode="implement"):
         return {"task_id": "H01", "mode": mode,

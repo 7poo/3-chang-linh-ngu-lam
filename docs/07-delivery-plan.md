@@ -45,7 +45,7 @@ Giữ ID B01–B16 để truy vết với tài liệu cũ và bổ sung B17 cho 
 | ID | Đầu việc | Phụ thuộc | Yêu cầu / nghiệm thu |
 | --- | --- | --- | --- |
 | B01 | Phỏng vấn, prototype learning/việc mẫu, nhân vật | H00 đã xong | F13: bản mẫu mobile, quan sát, xác định phạm vi toán và nhóm tuổi thử, cập nhật PRD; dữ liệu giả cho B02 |
-| B02 | Benchmark provider cho text/vision/OCR/reasoning | B01 (bộ dữ liệu và phạm vi) | F05/F14: so các ứng viên trên cùng bộ, báo độ đúng/stage, cost/latency, fallback và điều kiện provider; chọn/thu hẹp có căn cứ |
+| B02 | So sánh vision trực tiếp và OCR kèm chuẩn hóa | B01 (bộ dữ liệu và phạm vi) | F05/F14: theo B02b trong [phân công](23-chia-task.md), dùng cùng bộ dữ liệu giả, báo kết quả từng bước, độ đúng, coverage, số lần gọi, lỗi, thời gian, chi phí và fallback; ghi điều kiện dữ liệu của provider. Lựa chọn cấu hình mặc định thuộc B03c. |
 | B03 | ADR stack, auth, session/data, provider và deploy | B02 | Chốt stack theo năng lực, contract, quyền, storage/retention, rủi ro và phương án đổi; provider chỉ dùng trẻ thật sau cổng privacy |
 | B04 | Khung app, CI, migration, môi trường | B03 | Staging dữ liệu giả, môi trường tách, secret server; app checks được đăng ký riêng |
 | B05 | Auth phụ huynh, hồ sơ trẻ, phiên trẻ, consent cơ bản | B04 | F01/F02/F08/F09: server scope, expiry/re-auth, cross-family/role tests; consent enforcement trước xử lý media/AI |

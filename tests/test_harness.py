@@ -11,6 +11,8 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+from harness_fixture import create_repository
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 from harness import HarnessError, Repository, atomic_json, fingerprint, main, read_json, writer_lock
@@ -20,13 +22,9 @@ from claude_hook import response
 class HarnessTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory(prefix="companion-harness-")
+        self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name) / "repo with spaces"
-        shutil.copytree(ROOT, self.root, ignore=shutil.ignore_patterns(
-            ".git", "node_modules", ".next", ".data", ".venv", "__pycache__", "reports", "local", "write.lock",
-            ".env", ".env.*", "*.pem", "settings.local.json", "CLAUDE.local.md"))
-        # Keep source reports linked from the UX specifications, never harness run logs.
-        if (ROOT / "docs/reports").is_dir():
-            shutil.copytree(ROOT / "docs/reports", self.root / "docs/reports")
+        create_repository(self.root)
         self.repo = Repository(self.root)
         atomic_json(self.root / ".harness/state.json", {
             "schema_version": 1, "active_task": None, "tasks": {}, "last_verification": None})
@@ -41,9 +39,6 @@ class HarnessTests(unittest.TestCase):
               for cid in ("web-typecheck", "web-build", "web-tests")],
         ]
         atomic_json(self.root / ".harness/config.json", config)
-
-    def tearDown(self):
-        self.temp.cleanup()
 
     def evidence(self, key="H00", drop_last=False):
         criteria = self.repo.features()[key]["criteria"]
@@ -117,6 +112,27 @@ class HarnessTests(unittest.TestCase):
         report = self.repo.verify()
         self.assertFalse(report["source_unchanged"])
         self.assertFalse(report["passed"])
+
+    def test_local_web_database_does_not_invalidate_verification(self):
+        database = self.root / "web/.data/lac.sqlite"
+        database.parent.mkdir(parents=True)
+        database.write_bytes(b"synthetic database before the check")
+        self.change_config(lambda config: config["checks"][1].update(argv=["{python}", "-c",
+            "from pathlib import Path; Path('web/.data/lac.sqlite').write_bytes(b'synthetic update')"]))
+        self.repo.start("H00", "codex")
+        evidence = self.evidence()
+        report = self.repo.verify()
+        self.assertTrue(report["source_unchanged"])
+        self.assertTrue(report["passed"])
+        database.write_bytes(b"synthetic update after verification")
+        self.assertEqual(self.repo.complete("H00", evidence)["completed"], "H00")
+
+    def test_data_directory_outside_web_is_still_source(self):
+        before = fingerprint(self.root)
+        fixture = self.root / "prototype/.data/fixture.json"
+        fixture.parent.mkdir()
+        fixture.write_text("{}", encoding="utf-8")
+        self.assertNotEqual(before, fingerprint(self.root))
 
     def test_incomplete_acceptance_evidence_rejected(self):
         self.repo.start("H00", "codex")
@@ -316,6 +332,14 @@ class HarnessTests(unittest.TestCase):
             code = main(["--root", str(self.root), "check"])
         self.assertEqual(code, 2)
         self.assertNotIn("Traceback", errors.getvalue())
+
+    def test_git_conflict_in_state_identifies_the_affected_file(self):
+        state = self.root / ".harness/state.json"
+        state.write_text("{\n<<<<<<< Updated upstream\n=======\n>>>>>>> Stashed changes\n}", encoding="utf-8")
+        with contextlib.redirect_stderr(io.StringIO()) as errors:
+            code = main(["--root", str(self.root), "status"])
+        self.assertEqual(code, 2)
+        self.assertIn(f"Git conflict in {state}", errors.getvalue())
 
     def test_malformed_provider_shape_is_rejected(self):
         self.change_config(lambda c: c.update(providers=[]))

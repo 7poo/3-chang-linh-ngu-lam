@@ -228,6 +228,7 @@ test("seed demo: hai lần cùng trạng thái, chặn môi trường thật", a
 });
 
 test("module migration tĩnh khớp từng file .sql (chạy npm run db:gen nếu lỗi)", async () => {
+  const { canonicalMigrationSql } = await import("../scripts/migration-sql.ts");
   const { MIGRATIONS } = await import("../server/db/migrations.generated.ts");
   const { readdirSync, readFileSync } = await import("node:fs");
   const { createHash } = await import("node:crypto");
@@ -235,7 +236,7 @@ test("module migration tĩnh khớp từng file .sql (chạy npm run db:gen nế
   const files = readdirSync(dir).filter((f) => /^\d{3}_[\w-]+\.sql$/.test(f)).sort();
   assert.deepEqual(MIGRATIONS.map((m) => m.name), files);
   for (const m of MIGRATIONS) {
-    const sql = readFileSync(new URL(m.name, dir), "utf8");
+    const sql = canonicalMigrationSql(m.name, readFileSync(new URL(m.name, dir), "utf8"));
     assert.equal(m.sql, sql, m.name);
     assert.equal(m.checksum, createHash("sha256").update(sql).digest("hex"));
   }
