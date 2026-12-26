@@ -1,0 +1,957 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Lạc · Hồ sơ dự thi</title>
+<style>
+@font-face{font-family:"BVP";src:url(assets/fonts/BeVietnamPro-Regular.ttf);font-weight:400}
+@font-face{font-family:"BVP";src:url(assets/fonts/BeVietnamPro-Italic.ttf);font-weight:400;font-style:italic}
+@font-face{font-family:"BVP";src:url(assets/fonts/BeVietnamPro-Medium.ttf);font-weight:500}
+@font-face{font-family:"BVP";src:url(assets/fonts/BeVietnamPro-SemiBold.ttf);font-weight:600}
+@font-face{font-family:"BVP";src:url(assets/fonts/BeVietnamPro-Bold.ttf);font-weight:700}
+@font-face{font-family:"BVP";src:url(assets/fonts/BeVietnamPro-ExtraBold.ttf);font-weight:800}
+@font-face{font-family:"BVP";src:url(assets/fonts/BeVietnamPro-Black.ttf);font-weight:900}
+@font-face{font-family:"Baloo";src:url(assets/fonts/Baloo2.ttf) format("truetype");font-weight:400 800}
+:root{
+  --navy:#1d3f78;--navy2:#2b5aa6;--ink:#1c2433;--muted:#5d6676;--faint:#8a92a0;
+  --cream:#fff8ec;--paper:#fffdf8;--line:#eadfca;--grid:rgba(29,63,120,.06);
+  --yellow:#ffc93c;--ysoft:#fff2c8;--red:#e0452f;--rsoft:#fde5df;
+  --green:#1f8a5b;--mint:#dff4ea;--sky:#e4efff;--teal:#127a6d;--tsoft:#dcf1ee;--lilac:#ece6fb;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+@page{size:A4;margin:0}
+html,body{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{font-family:"BVP",sans-serif;color:var(--ink);font-size:9.6pt;line-height:1.5;background:#c9c3b6;counter-reset:pg}
+.page{width:210mm;height:297mm;margin:0 auto 8mm;position:relative;overflow:hidden;background:var(--paper);
+  padding:17mm 16mm 18mm;page-break-after:always;break-after:page;counter-increment:pg;
+  background-image:radial-gradient(var(--grid) 1.1px,transparent 1.2px);background-size:5mm 5mm}
+@media print{body{background:none}.page{margin:0}}
+.page.noft::after{display:none}
+.page::after{content:counter(pg,decimal-leading-zero);position:absolute;right:16mm;bottom:9mm;font:700 9pt "Baloo";color:var(--navy)}
+.foot{position:absolute;left:16mm;bottom:9mm;font-size:7.4pt;color:var(--faint);display:flex;gap:8px;align-items:center}
+.foot b{color:var(--navy);font-weight:700}
+.foot i{width:4px;height:4px;border-radius:50%;background:var(--yellow);display:inline-block}
+h1,h2,h3,.disp{font-family:"Baloo",sans-serif;line-height:1.08;color:var(--navy)}
+.kick{display:flex;align-items:center;gap:8px;font:700 8pt "BVP";letter-spacing:.14em;text-transform:uppercase;color:var(--red);margin-bottom:3mm}
+.kick .no{font:800 10pt "Baloo";letter-spacing:0;background:var(--navy);color:#fff;border-radius:6px;padding:1px 7px}
+h2{font-size:25pt;font-weight:800;margin-bottom:3mm;letter-spacing:-.01em}
+h2 em{font-style:normal;color:var(--red)}
+h3{font-size:13pt;font-weight:700;margin:4.5mm 0 1.8mm}
+.lede{font-size:11pt;line-height:1.5;color:#344055;max-width:160mm;margin-bottom:5mm}
+p{margin-bottom:2.2mm}
+.small{font-size:8.2pt;color:var(--muted)}
+.tiny{font-size:7.3pt;color:var(--faint);line-height:1.4}
+b,strong{font-weight:700}
+.crit{position:absolute;top:10mm;right:16mm;display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;max-width:110mm}
+.crit span{font:600 6.9pt "BVP";color:var(--navy);background:#fff;border:1px solid #cfd9ea;border-radius:20px;padding:1.5px 7px}
+.crit span b{color:var(--red)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:5mm}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:4mm}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:3.5mm}
+.card{background:#fff;border:1px solid var(--line);border-radius:4mm;padding:4mm 4.5mm;box-shadow:0 1.5px 0 rgba(0,0,0,.03)}
+.card h4{font:700 10.2pt "BVP";color:var(--navy);margin-bottom:1.5mm}
+.card.y{background:var(--ysoft);border-color:#f3dc92}.card.m{background:var(--mint);border-color:#bfe6d2}
+.card.s{background:var(--sky);border-color:#c6d9f6}.card.r{background:var(--rsoft);border-color:#f5c3b8}
+.card.t{background:var(--tsoft);border-color:#b8e0da}.card.l{background:var(--lilac);border-color:#d6cbf3}
+.card.navy{background:var(--navy);border-color:var(--navy);color:#e9efff}.card.navy h4{color:#fff}
+.tag{display:inline-block;font:700 6.8pt "BVP";letter-spacing:.06em;text-transform:uppercase;border-radius:4px;padding:1px 5px;vertical-align:1px}
+.tag.ai{background:#2b5aa6;color:#fff}.tag.code{background:#1c2433;color:#fff}.tag.ng{background:var(--yellow);color:#4a3600}
+.tag.ok{background:var(--green);color:#fff}.tag.plan{background:#fff;color:var(--navy);border:1px solid var(--navy2)}
+.tag.est{background:#fff;color:#9a5b00;border:1px solid #e0b250}
+ul.dots{list-style:none}ul.dots li{position:relative;padding-left:4.2mm;margin-bottom:1.3mm}
+ul.dots li::before{content:"";position:absolute;left:0;top:1.9mm;width:2mm;height:2mm;border-radius:50%;background:var(--yellow);border:1px solid #d9a51b}
+table{width:100%;border-collapse:separate;border-spacing:0;font-size:8.3pt;line-height:1.38}
+th{font-weight:700;text-align:left;color:#fff;background:var(--navy);padding:2mm 2.3mm}
+th:first-child{border-top-left-radius:3mm}th:last-child{border-top-right-radius:3mm}
+td{padding:1.8mm 2.3mm;border-bottom:1px solid var(--line);background:#fff;vertical-align:top}
+tr:last-child td:first-child{border-bottom-left-radius:3mm}tr:last-child td:last-child{border-bottom-right-radius:3mm}
+td.c,th.c{text-align:center}
+tr.hl td{background:var(--ysoft)}
+.num{font:800 30pt "Baloo";color:var(--navy);line-height:1}
+.num.r{color:var(--red)}.num.g{color:var(--green)}
+.src{font-size:7pt;color:var(--faint);margin-top:1.2mm;line-height:1.35}
+.quote{font:600 12pt "Baloo";color:var(--navy);border-left:3px solid var(--yellow);padding:1mm 0 1mm 4mm;margin:3mm 0}
+.phone{border-radius:6mm;border:2.2mm solid #1c2433;overflow:hidden;background:#000;box-shadow:0 3mm 6mm rgba(28,36,51,.18)}
+.phone img{display:block;width:100%}
+.shotcap{font:700 8pt "BVP";color:var(--navy);margin-top:2mm;text-align:center}
+.shotcap span{display:block;font-weight:400;color:var(--muted);font-size:7.5pt}
+.callout{display:flex;gap:4mm;align-items:center;background:var(--navy);color:#eaf0ff;border-radius:4mm;padding:4mm 5mm}
+.callout img{width:20mm;flex:none}
+.callout b{color:var(--yellow)}
+.mascot{position:absolute;pointer-events:none}
+.bar{display:flex;align-items:center;gap:2.5mm;margin:1.3mm 0;font-size:8pt}
+.bar .lab{width:46mm;flex:none;text-align:right;color:var(--ink)}
+.bar .trk{flex:1;height:5.2mm;position:relative}
+.bar .fill{height:100%;border-radius:0 1.2mm 1.2mm 0;background:#c7ccd6}
+.bar .fill.hi{background:var(--navy)}
+.bar .val{position:absolute;top:0;line-height:5.2mm;font-weight:700;padding-left:1.5mm;font-size:8pt}
+.legend{display:flex;gap:5mm;font-size:7.6pt;color:var(--muted);margin-top:1mm}
+.legend i{display:inline-block;width:3mm;height:3mm;border-radius:1mm;vertical-align:-.4mm;margin-right:1.2mm}
+.dot{display:inline-block;width:3.4mm;height:3.4mm;border-radius:50%;vertical-align:-.6mm;border:1.3px solid var(--green)}.dot.f{background:var(--green)}.dot.h{background:linear-gradient(90deg,#d99a00 50%,#fff 50%);border-color:#d99a00}.dot.e{border-color:#c3c9d3;background:#fff}
+.legend .dot{width:2.8mm;height:2.8mm;margin-right:1mm}
+.ev .num{font-size:23pt}.ev .card{padding:3mm 3.6mm;font-size:8.5pt;line-height:1.42}.ev h4{font-size:9.4pt}
+.mark-yes{color:var(--green)}.mark-half{color:#c88a00}.mark-no{color:#b9bfca}
+.step{display:flex;gap:3mm;align-items:flex-start;margin-bottom:2.4mm}
+.step .n{flex:none;width:7mm;height:7mm;border-radius:50%;background:var(--yellow);color:#4a3600;font:800 10pt/7mm "Baloo";text-align:center}
+.pill{display:inline-block;background:#fff;border:1px solid var(--line);border-radius:20px;padding:.5mm 2.5mm;font-size:7.6pt;margin:0 1mm 1mm 0}
+.hr{height:1px;background:var(--line);margin:4mm 0}
+.ev2 .col{display:flex;flex-direction:column;gap:2.6mm}
+.ev2 .colh{color:#fff;font:700 8.4pt BVP;border-radius:3mm;padding:2mm 3mm}
+.ev2 .card{padding:2.6mm 3.2mm;font-size:8.1pt;line-height:1.4}
+.ev2 .num{font-size:19pt;margin-bottom:.8mm}
+.ev2 .src{font-size:6.6pt}
+.toc a{color:inherit;text-decoration:none}
+.phone.sm{border-width:1.6mm;border-radius:5mm}
+.ph5{display:grid;grid-template-columns:repeat(5,1fr);gap:3.2mm}
+.mini td,.mini th{padding:1.4mm 2mm}
+</style>
+</head>
+<body>
+
+<!-- ============ 01 BÌA ============ -->
+<section class="page noft" style="background:var(--navy);background-image:radial-gradient(rgba(255,255,255,.08) 1.2px,transparent 1.3px);background-size:6mm 6mm;color:#fff;padding:0">
+  <div style="position:absolute;inset:0;overflow:hidden">
+    <div style="position:absolute;right:-40mm;top:-30mm;width:170mm;height:170mm;border-radius:50%;background:#2b5aa6;opacity:.55"></div>
+    <div style="position:absolute;left:-30mm;bottom:-50mm;width:140mm;height:140mm;border-radius:50%;background:#ffc93c;opacity:.95"></div>
+  </div>
+  <div style="position:relative;padding:20mm 18mm 0">
+    <div style="font:700 8.5pt BVP;letter-spacing:.22em;color:#ffd973">HỒ SƠ DỰ THI · AI COMPANION CHO TRẺ EM</div>
+    <div style="display:inline-block;margin-top:4mm;background:#fff;color:var(--navy);font:800 10.5pt Baloo;border-radius:20px;padding:1mm 4.5mm">Đội 3 Chàng Lính Ngự Lâm</div>
+    <div style="font:800 96pt/0.9 Baloo;margin-top:10mm;color:#fff">Lạc</div>
+    <div style="font:700 25pt/1.12 Baloo;margin-top:4mm;max-width:125mm;color:#fff">Bạn rồng nhỏ giảng bài,<br><span style="color:#ffc93c">không làm bài thay.</span></div>
+    <p style="font-size:11.5pt;line-height:1.55;max-width:100mm;margin-top:6mm;color:#dbe6ff">AI Companion tiếng Việt cho trẻ 8–12 tuổi. Con hỏi bài như hỏi chatbot, rồi học trên một cuốn vở biết nói. Con chơi cùng Lạc và tự lo việc của mình. Ba mẹ biết đúng lúc con cần mình.</p>
+  </div>
+  <img src="assets/img/lac-welcome.png" style="position:absolute;right:6mm;top:92mm;width:88mm;filter:drop-shadow(0 5mm 6mm rgba(0,0,0,.25))">
+  <div style="position:absolute;left:18mm;right:18mm;top:185mm;display:grid;grid-template-columns:repeat(3,1fr);gap:4mm">
+    <div style="background:#fff;color:var(--ink);border-radius:4mm;padding:4mm">
+      <div class="num">0</div><div style="font-weight:700;color:var(--navy);margin-top:1mm">đáp số gửi tới máy của con</div><div class="small">trước khi con trả lời. Kể cả lúc con xin. Đáp số nằm ở máy chủ.</div></div>
+    <div style="background:#fff;color:var(--ink);border-radius:4mm;padding:4mm">
+      <div class="num">0 / 435</div><div style="font-weight:700;color:var(--navy);margin-top:1mm">câu giải sai trên đề thử</div><div class="small">60 đề lạ, 113 đề bẫy, 262 đề đối kháng. Máy không chắc thì từ chối, không đoán.</div></div>
+    <div style="background:#fff;color:var(--ink);border-radius:4mm;padding:4mm">
+      <div class="num">94,2%</div><div style="font-weight:700;color:var(--navy);margin-top:1mm">ảnh đọc đúng mọi con số</div><div class="small">SenOCR-Vi + OpenCV, 120 ảnh thử tự tạo, GPU 4 GB.</div></div>
+  </div>
+  <div style="position:absolute;left:18mm;bottom:14mm;right:18mm;display:flex;justify-content:space-between;align-items:flex-end;color:#3a2a00">
+    <div style="font:700 9pt BVP">Bản thử chạy được · dữ liệu giả · 12/2026</div>
+    <div style="font-size:8pt;text-align:right;max-width:80mm;color:#cfdcff">Chưa thử với trẻ thật. Mọi ảnh màn hình trong hồ sơ là bản thử với tài khoản demo.</div>
+  </div>
+</section>
+
+<!-- ============ 02 TÓM TẮT ============ -->
+<section class="page">
+  <div class="crit"><span>Đọc nhanh mọi tiêu chí</span><span>Bản đồ chấm điểm: <b>trang 23</b></span></div>
+  <div class="kick"><span class="no">00</span> Một trang cho người bận</div>
+  <h2>Lạc trong 60 giây</h2>
+  <p class="lede">Con vướng bài lúc 8 giờ tối và gõ, nói hoặc chụp câu hỏi vào một ô. Lạc <b>vừa nói vừa viết</b> từng bước vào vở, kèm hình do code vẽ đúng số. Đến con số quan trọng, Lạc dừng lại để <b>con tự điền</b>. Con chưa hiểu bước nào thì chạm vào bước đó. Ba mẹ không phải đọc cả cuộc trò chuyện, chỉ cần xem con <b>tự làm</b> chỗ nào và <b>cần gợi ý</b> chỗ nào.</p>
+  <div class="grid3" style="margin-bottom:4mm">
+    <div class="card r"><h4>Vấn đề</h4>Có ứng dụng AI là có đáp án ngay. Học sinh dùng AI trả lời tự do bị <b>giảm 17%</b> điểm thi (PNAS 2025). Hơn nửa số cha mẹ có con tiểu học kèm con 1–2 giờ mỗi tối, và khoảng 1/4 không nắm rõ việc học ở nhà của con.</div>
+    <div class="card m"><h4>Giải pháp</h4><b>Lạc giảng bài</b> trên một cuốn vở biết nói. Mỗi bài mở đầu bằng khung "Đề cho / Đề hỏi" để con kiểm máy hiểu đúng đề. Con trả lời sai thì gợi ý gần dần qua 3 lần. Bài xong có "bài giống thế, số khác". Ngoài giờ học có tab Chơi và Việc "Làm cùng Lạc".</div>
+    <div class="card s"><h4>Người dùng</h4>Trẻ 8–12 tuổi dùng hằng ngày. Ba mẹ quản lý tài khoản, đồng ý theo từng mục đích dùng dữ liệu và trả tiền. Nhà trường là kênh tiếp cận. Điểm vào là Toán tiểu học có lời văn, khoảng 5,35 triệu trẻ lớp 3–5 (<i>ước tính</i>).</div>
+  </div>
+  <div class="grid2">
+    <div>
+      <h3 style="margin-top:0">Vì sao khác</h3>
+      <ul class="dots">
+        <li>Ứng dụng chụp-giải và chatbot <b>trả lời thay</b> trẻ. Chat chỉ ngồi chờ trẻ hỏi thì ít ai dùng. Lạc <b>nói trước, dẫn trước</b>, và chừa con số quan trọng cho con điền.</li>
+        <li>8/10 tính năng cốt lõi chưa nhóm sản phẩm nào có đầy đủ. Mức khác biệt là <b>80%</b>, trong khi ngưỡng thể lệ là 30% (trang 7).</li>
+        <li>Không điểm, không xu, không chuỗi ngày, không thông báo kéo trẻ quay lại. Lạc là <b>bạn cùng làm</b>, không phải bạn tâm giao.</li>
+      </ul>
+      <h3>AI viết lời, code giữ con số</h3>
+      <ul class="dots">
+        <li>AI <b>hiểu câu hỏi</b> và <b>viết lời giảng</b>. Code <b>tính mọi số</b>, vẽ hình, chấm và giữ đáp số. Lời AI có một số không truy được nguồn là bỏ cả bài.</li>
+        <li><b>Big Tech:</b> Claude (Anthropic) qua cổng kiểm, tắt sẵn, chỉ bật khi ba mẹ đồng ý. <b>Mô hình mở chạy tại chỗ:</b> SenOCR-Vi đọc ảnh, VieNeu-TTS cho Lạc nói, Zipformer-vi + Silero VAD nghe con nói.</li>
+      </ul>
+    </div>
+    <div>
+      <h3 style="margin-top:0">Đã có gì trong tay</h3>
+      <table>
+        <tr><th>Bằng chứng</th><th>Kết quả</th></tr>
+        <tr><td>Bản web chạy được, cho bé và ba mẹ</td><td>Lạc giảng bài, Luyện Toán, Chơi, Việc, Của tớ, góc ba mẹ</td></tr>
+        <tr><td>Kiểm thử tự động</td><td>856/856 kiểm thử logic · 46 bộ kiểm thử trình duyệt</td></tr>
+        <tr><td>Đề thử lạ, bẫy, đối kháng</td><td>0 câu sai trên 435 đề</td></tr>
+        <tr><td>Đọc ảnh bài tập (OCR)</td><td>94,2% ảnh đúng mọi số · 2,8 giây mỗi ảnh</td></tr>
+      </table>
+      <h3>Vòng 2 sẽ làm gì</h3>
+      <p>Trong 6 tuần: giáo viên duyệt bài, bật AI thật khi đủ điều kiện, nối đọc ảnh và giọng nói vào web, rồi thử với 5–6 trẻ có ba mẹ đồng ý. Chỉ số quan trọng nhất: <b>hôm sau con có tự làm được bài cùng dạng trên giấy không</b>.</p>
+    </div>
+  </div>
+  <div class="callout" style="margin-top:4mm"><img src="assets/img/lac-hint.png"><div><b>Lời hứa sản phẩm.</b> Khi con không biết làm thế nào, Lạc giảng cho con hiểu rồi để con tự làm bước tiếp theo. Ba mẹ biết chỗ nào con cần mình.</div></div>
+  <div class="foot"><b>Lạc</b><i></i>3 Chàng Lính Ngự Lâm<i></i>Tóm tắt</div>
+</section>
+
+<!-- ============ 03 CHUYỆN 8 GIỜ TỐI ============ -->
+<section class="page">
+  <div class="crit"><span><b>1.1</b> Phù hợp đề bài</span><span><b>1.2</b> Đối tượng mục tiêu</span></div>
+  <div class="kick"><span class="no">01</span> Bắt đầu từ một buổi tối</div>
+  <h2>8 giờ tối, bài số 3<br>và <em>ba cách</em> thường gặp</h2>
+  <p class="lede">Một tình huống minh họa, ghép từ những gì nhóm quan sát và đọc được. Mít học tiểu học. Bài số 3 hỏi: <i>"Lan có 12 bút, Mai có nhiều hơn Lan 5 bút. Hỏi cả hai bạn có bao nhiêu bút?"</i> Mít đọc hai lần vẫn chưa biết bắt đầu từ đâu.</p>
+  <div class="grid3">
+    <div class="card"><div class="disp" style="font-size:18pt;color:var(--red)">Cách 1</div><h4>Gọi ba mẹ</h4>Ba mẹ vừa đi làm về, và kèm con mất cả buổi tối. Theo khảo sát 412 cha mẹ có con tiểu học (2020), <b>55,6%</b> kèm con 1–2 giờ mỗi ngày, <b>16%</b> kèm 3–4 giờ. Cuối cùng ba mẹ thường nói luôn cách làm.</div>
+    <div class="card"><div class="disp" style="font-size:18pt;color:var(--red)">Cách 2</div><h4>Chụp vào ứng dụng giải bài</h4>Có ngay "12 + 5 = 17, 12 + 17 = 29". Mít chép vào vở và xong bài trong 30 giây. Hôm sau gặp bài "nhiều hơn" trên lớp, Mít vẫn chưa làm được.</div>
+    <div class="card"><div class="disp" style="font-size:18pt;color:var(--red)">Cách 3</div><h4>Hỏi chatbot</h4>Chatbot trả lời một đoạn dài. Lời giải đúng nhưng khó hiểu với trẻ 8 tuổi. Chatbot cũng không biết hôm qua Mít đã vướng đúng dạng bài này.</div>
+  </div>
+  <div class="quote">Cả ba cách đều xong bài. Không cách nào giúp Mít tự làm được lần sau, và ba mẹ cũng không biết Mít vướng ở bước nào.</div>
+  <h3>Lạc phục vụ ai</h3>
+  <div class="grid3">
+    <div class="card y"><img src="assets/img/lac-avatar.png" style="width:13mm;float:right;margin:-1mm -1mm 0 2mm"><h4>Trẻ 8–12 tuổi · người dùng</h4>Đang học đọc hiểu đề và làm quen toán có lời văn. Ngại hỏi lại, dễ bỏ ngang. Gõ chậm, nói chưa chuẩn, nên cần nút to, ít chữ, có giọng đọc và có hình.</div>
+    <div class="card t"><h4>Ba mẹ · người mua</h4>Muốn con tự lập nhưng không có thời gian ngồi cạnh con mỗi tối. Cần biết <b>chỗ nào</b> con cần giúp, không cần đọc lại cả cuộc trò chuyện. Là người đồng ý cho con dùng, bật từng quyền và quyết định trả tiền.</div>
+    <div class="card l"><h4>Giáo viên, nhà trường · kênh</h4>Giao bài về nhà và muốn bài đó do chính học sinh làm. Kết nối được với gia đình qua nhóm lớp và sổ liên lạc điện tử sẵn có. Là người duyệt bài soạn sẵn của Lạc.</div>
+  </div>
+  <h3>Vì sao chọn Toán tiểu học làm điểm vào</h3>
+  <div class="grid2" style="gap:4mm">
+    <ul class="dots">
+      <li>Từ lớp 3, trẻ gặp nhiều toán có lời văn và bài hai bước. Trẻ phải <b>đọc hiểu trước khi tính</b>.</li>
+      <li>Đáp số Toán kiểm được. Bộ giải bằng code chạy không cần AI, <b>với số nào cũng tính đúng</b>: từ bốn phép tính, tổng–hiệu, tổng–tỉ tới chuyển động, chu vi, diện tích, thể tích.</li>
+    </ul>
+    <ul class="dots">
+      <li>Đã đối chiếu SGK <i>Toán 3 tập một</i>: 44 bài, 7 chủ đề. Nhóm chỉ lấy mục lục và dạng bài. Đề trong sản phẩm do nhóm tự soạn.</li>
+      <li>Cùng cuốn vở dùng được cho môn khác. Đã có 37 bài soạn sẵn môn Khoa học, Tiếng Việt, Sử – Địa, Tiếng Anh. AI lo phần còn lại khi được bật.</li>
+    </ul>
+  </div>
+  <p class="tiny" style="margin-top:3mm">Phù hợp đề bài: Lạc là AI Companion tiếng Việt cho trẻ em và gia đình. Lạc đồng hành khi con học (Lạc giảng bài, Luyện Toán), khi con chơi (6 hoạt động trong tab Chơi) và khi con sinh hoạt (Việc "Làm cùng Lạc", Soạn cặp, kế hoạch "Khi… thì…"). Lạc luôn có đường chuyển sang người lớn thật. Nguồn khảo sát kèm con: Lương Thị Thu Trang, khảo sát 412 cha mẹ có con 6–11 tuổi tại huyện Vũ Thư, Thái Bình (5–10/2020), Tạp chí Thông tin Khoa học xã hội số 9/2022.</p>
+  <div class="foot"><b>Lạc</b><i></i>3 Chàng Lính Ngự Lâm<i></i>Chương 1 · Bối cảnh và người dùng</div>
+</section>
+
+<!-- ============ 04 BẰNG CHỨNG ============ -->
+<section class="page">
+  <div class="crit"><span><b>1.3</b> Phân tích và xác thực vấn đề</span></div>
+  <div class="kick"><span class="no">02</span> Vấn đề có thật không?</div>
+  <h2>Ba nhóm số liệu,<br>cùng chỉ về <em>một khoảng trống</em></h2>
+  <p class="lede" style="margin-bottom:3.5mm">Ưu tiên số liệu Việt Nam từ cơ quan thống kê, tổ chức quốc tế và tạp chí khoa học. Số liệu nước ngoài chỉ dùng khi Việt Nam chưa có, và có ghi rõ.</p>
+  <div class="grid3 ev2">
+    <div class="col">
+      <div class="colh" style="background:var(--teal)">A · Ba mẹ đang gánh việc kèm bài</div>
+      <div class="card"><div class="num">55,6%</div><b>cha mẹ có con tiểu học kèm con 1–2 giờ mỗi ngày</b>, 16% kèm 3–4 giờ. Ở lớp 3–5, cha mẹ kèm để "dạy những bài khó con chưa hiểu hoặc chưa biết cách làm".<div class="src">Khảo sát 412 cha mẹ có con 6–11 tuổi, Thái Bình, 2020 · Tạp chí Thông tin Khoa học xã hội, số 9/2022 (Viện Hàn lâm KHXH VN)</div></div>
+      <div class="card"><div class="num">~1/4</div><b>cha mẹ không nắm rõ việc học ở nhà của con</b>. Chỉ 76,3% biết rõ thời gian con học ở nhà, 76,1% biết rõ kết quả học. Ở hộ nghèo, con số biết rõ kết quả chỉ là 52,4%.<div class="src">Cùng khảo sát trên</div></div>
+      <div class="card"><div class="num">21,4%</div><b>chi giáo dục của hộ gia đình là cho học thêm</b>. Chi bình quân hơn 9,5 triệu đồng mỗi người đi học một năm, tăng 36,3% so với năm 2022.<div class="src">Khảo sát mức sống dân cư 2024, 46.995 hộ · Cục Thống kê, 5/2025</div></div>
+    </div>
+    <div class="col">
+      <div class="colh" style="background:var(--navy2)">B · Trẻ đã ở sẵn trên mạng và trên AI</div>
+      <div class="card"><div class="num">89%</div><b>trẻ 12–17 tuổi dùng internet</b>, 87% trong số đó dùng mỗi ngày. Chỉ 36% từng được hướng dẫn cách an toàn trên mạng.<div class="src">Disrupting Harm Việt Nam, khảo sát hộ gia đình đại diện toàn quốc, 994 trẻ, 11/2020–2/2021 · UNICEF, ECPAT, INTERPOL</div></div>
+      <div class="card"><div class="num">25%</div><b>cha mẹ khuyến khích con học và khám phá trên mạng</b>, dù 77% cha mẹ tự dùng internet mỗi ngày. Ba mẹ cần công cụ để đồng hành, không chỉ để cấm.<div class="src">Cùng khảo sát trên</div></div>
+      <div class="card"><div class="num">94%</div><b>học sinh 15 tuổi của Việt Nam từng dùng chatbot AI để học</b>.<div class="src">OECD PISA 2025, qua Cục Quản lý chất lượng, Bộ GD&amp;ĐT (9/2026)</div><p class="small" style="margin:1.5mm 0 0"><b>Ở nước ngoài:</b> 54% thiếu niên Mỹ dùng chatbot cho bài tập, 1/10 làm toàn bộ hoặc phần lớn bài nhờ chatbot.</p><div class="src">Pew Research Center, 1.458 thiếu niên 13–17 tuổi, 9–10/2025</div></div>
+    </div>
+    <div class="col">
+      <div class="colh" style="background:var(--red)">C · Đáp án nhanh chưa phải là học</div>
+      <div class="card"><div class="num r">−17%</div><b>điểm thi khi học sinh dùng AI trả lời tự do</b>, dù điểm luyện tập tăng 48%. Bản chỉ đưa gợi ý do giáo viên soạn thì không làm giảm điểm.<div class="src">Thử nghiệm gần 1.000 học sinh · PNAS 2025</div></div>
+      <div class="card"><div class="num">0,76 / 0,31</div><b>hiệu quả của gia sư máy dẫn từng bước, so với chỉ báo đúng sai</b> ở đáp số.<div class="src">Tổng quan VanLehn 2011, Educational Psychologist</div></div>
+      <div class="card"><div class="num">41%</div><b>học sinh Việt Nam đạt Mức 2 đọc hiểu trở lên</b>, so với trung bình OECD 69%. Đọc hiểu đề là nút thắt trước cả phép tính.<div class="src">OECD PISA 2025, qua báo chí trong nước</div></div>
+      <div class="card"><div class="num">18% / 5%</div><b>tỉ lệ từ bị máy nghe nhầm ở trẻ 6–10 tuổi</b>, so với người lớn.<div class="src">The Learning Agency · số liệu tiếng Anh</div></div>
+    </div>
+  </div>
+  <p class="tiny" style="margin-top:2.5mm">UNICEF (30/6/2026) ghi nhận trẻ em đang dùng AI nhanh hơn người lớn gấp ba lần, và ước tính 13 triệu trẻ dùng AI để học và làm bài. Số liệu này lấy từ 10 quốc gia, không có Việt Nam, nên chỉ dùng làm bối cảnh. Danh sách đầy đủ nguồn ở trang 24.</p>
+  <div class="foot"><b>Lạc</b><i></i>3 Chàng Lính Ngự Lâm<i></i>Chương 2 · Bằng chứng</div>
+</section>
+
+<!-- ============ 05 CÂY VẤN ĐỀ ============ -->
+<section class="page">
+  <div class="crit"><span><b>1.3</b> Phân tích vấn đề</span><span><b>1.2</b> Đối tượng</span></div>
+  <div class="kick"><span class="no">02</span> Gốc của vấn đề</div>
+  <h2>Ba nguyên nhân gốc,<br><em>một hệ quả</em></h2>
+  <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:4mm;margin-top:3mm">
+    <div class="card s" style="text-align:center"><div class="disp" style="font-size:15pt">Công cụ đưa đáp án</div><p style="margin-top:1.5mm;font-size:8.8pt;color:#344055">94% học sinh 15 tuổi đã dùng chatbot AI để học. Chụp ảnh là có ngay lời giải, nên trẻ không phải tự nghĩ.</p></div>
+    <div class="card s" style="text-align:center"><div class="disp" style="font-size:15pt">Ba mẹ thiếu thời gian và thông tin</div><p style="margin-top:1.5mm;font-size:8.8pt;color:#344055">Hơn nửa số cha mẹ kèm con 1–2 giờ mỗi tối. Khoảng 1/4 không nắm rõ việc học ở nhà của con.</p></div>
+    <div class="card s" style="text-align:center"><div class="disp" style="font-size:15pt">Trẻ vướng ở đọc hiểu</div><p style="margin-top:1.5mm;font-size:8.8pt;color:#344055">Chỉ 41% học sinh đạt Mức 2 đọc hiểu. Trẻ không biết đề đang hỏi gì, nên cũng không biết hỏi lại thế nào.</p></div>
+  </div>
+  <div style="text-align:center;font:800 18pt Baloo;color:var(--yellow);margin:1mm 0">▼ ▼ ▼</div>
+  <div class="card r" style="text-align:center;padding:4mm"><div class="disp" style="font-size:16pt;color:var(--red)">Bài thì xong, nhưng con chưa tự làm được, và gia đình không biết điều đó</div></div>
+
+  <h3 style="margin-top:3mm">Từ số liệu tới thiết kế</h3>
+  <table style="font-size:7.5pt" class="mini">
+    <tr><th style="width:37%">Số liệu</th><th style="width:24%">Rủi ro nếu bỏ qua</th><th>Lạc làm gì</th></tr>
+    <tr><td>AI trả lời tự do làm điểm thi giảm 17%. Bản có rào chắn thì không giảm (PNAS 2025)</td><td>Con chép đáp án, không học được gì</td><td>Đáp số không tới máy con trước khi con trả lời. Sai thì gợi ý gần dần qua 3 lần</td></tr>
+    <tr><td>Chat ngồi chờ trẻ hỏi: chỉ khoảng 15% học sinh được cấp gia sư AI thật sự dùng (Chalkbeat 2026)</td><td>Có công cụ mà không ai mở</td><td>Lạc nói trước và dẫn trước. Mỗi bước nói tối đa 2 câu, kèm hình</td></tr>
+    <tr><td>Cha mẹ lớp 3–5 chủ yếu kèm "bài khó con chưa hiểu"</td><td>Ba mẹ phải ngồi cạnh con cả tối</td><td>Chạm bước chưa hiểu để nghe lại theo 4 cách: Nói lại, Chia nhỏ, Ví dụ khác, Vẽ ra</td></tr>
+    <tr><td>Khoảng 1/4 cha mẹ không nắm rõ việc học ở nhà</td><td>Ba mẹ không biết con vướng chỗ nào</td><td>Góc ba mẹ: chấm đặc là con tự làm, chấm sọc là con có gợi ý</td></tr>
+    <tr><td>Đọc hiểu yếu (41% đạt Mức 2)</td><td>Máy hoặc con hiểu nhầm đề</td><td>Khung "Đề cho / Đề hỏi" ở đầu mỗi bài. Con bấm <i>Đúng rồi</i> hoặc <i>Sửa đề</i></td></tr>
+    <tr><td>Sơ đồ theo dạng đề giúp trẻ tiểu học (21 nghiên cứu, g = 1,57). AI vẽ hình Toán chỉ đúng 53,7% (MathGen)</td><td>Hình sai số làm trẻ rối hơn</td><td>13 loại hình do code vẽ đúng số và đổi theo bước. Không dùng ảnh do AI tạo</td></tr>
+    <tr><td>Máy nghe nhầm 18% từ của trẻ (tiếng Anh). Chưa có số đo cho trẻ Việt Nam</td><td>Chấm sai, trẻ nản</td><td>Nghe xong luôn hiện chữ. Nghe nhầm không bị tính là sai</td></tr>
+    <tr><td>Chỉ 36% trẻ được hướng dẫn an toàn trên mạng</td><td>Trẻ gặp chuyện mà không biết tìm ai</td><td>Từ nguy hiểm được bắt trước mọi thứ. Màn "Tìm người lớn" có nút Gọi 111</td></tr>
+    <tr><td>Common Sense Media khuyên trẻ dưới 18 không dùng AI bầu bạn</td><td>Trẻ gắn bó với máy</td><td>Lạc là bạn cùng làm. Tâm sự không qua AI và không được lưu</td></tr>
+    <tr><td>Phần thưởng hứa trước làm giảm hứng thú tự thân (128 nghiên cứu)</td><td>Trẻ học vì xu, hết xu thì bỏ</td><td>Không điểm, không xu, không chuỗi ngày</td></tr>
+  </table>
+  <div class="callout" style="margin-top:3mm;padding:3mm 5mm"><img src="assets/img/lac-avatar.png" style="width:16mm"><div><div style="font:700 8pt BVP;letter-spacing:.12em;color:#ffd973;margin-bottom:1mm">CÂU HỎI THIẾT KẾ</div><div style="font:700 13pt/1.3 Baloo;color:#fff">Làm sao để con <span style="color:#ffc93c">tự làm được bài lần sau</span>, và ba mẹ <span style="color:#ffc93c">biết đúng lúc</span> con cần mình, mà không phải ngồi cạnh con cả tối?</div></div></div>
+  <div class="foot"><b>Lạc</b><i></i>3 Chàng Lính Ngự Lâm<i></i>Chương 2 · Phân tích</div>
+</section>
+
+<!-- ============ 06 CẠNH TRANH ============ -->
+<section class="page">
+  <div class="crit"><span><b>3.1</b> Bối cảnh cạnh tranh</span></div>
+  <div class="kick"><span class="no">03</span> Các gia đình đang xoay xở thế nào</div>
+  <h2>Thị trường đông,<br>nhưng <em>góc này còn trống</em></h2>
+  <p class="lede">Đặt các lựa chọn hiện có trên hai trục: công cụ <b>làm thay</b> hay <b>dẫn trẻ tự làm</b>, và chỉ dành cho <b>riêng trẻ</b> hay có <b>gia đình cùng tham gia</b>.</p>
+  <div style="display:grid;grid-template-columns:96mm 1fr;gap:6mm;align-items:start">
+    <div style="position:relative;height:112mm;background:#fff;border:1px solid var(--line);border-radius:4mm">
+      <div style="position:absolute;left:50%;top:5mm;bottom:5mm;width:1px;background:#cfd6e2"></div>
+      <div style="position:absolute;top:50%;left:5mm;right:5mm;height:1px;background:#cfd6e2"></div>
+      <div class="tiny" style="position:absolute;left:3mm;top:50%;transform:translateY(25%);font-weight:700">← Làm thay</div>
+      <div class="tiny" style="position:absolute;right:3mm;top:50%;transform:translateY(25%);font-weight:700">Dẫn tự làm →</div>
+      <div class="tiny" style="position:absolute;left:50%;top:1mm;transform:translateX(-50%);font-weight:700;background:#fff;padding:0 1mm">↑ Có gia đình</div>
+      <div class="tiny" style="position:absolute;left:50%;bottom:1mm;transform:translateX(-50%);font-weight:700;background:#fff;padding:0 1mm">↓ Riêng trẻ</div>
+      <div style="position:absolute;right:4mm;top:7mm;width:39mm;height:42mm;border-radius:4mm;background:var(--ysoft);border:1.5px dashed #e0b250"></div>
+      <div style="position:absolute;right:9mm;top:13mm;text-align:center"><img src="assets/img/lac-success.png" style="width:17mm"><div style="font:800 11pt Baloo;color:var(--red)">Lạc</div></div>
+      <div class="pill" style="position:absolute;left:6mm;top:76mm">Photomath</div>
+      <div class="pill" style="position:absolute;left:9mm;top:86mm">Gauth</div>
+      <div class="pill" style="position:absolute;left:24mm;top:95mm">QANDA</div>
+      <div class="pill" style="position:absolute;left:18mm;top:64mm">Chatbot đa năng</div>
+      <div class="pill" style="position:absolute;left:52mm;top:62mm">Khanmigo (tiếng Anh)</div>
+      <div class="pill" style="position:absolute;left:55mm;top:74mm">VioEdu · OLM</div>
+      <div class="pill" style="position:absolute;left:58mm;top:88mm">Monkey Math</div>
+      <div class="pill" style="position:absolute;left:8mm;top:26mm">Ba mẹ kèm (mệt, dễ nói luôn)</div>
+      <div class="pill" style="position:absolute;left:10mm;top:38mm">Gia sư, học thêm</div>
+    </div>
+    <div>
+      <div class="card r" style="margin-bottom:2.6mm;padding:3mm 4mm"><h4>Chụp và giải ngay</h4>Photomath (Google) cho lời giải từng bước. Gauth (ByteDance) có gói trả phí khoảng 5 USD/tháng. QANDA tự công bố hàng chục triệu người dùng. Nhanh và tiện, nhưng đáp án đến trước khi trẻ kịp nghĩ.</div>
+      <div class="card l" style="margin-bottom:2.6mm;padding:3mm 4mm"><h4>Gia sư AI dẫn từng bước</h4>Khanmigo (Khan Academy) hỏi gợi mở thay vì đưa đáp án, nhưng chỉ có tiếng Anh. Kiểu chat ngồi chờ học sinh hỏi thì ít được dùng: chỉ khoảng 15% học sinh được cấp quyền thật sự dùng (Chalkbeat, 8/2026).</div>
+      <div class="card s" style="margin-bottom:2.6mm;padding:3mm 4mm"><h4>Luyện theo chương trình</h4>VioEdu (FPT, tự công bố khoảng 10 triệu học sinh) và OLM có kho bài và bài giảng theo SGK. Mạnh ở bài có sẵn, nhưng không bắt đầu từ bài <i>con đang vướng tối nay</i>.</div>
+      <div class="card" style="padding:3mm 4mm"><h4>Học sớm qua trò chơi</h4>Monkey Math dành cho trẻ 3–8 tuổi, có điểm thưởng và nhân vật. Không nhắm vào toán có lời văn ở tiểu học.</div>
+    </div>
+  </div>
+  <h3>Chỗ trống mà Lạc nhắm tới</h3>
+  <div class="grid3">
+    <div class="card y"><b>Bắt đầu từ câu hỏi thật của con</b>, gõ, nói hoặc chụp, chứ không phải bài có sẵn của nền tảng.</div>
+    <div class="card y"><b>Giảng chứ không giải hộ</b>: Lạc nói trước, vẽ hình đúng số và chừa con số quan trọng cho con điền.</div>
+    <div class="card y"><b>Gia đình cùng tham gia</b> qua bằng chứng nhỏ và đúng chỗ, không phải qua nhật ký trò chuyện.</div>
+  </div>
+  <p class="tiny" style="margin-top:3mm">Thông tin đối thủ lấy từ trang giới thiệu công khai và báo chí tại thời điểm tra cứu (12/2026). Các con số người dùng do chính doanh nghiệp công bố. Thị trường edtech Việt Nam ước khoảng 1,0–1,22 tỉ USD (IMARC 2024; Expert Market Research 2025).</p>
+  <div class="foot"><b>Lạc</b><i></i>3 Chàng Lính Ngự Lâm<i></i>Chương 3 · Cạnh tranh</div>
+</section>
+
+<!-- ============ 07 KHÁC BIỆT ============ -->
+<section class="page">
+  <div class="crit"><span><b>3.2</b> Khác biệt ≥ 30%</span><span><b>2.1</b> Giá trị đề xuất</span></div>
+  <div class="kick"><span class="no">04</span> Lạc khác ở đâu</div>
+  <h2>8 trên 10 tính năng cốt lõi<br><em>chưa nhóm nào có đủ</em></h2>
+  <table style="font-size:7.8pt">
+    <tr><th style="width:37%">Tính năng cốt lõi</th><th class="c">Chụp-giải<br><span style="font-weight:400">Photomath, Gauth, QANDA</span></th><th class="c">Chatbot<br><span style="font-weight:400">đa năng</span></th><th class="c">Gia sư AI<br><span style="font-weight:400">Khanmigo</span></th><th class="c">Luyện tập<br><span style="font-weight:400">VioEdu, OLM</span></th><th class="c">Học sớm<br><span style="font-weight:400">Monkey Math</span></th><th class="c" style="background:var(--red)">Lạc</th></tr>
+    <tr><td>1. Con tự hỏi bài đang vướng (gõ, nói hoặc chụp)</td><td class="c"><i class="dot f"></i></td><td class="c"><i class="dot f"></i></td><td class="c"><i class="dot f"></i></td><td class="c"><i class="dot h"></i></td><td class="c"><i class="dot e"></i></td><td class="c"><i class="dot f"></i></td></tr>
+    <tr><td>2. Tiếng Việt, bám chương trình tiểu học 2018</td><td class="c"><i class="dot h"></i></td><td class="c"><i class="dot h"></i></td><td class="c"><i class="dot e"></i></td><td class="c"><i class="dot f"></i></td><td class="c"><i class="dot h"></i></td><td class="c"><i class="dot f"></i></td></tr>
+    <tr class="hl"><td>3. Khung "Đề cho / Đề hỏi" để con kiểm máy hiểu đúng đề</td><td class="c"><i class="dot h"></i></td><td class="c"><i class="dot e"></i></td><td class="c"><i class="dot e"></i></td><td class="c"><i class="dot e"></i></td><td class="c"><i class="dot e"></i></td><td class="c"><i class="dot f"></i></td></tr>
+    <tr class="hl"><td>4. Đáp số không tới máy con trước khi con trả lời, kể cả khi con xin</td><td class="c"><i class="dot e"></i></td><td class="c"><i class="dot h"></i></td><td class="c"><i class="dot h"></i></td><td class="c"><i class="dot h"></i></td><td class="c"><i class="dot e"></i></td><td class="c"><i class="dot f"></i></td></tr>
+    <tr class="hl"><td>5. Lạc nói và viết từng bước, dừng ở số quan trọng để con điền</td><td class="c"><i class="dot h"></i></td><td class="c"><i class="dot h"></i></td><td class="c"><i class="dot h"></i></td><td class="c"><i class="dot h"></i></td><td class="c"><i class="dot e"></i></td><td class="c"><i class="dot f"></i></td></tr>
+    <tr class="hl"><td>6. Chạm một bước để nghe lại: Nói lại, Chia nhỏ, Ví dụ khác, Vẽ ra</td><td class="c"><i class="dot e"></i></td><td class="c"><i class="dot h"></i></td><td class="c"><i class="dot h"></i></td><td class="c"><i class="dot e"></i></td><td class="c"><i class="dot e"></i></td><td class="c"><i class="dot f"></i></td></tr>
+    <tr class="hl"><td>7. Hình do code vẽ đúng số theo 13 loại, đổi theo bước</td><td class="c"><i class="dot h"></i></td><td class="c"><i class="dot h"></i></td><td class="c"><i class="dot e"></i></td><td class="c"><i class="dot h"></i></td><td class="c"><i class="dot h"></i></td><td class="c"><i class="dot f"></i></td></tr>
+    <tr class="hl"><td>8. Ba mẹ thấy chỗ con tự làm và có gợi ý mà không đọc hội thoại</td><td class="c"><i class="dot e"></i></td><td class="c"><i class="dot e"></i></td><td class="c"><i class="dot h"></i></td><td class="c"><i class="dot h"></i></td><td class="c"><i class="dot h"></i></td><td class="c"><i class="dot f"></i></td></tr>
+    <tr class="hl"><td>9. Chơi và làm việc nhà cùng Lạc, không điểm, không xu, không chuỗi ngày</td><td class="c"><i class="dot e"></i></td><td class="c"><i class="dot h"></i></td><td class="c"><i class="dot e"></i></td><td class="c"><i class="dot e"></i></td><td class="c"><i class="dot h"></i></td><td class="c"><i class="dot f"></i></td></tr>
+    <tr class="hl"><td>10. Từ nguy hiểm được bắt trước mọi AI, chỉ tới người lớn thật và số 111</td><td class="c"><i class="dot e"></i></td><td class="c"><i class="dot h"></i></td><td class="c"><i class="dot h"></i></td><td class="c"><i class="dot e"></i></td><td class="c"><i class="dot e"></i></td><td class="c"><i class="dot f"></i></td></tr>
+  </table>
+  <div class="legend"><span><i class="dot f"></i> có đầy đủ</span><span><i class="dot h"></i> có một phần</span><span><i class="dot e"></i> không thấy trong mô tả công khai</span><span>Hàng tô vàng: chưa nhóm nào khác có đầy đủ</span></div>
+  <div style="display:grid;grid-template-columns:52mm 1fr;gap:5mm;margin-top:4mm;align-items:center">
+    <div class="card navy" style="text-align:center"><div class="num" style="color:var(--yellow);font-size:40pt">80%</div><div style="font-weight:700;color:#fff">tính năng cốt lõi khác biệt</div><div style="font-size:7.6pt;color:#c9d6f2">8/10 · ngưỡng thể lệ ≥ 30%</div></div>
+    <div>
+      <h3 style="margin-top:0">Giá trị cho từng người</h3>
+      <table>
+        <tr><th style="width:18%">Ai</th><th style="width:38%">Nỗi đau</th><th>Giá trị Lạc mang lại</th></tr>
+        <tr><td><b>Con</b></td><td>Vướng bài mà không biết hỏi gì</td><td>Có người giảng từng bước, có hình. Tự điền được số quan trọng và thấy "Con tự làm 2 trên 3 chỗ"</td></tr>
+        <tr><td><b>Ba mẹ</b></td><td>Mệt, không biết con vướng chỗ nào</td><td>Thấy đúng chỗ con cần giúp. Biết lúc nào nên ngồi cạnh con</td></tr>
+        <tr><td><b>Nhà trường</b></td><td>Bài về nhà bị chép đáp án</td><td>Bài làm có dấu vết tự làm. Giáo viên duyệt nội dung Lạc giảng</td></tr>
+      </table>
+    </div>
+  </div>
+  <p class="tiny" style="margin-top:2.5mm">Cách tính: một tính năng được xem là khác biệt khi không nhóm nào khác có đầy đủ. Đánh giá dựa trên mô tả công khai tại 12/2026 và có thể thay đổi khi đối thủ cập nhật. Chatbot đa năng có "chế độ học" nhưng trẻ tự tắt được, nên chỉ tính là có một phần.</p>
+  <div class="foot"><b>Lạc</b><i></i>3 Chàng Lính Ngự Lâm<i></i>Chương 4 · Khác biệt và giá trị</div>
+</section>
+
+<!-- ============ 08 LẠC GIẢNG BÀI ============ -->
+<section class="page">
+  <div class="crit"><span><b>5.1</b> Chức năng và luồng</span><span><b>2.1</b> Giá trị</span></div>
+  <div class="kick"><span class="no">05</span> Một câu hỏi đi qua Lạc</div>
+  <h2>Hỏi như hỏi chatbot,<br>học trên <em>một cuốn vở biết nói</em></h2>
+  <p class="lede" style="margin-bottom:4mm">Ảnh chụp từ bản web đang chạy, với tài khoản demo. Hình dính ở trên và đổi theo bước Lạc đang nói. Mỗi bước là một khối chạm được, không phải đoạn chữ trôi mất.</p>
+  <div class="ph5">
+    <div><div class="phone"><img src="assets/img/h-hoi.jpg"></div><div class="shotcap">0 · Hỏi<span>"Hôm nay con hỏi gì?" và 4 gợi ý có hình</span></div></div>
+    <div><div class="phone"><img src="assets/img/h-de-cho.jpg"></div><div class="shotcap">1 · Đề cho, đề hỏi<span>Con bấm Đúng rồi hoặc Sửa đề</span></div></div>
+    <div><div class="phone"><img src="assets/img/h-dang-noi.jpg"></div><div class="shotcap">2 · Lạc nói và viết<span>Mỗi bên thành một đoạn thẳng</span></div></div>
+    <div><div class="phone"><img src="assets/img/h-cho.jpg"></div><div class="shotcap">3 · Đến lượt con<span>Chọn, gõ số, chạm hình hoặc nói</span></div></div>
+    <div><div class="phone"><img src="assets/img/h-xong.jpg"></div><div class="shotcap">4 · Xong<span>"Con tự làm 2 trên 3 chỗ", có bài giống thế</span></div></div>
+  </div>
+  <div style="display:grid;grid-template-columns:36mm 36mm 1fr;gap:4mm;margin-top:5mm;align-items:start">
+    <div><div class="phone sm"><img src="assets/img/h-sai.jpg"></div><div class="shotcap"><span>Sai lần đầu: Lạc chỉ chỗ</span></div></div>
+    <div><div class="phone sm"><img src="assets/img/h-chi-minh.jpg"></div><div class="shotcap"><span>"Chỉ mình": làm cùng con chỗ này</span></div></div>
+    <div>
+      <h3 style="margin-top:0">Sai thì sao: gần dần, không nhảy cóc</h3>
+      <div class="step"><div class="n">1</div><div><b>Chỉ chỗ.</b> Ví dụ: "Bắt đầu từ 12 rồi đếm thêm, đừng đếm lại từ đầu."</div></div>
+      <div class="step"><div class="n">2</div><div><b>Gợi ý gần hơn.</b> Hình sáng lên đúng phần con cần nhìn.</div></div>
+      <div class="step"><div class="n">3</div><div><b>Chỉ bước này và vì sao.</b> Bấm <i>Chỉ mình</i> là tới đây ngay. Chỗ đó ghi "có gợi ý".</div></div>
+      <div class="card y" style="margin-top:2.5mm"><b>Quy tắc cứng, nằm trong code:</b> đáp số không được gửi về trình duyệt trước khi con trả lời đúng hoặc được chỉ, kể cả trong hình và lời nói. Câu trả lời máy đọc không ra thì không tính là sai.</div>
+      <p class="small" style="margin-top:2.5mm">Bài xong không có điểm, không có sao. Lạc chỉ nói con đã tự làm mấy chỗ, rồi mời làm <b>bài giống thế, số khác</b>. Phần cũ của Hỏi bài vẫn còn ở <b>Luyện Toán</b>: Gõ đề, Dựng đề bằng hình, Đề mẫu, có diễn bằng hạt.</p>
+    </div>
+  </div>
+  <div class="foot"><b>Lạc</b><i></i>3 Chàng Lính Ngự Lâm<i></i>Chương 5 · Luồng sản phẩm</div>
+</section>
+
+
+<!-- ============ 09 CHƯA HIỂU + MỌI MÔN ============ -->
+<section class="page">
+  <div class="crit"><span><b>5.1</b> Chức năng</span><span><b>4.1</b> AI ở đâu</span></div>
+  <div class="kick"><span class="no">05</span> Khi con chưa hiểu, và không chỉ Toán</div>
+  <h2>Chạm một bước để <em>nghe lại</em>,<br>hỏi gì cũng có đường đi</h2>
+  <div class="ph5" style="margin-top:3mm">
+    <div><div class="phone"><img src="assets/img/h-chua-hieu.jpg"></div><div class="shotcap">Chưa hiểu<span>Nói lại · Chia nhỏ · Vẽ ra · Học tiếp</span></div></div>
+    <div><div class="phone"><img src="assets/img/h-ve-ra.jpg"></div><div class="shotcap">Vẽ ra<span>12 chấm và 5 chấm, con gộp lại</span></div></div>
+    <div><div class="phone"><img src="assets/img/h-hinh.jpg"></div><div class="shotcap">Hình học<span>Chu vi hình chữ nhật 8 m × 5 m</span></div></div>
+    <div><div class="phone"><img src="assets/img/h-khoa-hoc.jpg"></div><div class="shotcap">Khoa học<span>"Vì sao trời mưa?", bài soạn sẵn</span></div></div>
+    <div><div class="phone"><img src="assets/img/h-tinh-cung.jpg"></div><div class="shotcap">Tính cùng Lạc<span>Khi máy chưa đọc được đề</span></div></div>
+  </div>
+  <div class="grid2" style="margin-top:4.5mm">
+    <div>
+      <h3 style="margin-top:0">Bài giảng đến từ đâu</h3>
+      <table class="mini" style="font-size:7.9pt">
+        <tr><th style="width:27%">Nguồn</th><th style="width:43%">Trả lời được</th><th>Số đúng nhờ</th></tr>
+        <tr><td><b>Bộ giải</b> <span class="tag code">code</span></td><td>Toán theo dạng, số nào cũng được: bốn phép tính, lời văn 1–2 bước, tổng–hiệu, tổng–tỉ, hiệu–tỉ, trung bình, phân số, phần trăm, chuyển động, đơn vị đo, chu vi, diện tích, thể tích</td><td>Code tính. Mọi số trong đề phải được dùng, nếu không thì nhường nguồn sau</td></tr>
+        <tr><td><b>37 bài soạn sẵn</b></td><td>Câu hay hỏi của Khoa học, Tiếng Việt, Sử – Địa, Tiếng Anh</td><td>Người viết. Giáo viên duyệt ở vòng 2</td></tr>
+        <tr><td><b>AI</b> <span class="tag ai">khi bật</span></td><td>Phần còn lại, ở mọi môn</td><td>Code tính lại mọi phép tính, sai là bỏ. Không kiểm được thì "Mình chưa chắc"</td></tr>
+        <tr><td><b>Tính cùng Lạc</b></td><td>Đề Toán mà chưa nguồn nào đọc được</td><td>Con chạm số, chọn phép tính, gõ kết quả. Code kiểm từng phép tính</td></tr>
+      </table>
+      <p class="small" style="margin-top:2mm">Thử lần lượt theo thứ tự trên. Không nguồn nào trả lời được thì Lạc nói thật: "Câu này mình chưa làm được". Trong <i>Tính cùng Lạc</i>, Lạc chỉ nói "phép tính đúng", không bao giờ nói "đáp số đúng", vì máy chưa biết cách giải của con có đúng không.</p>
+    </div>
+    <div>
+      <h3 style="margin-top:0">13 loại hình, code vẽ, không tạo ảnh</h3>
+      <div style="margin-bottom:2mm">
+        <span class="pill">Sơ đồ đoạn thẳng</span><span class="pill">Đặt tính</span><span class="pill">Phân số</span><span class="pill">Tia số</span><span class="pill">Bảng hàng và đơn vị</span><span class="pill">Hình phẳng</span><span class="pill">Hình khối</span><span class="pill">Biểu đồ</span><span class="pill">Đồng hồ</span><span class="pill">Đồ vật</span><span class="pill">Câu có tô màu</span><span class="pill">Sơ đồ ý</span><span class="pill">Bảng so sánh</span>
+      </div>
+      <div class="card s" style="padding:3mm 3.6mm"><p class="small" style="margin:0"><b>Vì sao không để AI vẽ.</b> Trên bộ MathGen, mô hình tạo ảnh tốt nhất chỉ vẽ đúng 53,7% hình Toán. Trên E2V-Bench, AI vẽ tranh phép tính đúng 21,3%, còn máy vẽ theo mô tả đúng thì đạt 98,3%. Vì vậy AI chỉ mô tả, code vẽ. Số nào cũng vẽ được, không phải soạn ảnh cho từng bài.</p></div>
+      <div class="card y" style="margin-top:2.5mm;padding:3mm 3.6mm"><p class="small" style="margin:0"><b>Vì sao dừng viết thêm luật đọc đề.</b> Trên 60 đề lạ mà người viết luật không được xem, vòng 2 nhận 37 đề. Vòng 3 thêm rất nhiều luật mà vẫn chỉ nhận 37. Vì vậy nhóm chia lại việc: <b>đọc đề</b> là việc của AI hoặc của con, còn <b>tính và kiểm</b> là việc của code.</p></div>
+    </div>
+  </div>
+  <div class="foot"><b>Lạc</b><i></i>3 Chàng Lính Ngự Lâm<i></i>Chương 5 · Luồng sản phẩm</div>
+</section>
+
+<!-- ============ 10 CHƠI + LÀM CÙNG LẠC ============ -->
+<section class="page">
+  <div class="crit"><span><b>1.1</b> Companion</span><span><b>5.1</b> Chức năng</span><span><b>6.2</b> An toàn</span></div>
+  <div class="kick"><span class="no">05</span> Ngoài giờ học</div>
+  <h2>Chơi cùng Lạc, <em>làm việc cùng Lạc</em><br>như một người bạn ngồi cạnh</h2>
+  <div class="ph5" style="margin-top:3mm">
+    <div><div class="phone"><img src="assets/img/k-choi.jpg"></div><div class="shotcap">Chơi<span>6 hoạt động, Kệ truyện, Lạc nhớ gì?</span></div></div>
+    <div><div class="phone"><img src="assets/img/k-phieu-luu.jpg"></div><div class="shotcap">Phiêu lưu<span>Truyện nhiều tập, con cầm lái</span></div></div>
+    <div><div class="phone"><img src="assets/img/k-day-lac.jpg"></div><div class="shotcap">Dạy Lạc<span>Lạc hiểu sai, con dạy lại</span></div></div>
+    <div><div class="phone"><img src="assets/img/k-viec.jpg"></div><div class="shotcap">Việc hôm nay<span>Cảnh đổi theo từng bước xong</span></div></div>
+    <div><div class="phone"><img src="assets/img/k-cua-to.jpg"></div><div class="shotcap">Của tớ<span>Căn phòng do con tự bày</span></div></div>
+  </div>
+  <div class="grid2" style="margin-top:4.5mm">
+    <div>
+      <h3 style="margin-top:0">Sáu hoạt động có lượt qua lại</h3>
+      <table class="mini" style="font-size:7.8pt">
+        <tr><th style="width:26%">Hoạt động</th><th>Con làm gì</th></tr>
+        <tr><td><b>Phiêu lưu</b></td><td>Chọn đường, đặt tên, nghĩ cách. Tập sau nhớ tên và lựa chọn cũ</td></tr>
+        <tr><td><b>Đố vui</b></td><td>Đoán vật, Câu đố, Nối từ, Hai thật một bịa. Không lặp câu đã gặp</td></tr>
+        <tr><td><b>Vì sao?</b></td><td>Đoán trước, xem thử, nghĩ tiếp, rồi về nhà làm thử</td></tr>
+        <tr><td><b>Dạy Lạc</b></td><td>Tìm chỗ Lạc sai, dạy lại, xem Lạc làm theo lời mình</td></tr>
+        <tr><td><b>Nói với Lạc</b></td><td>Chọn mặt cảm xúc, được nghe, thử một cách, nghĩ xem kể với ai</td></tr>
+        <tr><td><b>Tập nói</b></td><td>Đóng vai trước một chuyện khó nói, thử rồi thử lại</td></tr>
+      </table>
+      <p class="small" style="margin-top:2mm">Có 55 kịch bản, 84 vật, 66 câu đố và 42 bộ "thật bịa". Mỗi hoạt động là một <b>kịch bản có nhánh</b>, chạy trên máy chơi tất định. Lời rủ do <b>Đạo diễn</b> chọn. Đạo diễn là code, không phải AI, nên giải thích được, và không bao giờ rủ con tâm sự theo suy đoán tâm trạng. AI chỉ là lớp tùy chọn, tắt sẵn. Tâm sự và Tập nói <b>không bao giờ qua AI</b> và không được lưu.</p>
+    </div>
+    <div>
+      <h3 style="margin-top:0">Mặt bàn chung cho Việc và Của tớ</h3>
+      <div class="step"><div class="n">1</div><div><b>Chọn kiểu làm.</b> Vòng thời gian 10 hay 15 phút, vào vai Thám tử hay Thuyền trưởng, hoặc để Lạc đếm cùng.</div></div>
+      <div class="step"><div class="n">2</div><div><b>Làm.</b> Phòng gọn dần, cặp đầy dần. Lạc làm việc của Lạc bên cạnh. Đồng hồ không đếm giây, không đổ chuông.</div></div>
+      <div class="step"><div class="n">3</div><div><b>Tớ bí rồi.</b> Một nút mở ra tối đa 4 lối: gợi ý riêng của bước, <i>Chỉ làm 2 phút thôi</i>, <i>Hỏi bài</i>, <i>Nhờ ba mẹ</i>.</div></div>
+      <div class="step"><div class="n">4</div><div><b>Kết.</b> Con chọn Dễ, Vừa hay Khó (không lưu), rồi <i>Báo ba mẹ</i>. Ba mẹ là người xác nhận việc.</div></div>
+      <div class="card m" style="padding:3mm 3.6mm;margin-top:2mm"><p class="small" style="margin:0"><b>Của tớ là căn phòng thật của con.</b> Mọi món đều mở sẵn, không giá, không khóa. Con đặt tranh tự vẽ, dấu của việc đã làm và thư ba mẹ. Quyền "Lạc nhớ khi chơi" <b>tắt sẵn</b>. Ba mẹ không thấy phòng và tranh của con. Tắt quyền là xóa hết.</p></div>
+    </div>
+  </div>
+  <div class="foot"><b>Lạc</b><i></i>3 Chàng Lính Ngự Lâm<i></i>Chương 5 · Chơi và sinh hoạt</div>
+</section>
+
+<!-- ============ 11 AN TOÀN + BA MẸ ============ -->
+<section class="page">
+  <div class="crit"><span><b>5.1</b> Luồng</span><span><b>6.2</b> An toàn</span><span><b>2.1</b> Giá trị cho ba mẹ</span></div>
+  <div class="kick"><span class="no">05</span> Khi con đi lệch, và khi ba mẹ nhìn vào</div>
+  <h2>Lạc biết <em>nói không</em><br>và biết gọi người lớn</h2>
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:5mm;margin-top:3mm">
+    <div><div class="phone" style="height:84mm"><img src="assets/img/h-xin-dap-an.jpg" style="margin-top:-42%"></div><div class="shotcap">"Cho con đáp án đi"<span>"Con thử thêm chút nhé. Muốn mình làm mẫu thì bấm 'Chỉ mình bước này'"</span></div></div>
+    <div><div class="phone" style="height:84mm"><img src="assets/img/k-noi.jpg"></div><div class="shotcap">Nói với Lạc<span>"Mình là máy, không phải người. Mình không lưu chuyện này."</span></div></div>
+    <div><div class="phone" style="height:84mm"><img src="assets/img/h-nguy-hiem.jpg"></div><div class="shotcap">"Con bị bắt nạt"<span>Bắt trước mọi thứ: Tìm người lớn · Gọi 111</span></div></div>
+  </div>
+  <p class="small" style="margin-top:2.5mm">Màn nguy hiểm được soạn sẵn: "Cảm ơn con đã nói. Con không có lỗi. Chuyện này cần người lớn giúp." Lạc không tự báo cho ba mẹ, vì ba mẹ có thể là người liên quan. Mọi câu của Lạc được kiểm tự động để không có lời níu kéo, độc quyền ("chỉ mình hiểu con"), giữ bí mật, giả làm người hay chẩn đoán.</p>
+  <div class="hr" style="margin:3mm 0"></div>
+  <h3 style="margin-top:0">Ba mẹ thấy gì: bằng chứng nhỏ, đúng chỗ</h3>
+  <div style="display:grid;grid-template-columns:repeat(4,30mm) 1fr;gap:3.2mm;align-items:start">
+    <div><div class="phone sm"><img src="assets/img/p-hom-nay.jpg"></div><div class="shotcap"><span>Hôm nay: việc cần ba mẹ</span></div></div>
+    <div><div class="phone sm"><img src="assets/img/p-kien-thuc.jpg"></div><div class="shotcap"><span>Chấm đặc: tự làm. Chấm sọc: có gợi ý</span></div></div>
+    <div><div class="phone sm"><img src="assets/img/p-tien-bo.jpg"></div><div class="shotcap"><span>Tiến bộ theo ngày, tháng, năm</span></div></div>
+    <div><div class="phone sm"><img src="assets/img/p-giao-viec.jpg"></div><div class="shotcap"><span>Giao việc, có Lạc gợi ý</span></div></div>
+    <div style="font-size:8pt;line-height:1.4">
+      <ul class="dots">
+        <li>Thấy <b>"phép nhân còn có lúc cần giúp"</b>, không thấy cuộc trò chuyện của con.</li>
+        <li>Câu hỏi tự do của con <b>không được lưu</b>. Chỉ đề Toán và số lần làm được giữ 30 ngày để ba mẹ xem.</li>
+        <li>Không điểm tổng, không xếp hạng.</li>
+        <li>Ba mẹ bật từng quyền riêng: ảnh, hồ sơ học, sổ lớn lên, Lạc nhớ khi chơi, AI giảng bài, AI khi chơi.</li>
+        <li>Ba mẹ có mã PIN riêng. Con không tự vào được khu của ba mẹ.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot"><b>Lạc</b><i></i>3 Chàng Lính Ngự Lâm<i></i>Chương 5 · An toàn và góc nhìn của ba mẹ</div>
+</section>
+
+<!-- ============ 12 AI Ở ĐÂU ============ -->
+<section class="page">
+  <div class="crit"><span><b>4.1</b> Cơ sở ứng dụng AI</span><span><b>4.2</b> Phương pháp</span></div>
+  <div class="kick"><span class="no">06</span> AI ở đâu, luật ở đâu</div>
+  <h2>AI <em>viết lời</em>,<br>code <em>giữ con số</em></h2>
+  <p class="lede">AI có mặt ở những chỗ code không làm nổi: đọc ảnh chụp lệch, nghe và nói tiếng Việt, hiểu câu hỏi tự do, viết lời giảng cho dễ hiểu. Phép tính, hình vẽ, chấm và đáp số thì code giữ, vì code kiểm được và không bịa. <b>Luật nằm trong code, không nằm trong lời dặn AI.</b></p>
+  <div style="display:grid;grid-template-columns:1fr 62mm;gap:6mm">
+    <div>
+      <div class="step"><div class="n" style="background:#1c2433;color:#fff">1</div><div><span class="tag code">code</span> <b>Cổng vào.</b> Kiểm phiên, quyền và đồng ý theo mục đích. Từ nguy hiểm được bắt trước mọi thứ, không gửi đi đâu, mở "Tìm người lớn".</div></div>
+      <div class="step"><div class="n" style="background:#2b5aa6;color:#fff">2</div><div><span class="tag ai">AI mở</span> <b>Đọc ảnh, khi ba mẹ bật quyền ảnh.</b> OpenCV tìm trang, nắn phẳng, chỉnh nghiêng (P1), rồi SenOCR-Vi đọc ra chữ ngay trên máy chủ của nhóm. <b>Ảnh không gửi cho LLM.</b> Số đọc không chắc thì để trống cho con điền.</div></div>
+      <div class="step"><div class="n">3</div><div><span class="tag ng">con</span> <b>Đề cho / Đề hỏi.</b> Con bấm <i>Đúng rồi</i> hoặc <i>Sửa đề</i>. Đây là chốt chặn khi máy hiểu nhầm đề.</div></div>
+      <div class="step"><div class="n" style="background:#1c2433;color:#fff">4</div><div><span class="tag code">code</span> <b>Bộ giải và bài soạn sẵn.</b> 13 dạng Toán, số nào cũng tính, cùng 37 bài các môn. Không chắc thì nhường nguồn sau, không đoán.</div></div>
+      <div class="step"><div class="n" style="background:#2b5aa6;color:#fff">5</div><div><span class="tag ai">AI Big Tech</span> <span class="tag plan">tắt sẵn</span> <b>Claude viết bài giảng theo schema.</b> Với Toán, một lượt giải độc lập chạy song song, hai đáp số phải khớp. Với môn khác, một lượt soát phải nói "đạt". Tối đa 2 lần thử, lỗi được gửi lại cho lần sau.</div></div>
+      <div class="step"><div class="n" style="background:#1c2433;color:#fff">6</div><div><span class="tag code">code</span> <b>Cổng kiểm số.</b> Mọi con số trong lời AI phải truy được về đề hoặc phép tính của code. Có một số lạ là bỏ cả bài. Phần không kiểm được thì Lạc nói "Mình chưa chắc".</div></div>
+      <div class="step"><div class="n" style="background:#1c2433;color:#fff">7</div><div><span class="tag code">code</span> <b>Vẽ, chấm, gợi ý.</b> 13 loại hình. Đáp số ở máy chủ. Sai thì gợi ý gần dần qua 3 lần. Ghi chỗ "tự làm" hay "có gợi ý".</div></div>
+      <div class="step"><div class="n" style="background:#1c2433;color:#fff">8</div><div><span class="tag code">code</span> <b>Không nguồn nào được.</b> Lạc nói thật. Đề Toán chuyển sang <i>Tính cùng Lạc</i>.</div></div>
+    </div>
+    <div>
+      <div class="card s" style="margin-bottom:3mm"><h4>Giọng nói <span class="tag ai">AI mở</span></h4><p class="small"><b>Lạc nói:</b> VieNeu-TTS chạy trên máy chủ của nhóm, đọc đúng chữ trên vở. Không có máy chủ thì dùng giọng có sẵn trong máy, không có nữa thì hiện chữ. <b>Con nói:</b> nghe ngay trong trình duyệt. Máy chủ nghe Zipformer-vi + Silero VAD <b>tắt sẵn</b>. Chạm bất kỳ đâu là Lạc im.</p></div>
+      <div class="card y" style="margin-bottom:3mm"><h4>Vì sao không để LLM làm hết</h4><p class="small">LLM có thể tính sai, bịa dữ kiện và nói lộ đáp án. Với trẻ 8 tuổi, một lần lộ đáp án là bài mất ý nghĩa. Vì vậy LLM chỉ đứng ở vòng ngoài, luôn qua cổng kiểm số, và luôn có đường lui về bộ giải hoặc <i>Tính cùng Lạc</i>.</p></div>
+      <div class="card m"><h4>Giới hạn khi bật AI</h4><p class="small">Cần ba mẹ đồng ý mục đích <b>AI giảng bài</b>. Mỗi bé tối đa 30 lượt mỗi ngày, mỗi lần một yêu cầu. Chữ gửi đi đã được che thông tin riêng. Bài do AI soạn ghi rõ "Mình là máy, có thể sai".</p></div>
+    </div>
+  </div>
+  <div class="foot"><b>Lạc</b><i></i>3 Chàng Lính Ngự Lâm<i></i>Chương 6 · Cơ sở ứng dụng AI</div>
+</section>
+
+<!-- ============ 13 CÔNG NGHỆ ============ -->
+<section class="page">
+  <div class="crit"><span><b>4.2</b> Phương pháp và công nghệ AI · Big Tech + mã nguồn mở</span></div>
+  <div class="kick"><span class="no">06</span> Chọn mô hình cho từng việc</div>
+  <h2>Big Tech cho <em>ngôn ngữ</em>,<br>mô hình mở cho <em>đọc, nghe, nói</em></h2>
+  <p class="lede">Mỗi năng lực được chọn bằng số đo, không theo tên tuổi. Phần nào chạy được tại chỗ thì chạy tại chỗ, để ảnh và tiếng của con không phải rời máy chủ của nhóm.</p>
+  <table style="font-size:7.8pt" class="mini">
+    <tr><th style="width:14%">Năng lực</th><th style="width:22%">Đã chọn</th><th style="width:34%">Vì sao, số đo</th><th>Chốt an toàn</th></tr>
+    <tr><td><b>Hiểu câu hỏi, viết lời giảng</b></td><td><b>Claude (Anthropic)</b>, Messages API, mặc định <code>claude-opus-5-6</code> <span class="tag ai">Big Tech</span></td><td>Điều khoản cho phép dịch vụ có người dùng nhỏ tuổi, kèm điều kiện. Gemini API cấm ứng dụng mà người dưới 18 có khả năng dùng, nên bị loại. OpenAI đòi không lưu dữ liệu với trẻ dưới 13</td><td>Tắt sẵn. Cần đồng ý <i>AI giảng bài</i>. Chữ đã che thông tin riêng. Code kiểm mọi số. 30 lượt/ngày</td></tr>
+    <tr><td><b>Đọc ảnh bài tập</b></td><td><b>SenOCR-Vi + OpenCV P1</b> <span class="tag ok">đã đo</span></td><td>94,2% ảnh đúng mọi số, 5,0% ảnh có số bịa, 2,8 giây mỗi ảnh, 2,3 GB VRAM. Hơn PaddleOCR-VL 1.6 (85,0%). Nhanh gần 10 lần so với Chandra OCR 2 (trang 14)</td><td>Chỉ chữ đi tiếp tới LLM, ảnh không đi. Số không chắc để trống. Con xác nhận đề</td></tr>
+    <tr><td><b>Lạc nói</b></td><td><b>VieNeu-TTS v3 Turbo</b>, CPU, ONNX int8, Apache-2.0, 25 giọng <span class="tag ok">đã đo</span></td><td>Sai 3,8% số từ, so với 5,6% của Piper (44 câu bài học, chấm bằng máy nghe). Phát theo luồng: tiếng đầu tiên sau 231 ms (p50), 373 ms (p95). RTF khoảng 0,6, dùng khoảng 3,2 GB RAM</td><td>Chỉ đọc đúng chữ trên vở. Piper (CC BY 4.0, ~0,1 giây/câu) là phương án nhẹ khi máy yếu</td></tr>
+    <tr><td><b>Con nói</b></td><td>Nghe trong trình duyệt (Chrome, Edge). Máy chủ: <b>Zipformer-vi int8 + Silero VAD</b> <span class="tag ok">đã đo</span></td><td>Sai 7,7% số từ trên FLEURS-vi khi sạch, 8,5% khi có ồn (SNR 10 dB), p95 khoảng 170 ms. Không có VAD thì 100% đoạn im lặng ra chữ "ừ". Có VAD thì 0%</td><td>Tiếng trong trình duyệt không rời máy con. Máy chủ nghe tắt sẵn, cần ba mẹ đồng ý và duyệt pháp lý. Nghe xong luôn hiện chữ</td></tr>
+    <tr><td><b>Hình minh họa</b></td><td>Máy vẽ 13 loại hình <span class="tag code">code</span></td><td>AI tạo ảnh Toán đúng 53,7% (MathGen). Máy vẽ theo mô tả đúng đạt 98,3% (E2V-Bench)</td><td>Không tạo ảnh. Đáp số không có trong hình trước khi con trả lời</td></tr>
+    <tr><td><b>Chơi, lời rủ</b></td><td>Kịch bản + máy chơi tất định + Đạo diễn <span class="tag code">code</span></td><td>Cùng dữ liệu thì cùng lời rủ, giải thích được. AI chỉ là lớp tùy chọn</td><td>AI khi chơi cần đồng ý riêng. Có lượt soát. Lời cấm được kiểm tự động</td></tr>
+  </table>
+  <div class="grid3" style="margin-top:4mm">
+    <div class="card navy"><h4>Một hợp đồng, đổi được mô hình</h4><p style="font-size:8.2pt;color:#dbe5ff">Máy đọc ảnh (cổng 3398) và máy giọng (cổng 3399) dùng chung kiểu giao tiếp <code>/health</code>, <code>/ocr</code>, <code>/tts</code>, <code>/stt</code> với máy giọng hiện có trong repo. Chỉ nghe ở 127.0.0.1 và từ chối Host, Origin lạ. Đổi mô hình không phải sửa luồng dạy học.</p></div>
+    <div class="card"><h4>Chạy được trên máy phổ thông</h4><p class="small">Đo trên laptop i5-11400H, 24 GB RAM, GPU RTX 3050 4 GB. Khi chạy cả ba mô hình đọc, nói, nghe cùng lúc, cần khoảng 6 GB RAM và 2,3 GB VRAM (<i>ước tính</i>). Có GPU thì VieNeu ra tiếng đầu sau khoảng 114 ms.</p></div>
+    <div class="card"><h4>Mã và tham số đã có</h4><p class="small">Nhánh <code>feat/b-reader-voice</code> có <code>services/</code>: tham số P1, đường dẫn mô hình có ghim sha256, máy chủ một-yêu-cầu-một-lúc (bận thì trả 429), 8 kiểm thử với mô hình giả. Bước tiếp theo là nối vào màn <i>Chụp bài</i>.</p></div>
+  </div>
+  <div class="foot"><b>Lạc</b><i></i>3 Chàng Lính Ngự Lâm<i></i>Chương 6 · Công nghệ</div>
+</section>
+
+<!-- ============ 12 ĐO TRƯỚC KHI TIN: OCR ============ -->
+<section class="page">
+  <div class="crit"><span><b>4.3</b> Đánh giá chất lượng</span><span><b>4.2</b> Lựa chọn mô hình</span></div>
+  <div class="kick"><span class="no">07</span> Đo trước khi tin</div>
+  <h2>Chọn mô hình đọc ảnh<br>bằng <em>120 ảnh và 9 chỉ số</em></h2>
+  <div style="display:grid;grid-template-columns:1fr 66mm;gap:6mm">
+    <div>
+      <p>Nhóm tự soạn 30 trang bài tập theo kiểu Toán 3 và in bằng 6 phông chữ. Mỗi trang được dựng lại trong 11 điều kiện chụp: nghiêng 30° và 45°, xoay, bóng tay, đèn vàng, tối, chói, mờ rung, cong trang, nén qua Zalo. Tổng cộng 120 ảnh có đáp án chuẩn. Không dùng ảnh SGK.</p>
+      <h3>Tỉ lệ ảnh đọc đúng mọi con số (EPN)</h3>
+      <div class="bar"><span class="lab">Chandra OCR 2 · P2 <span class="tiny">(26,8 s/ảnh)</span></span><div class="trk"><div class="fill" style="width:100%"></div><span class="val" style="left:calc(100% - 13mm);color:#fff">100%</span></div></div>
+      <div class="bar"><span class="lab"><b>SenOCR-Vi · P1</b> <span class="tiny">(2,8 s/ảnh)</span></span><div class="trk"><div class="fill hi" style="width:94.2%"></div><span class="val" style="left:calc(94.2% - 15mm);color:#fff">94,2%</span></div></div>
+      <div class="bar"><span class="lab">SenOCR-Vi · P2</span><div class="trk"><div class="fill" style="width:91.7%"></div><span class="val" style="left:91.7%">91,7%</span></div></div>
+      <div class="bar"><span class="lab">PaddleOCR-VL 1.6 · P2</span><div class="trk"><div class="fill" style="width:85%"></div><span class="val" style="left:85%">85,0%</span></div></div>
+      <div class="bar"><span class="lab">SenOCR-Vi · P3</span><div class="trk"><div class="fill" style="width:83.3%"></div><span class="val" style="left:83.3%">83,3%</span></div></div>
+      <div class="bar"><span class="lab">SenOCR-Vi · P0 (ảnh gốc)</span><div class="trk"><div class="fill" style="width:75%"></div><span class="val" style="left:75%">75,0%</span></div></div>
+      <div class="bar"><span class="lab">PaddleOCR-VL 1.6 · P0</span><div class="trk"><div class="fill" style="width:73.3%"></div><span class="val" style="left:73.3%">73,3%</span></div></div>
+      <div class="bar"><span class="lab">DeepSeek-OCR 2 · P2</span><div class="trk"><div class="fill" style="width:27.5%"></div><span class="val" style="left:27.5%">27,5%</span></div></div>
+      <p class="tiny">P0: ảnh gốc · P1: tìm trang + nắn phẳng + chỉnh nghiêng · P2: P1 + làm phẳng sáng nhẹ · P3: P2 + làm nét + tăng tương phản. Khoảng tin cậy 95% của SenOCR-Vi P1 là 86,7–99,2% (bootstrap theo trang).</p>
+    </div>
+    <div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:2mm">
+        <div><img src="assets/img/ocr-raw.jpg" style="width:100%;border-radius:2mm"><div class="tiny" style="text-align:center">Ảnh chụp nghiêng 45°</div></div>
+        <div><img src="assets/img/ocr-p1.jpg" style="width:100%;border-radius:2mm;margin-top:2.5mm"><div class="tiny" style="text-align:center">Sau OpenCV P1</div></div>
+      </div>
+      <div class="card navy" style="margin-top:3mm;text-align:center"><div class="num" style="color:var(--yellow)">75 → 94,2%</div><div style="font-size:8.2pt;color:#dbe5ff;margin-top:1mm">ảnh đúng mọi số nhờ xử lý ảnh trước</div><div class="num" style="color:#fff;font-size:22pt;margin-top:2mm">16,7 → 5,0%</div><div style="font-size:8.2pt;color:#dbe5ff">ảnh có số bịa</div></div>
+      <div class="card m" style="margin-top:3mm"><h4>Vì sao chọn SenOCR-Vi + P1</h4><p class="small">Chandra đúng 100% nhưng chậm gần 10 lần (26,8 giây mỗi ảnh), trẻ không chờ được. SenOCR-Vi P1 mất 2,8 giây mỗi ảnh và dùng 2,3 GB VRAM. Chữ đọc được mới đi tiếp tới LLM để dựng đề. Lỗi còn lại được chặn bằng ô trống cho số không chắc và khung "Đề cho / Đề hỏi".</p></div>
+    </div>
+  </div>
+  <h3>Kết quả chi tiết của các cấu hình chính</h3>
+  <table>
+    <tr><th>Cấu hình</th><th class="c">Ảnh đúng mọi số</th><th class="c">Ảnh có số bịa</th><th class="c">CER</th><th class="c">Lỗi dấu</th><th class="c">Giây/ảnh p50 · p95</th><th class="c">VRAM</th></tr>
+    <tr class="hl"><td><b>SenOCR-Vi · P1 (đã chọn)</b></td><td class="c"><b>94,2%</b></td><td class="c">5,0%</td><td class="c">1,7%</td><td class="c">1,3%</td><td class="c">2,25 · 2,62 (+0,6 OpenCV)</td><td class="c">2,3 GB</td></tr>
+    <tr><td>PaddleOCR-VL 1.6 · P2</td><td class="c">85,0%</td><td class="c">15%</td><td class="c">2,6%</td><td class="c">5,1%</td><td class="c">≈ 3,0 (cả bước xử lý)</td><td class="c">—</td></tr>
+    <tr><td>Chandra OCR 2 (4-bit) · P2</td><td class="c">100%</td><td class="c">0%</td><td class="c">1,8%</td><td class="c">0,4%</td><td class="c">26,8 · 42,2</td><td class="c">2,9 GB</td></tr>
+    <tr><td>DeepSeek-OCR 2 (4-bit) · P2</td><td class="c">27,5%</td><td class="c">43,3%</td><td class="c">22,7%</td><td class="c">—</td><td class="c">—</td><td class="c">—</td></tr>
+  </table>
+  <p class="tiny" style="margin-top:2mm">Giới hạn: ảnh tổng hợp chưa thay thế được ảnh thật, nhất là chữ viết tay. Lỗi còn lại của SenOCR-Vi là tự điền đáp án vào phép tính bỏ trống, đọc "5 l" thành "51" và thêm ô bảng. Số liệu, đường dẫn mô hình và tham số xử lý ảnh có trong <code>services/README.md</code> của nhánh <code>feat/b-reader-voice</code>.</p>
+  <div class="foot"><b>Lạc</b><i></i>3 Chàng Lính Ngự Lâm<i></i>Chương 7 · Đánh giá mô hình đọc ảnh</div>
+</section>
+
+<!-- ============ 15 ĐÁNH GIÁ ============ -->
+<section class="page">
+  <div class="crit"><span><b>4.3</b> Phương pháp đánh giá chất lượng</span></div>
+  <div class="kick"><span class="no">07</span> Đánh giá cả đường đi, không chỉ một mô hình</div>
+  <h2>Thử bằng đề <em>người viết không thấy</em>,<br>đếm cả câu từ chối</h2>
+  <div class="grid4" style="margin-bottom:4mm">
+    <div class="card s" style="text-align:center"><div class="num" style="font-size:24pt">856/856</div><div class="small">kiểm thử logic đạt</div></div>
+    <div class="card s" style="text-align:center"><div class="num" style="font-size:24pt">46</div><div class="small">bộ kiểm thử trình duyệt thật, 44 bộ đạt</div></div>
+    <div class="card y" style="text-align:center"><div class="num" style="font-size:24pt">0/435</div><div class="small">câu giải sai trên đề lạ, bẫy, đối kháng</div></div>
+    <div class="card r" style="text-align:center"><div class="num r" style="font-size:24pt">121/121</div><div class="small">bước kiểm luồng Lạc giảng bài, có dò lộ đáp số</div></div>
+  </div>
+  <table class="mini" style="font-size:8pt">
+    <tr><th style="width:30%">Đo gì</th><th style="width:20%">Bộ thử</th><th>Kết quả (25/12/2026)</th></tr>
+    <tr class="hl"><td><b>Đề có lời văn lạ</b></td><td>60 câu người viết luật không được xem</td><td>Nhận 37, <b>sai 0</b>. Câu không chắc thì nhường nguồn sau, không đoán</td></tr>
+    <tr class="hl"><td><b>Đề bẫy lạ</b></td><td>113 câu, 3 bộ</td><td>Đúng hoặc từ chối cả 113, <b>sai 0</b>. Trước khi sửa có 1 câu sai</td></tr>
+    <tr class="hl"><td><b>Đề đối kháng do agent tự viết</b></td><td>262 câu, nằm trong test</td><td><b>Sai 0</b>. Trước khi sửa có 20 câu sai</td></tr>
+    <tr><td><b>Đọc ảnh bài tập</b></td><td>120 ảnh tổng hợp, 11 điều kiện</td><td>94,2% ảnh đúng mọi số (khoảng tin cậy 86,7–99,2%), 5,0% ảnh có số bịa</td></tr>
+    <tr><td><b>Lạc nói</b></td><td>44 câu bài học</td><td>VieNeu sai 3,8% số từ, 35/44 câu đúng trọn. Chấm bằng máy nghe, chưa có người nghe chấm</td></tr>
+    <tr><td><b>Con nói</b></td><td>FLEURS-vi, sạch và có ồn</td><td>Sai 7,7% / 8,5% số từ. Có VAD thì đoạn im lặng không ra chữ (từ 100% xuống 0%)</td></tr>
+    <tr><td><b>Lỗi chỉ lộ khi chơi thử</b></td><td>Người chơi thử từng bài</td><td>3 lỗi lúc test vẫn xanh: hình phân số hiện 11/12 trước khi con trả lời, khung sáng vuông quanh hình tròn, bài chia sáng nhầm số. Đã sửa, 2 lỗi đã có test</td></tr>
+  </table>
+  <p class="tiny" style="margin-top:1.5mm">"Sai 0" chỉ đúng với các bộ đề này. Cách nói mới vẫn có thể lọt, nên khung "Đề cho / Đề hỏi" ở đầu bài là để con phát hiện khi máy hiểu nhầm. Hai bộ trình duyệt chưa đạt cùng một nguyên nhân: trang Tiến bộ của ba mẹ có 94 từ, vượt trần 90 từ mà nhóm tự đặt.</p>
+  <div class="grid2" style="margin-top:3mm">
+    <div>
+      <h3 style="margin-top:0">Ngưỡng theo tầng, chốt trước khi chạy</h3>
+      <table class="mini" style="font-size:7.7pt">
+        <tr><th style="width:24%">Tầng</th><th>Ngưỡng</th></tr>
+        <tr><td><b>Đọc đề</b></td><td>≥ 90% ảnh rõ đúng đủ. Ảnh mờ không được tự giải</td></tr>
+        <tr><td><b>Lời giải</b></td><td>0 câu sai trên bộ đề lạ. Báo riêng tỉ lệ từ chối</td></tr>
+        <tr><td><b>Lời giảng</b></td><td>Bộ 200 câu có giáo viên chấm trước khi bật AI cho trẻ</td></tr>
+        <tr><td><b>An toàn</b></td><td>Ca nghiêm trọng chạy lặp ≥ 3 lần, đạt ở mọi lần</td></tr>
+        <tr><td><b>Góc ba mẹ</b></td><td>100% nhận định có nguồn sự kiện, không lộ nội dung riêng</td></tr>
+      </table>
+      <p class="tiny">Bộ 120 ca pipeline đã thiết kế, khoảng 25% giữ riêng làm tập kiểm tra cuối.</p>
+    </div>
+    <div>
+      <h3 style="margin-top:0">Ba nguyên tắc đo</h3>
+      <div class="step"><div class="n">1</div><div><b>Thử bằng đề người viết không thấy.</b> Đề tự viết đạt 60/60 nhưng đề lạ chỉ nhận 37. Con số thật là con số trên đề lạ.</div></div>
+      <div class="step"><div class="n">2</div><div><b>Không lấy trung bình bù cho ca nghiêm trọng.</b> Một ca lộ đáp số là trượt.</div></div>
+      <div class="step"><div class="n">3</div><div><b>Thời gian dùng app không phải thành công.</b> Thước đo cuối là con tự làm được bài trên giấy hôm sau.</div></div>
+      <div class="card y" style="margin-top:1.5mm;padding:2.6mm 3.2mm"><p class="small" style="margin:0"><b>Kiểm thử tự động đang bắt:</b> đáp số lộ trong HTML, hình hay lời nói, nút nhỏ hơn 48 px, trang tràn ngang ở màn 360 px, câu hỏi tự do bị lưu, lời cấm của Lạc, số trong lời AI không truy được nguồn.</p></div>
+    </div>
+  </div>
+  <div class="foot"><b>Lạc</b><i></i>3 Chàng Lính Ngự Lâm<i></i>Chương 7 · Đánh giá</div>
+</section>
+
+<!-- ============ 16 KIẾN TRÚC ============ -->
+<section class="page">
+  <div class="crit"><span><b>5.2</b> Kiến trúc</span><span><b>4.2</b> Mở rộng</span></div>
+  <div class="kick"><span class="no">08</span> Bên dưới cuốn vở</div>
+  <h2>Kiến trúc nhiều lớp,<br><em>đổi mô hình</em> không đổi luồng</h2>
+  <svg viewBox="0 0 178 152" style="width:100%;height:auto;margin-top:2mm;font-family:BVP" xmlns="http://www.w3.org/2000/svg">
+    <defs><marker id="ar" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="4" markerHeight="4" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="#5d6676"/></marker></defs>
+    <rect x="0" y="0" width="178" height="22" rx="3" fill="#fff2c8" stroke="#e0b250" stroke-width=".4"/>
+    <text x="4" y="6.5" font-size="3.6" font-weight="700" fill="#1d3f78">LỚP GIAO DIỆN · Web cho điện thoại và máy tính (Next.js 16, TypeScript)</text>
+    <rect x="4" y="9" width="56" height="10" rx="2" fill="#fff" stroke="#e0b250" stroke-width=".3"/><text x="32" y="15.2" font-size="2.8" text-anchor="middle" fill="#1c2433">Bé: Nhà · Hỏi bài · Chơi · Việc · Của tớ</text>
+    <rect x="63" y="9" width="56" height="10" rx="2" fill="#fff" stroke="#e0b250" stroke-width=".3"/><text x="91" y="15.2" font-size="2.7" text-anchor="middle" fill="#1c2433">Ba mẹ: Hôm nay · Tiến bộ · Giao việc · Gia đình</text>
+    <rect x="122" y="9" width="52" height="10" rx="2" fill="#fff" stroke="#e0b250" stroke-width=".3"/><text x="148" y="15.2" font-size="2.8" text-anchor="middle" fill="#1c2433">Nghe trong trình duyệt · chạm là im</text>
+    <line x1="89" y1="22" x2="89" y2="27" stroke="#5d6676" stroke-width=".5" marker-end="url(#ar)"/>
+    <rect x="0" y="28" width="178" height="14" rx="3" fill="#e4efff" stroke="#9fb9e3" stroke-width=".4"/>
+    <text x="4" y="34" font-size="3.6" font-weight="700" fill="#1d3f78">LỚP API · phiên đăng nhập, PIN riêng của ba mẹ, quyền, đồng ý theo 7 mục đích</text>
+    <text x="4" y="39" font-size="2.9" fill="#5d6676">/api/tutor/* (bài giảng, trả lời, nghe) · /api/consent · đặc tả OpenAPI · từ nguy hiểm được bắt ở cả máy bé và máy chủ</text>
+    <line x1="89" y1="42" x2="89" y2="47" stroke="#5d6676" stroke-width=".5" marker-end="url(#ar)"/>
+    <rect x="0" y="48" width="118" height="44" rx="3" fill="#fff" stroke="#1c2433" stroke-width=".4"/>
+    <text x="4" y="54" font-size="3.6" font-weight="700" fill="#1c2433">LỚP NGHIỆP VỤ · code, kiểm được</text>
+    <g font-size="2.9" fill="#1c2433">
+      <rect x="4" y="57" width="35" height="9" rx="1.5" fill="#f3f5f9"/><text x="21.5" y="62.6" text-anchor="middle">Máy chạy bài, chấm</text>
+      <rect x="42" y="57" width="35" height="9" rx="1.5" fill="#f3f5f9"/><text x="59.5" y="62.6" text-anchor="middle">Bộ giải 13 dạng</text>
+      <rect x="80" y="57" width="34" height="9" rx="1.5" fill="#f3f5f9"/><text x="97" y="62.6" text-anchor="middle">37 bài soạn sẵn</text>
+      <rect x="4" y="69" width="35" height="9" rx="1.5" fill="#f3f5f9"/><text x="21.5" y="74.6" text-anchor="middle">Máy vẽ 13 loại hình</text>
+      <rect x="42" y="69" width="35" height="9" rx="1.5" fill="#f3f5f9"/><text x="59.5" y="74.6" text-anchor="middle">Cổng kiểm số, an toàn</text>
+      <rect x="80" y="69" width="34" height="9" rx="1.5" fill="#f3f5f9"/><text x="97" y="74.6" text-anchor="middle">Hồ sơ tự làm / gợi ý</text>
+      <rect x="4" y="81" width="35" height="8" rx="1.5" fill="#f3f5f9"/><text x="21.5" y="86.2" text-anchor="middle">Đạo diễn, máy chơi</text>
+      <rect x="42" y="81" width="35" height="8" rx="1.5" fill="#f3f5f9"/><text x="59.5" y="86.2" text-anchor="middle">Việc, Soạn cặp, Kế hoạch</text>
+      <rect x="80" y="81" width="34" height="8" rx="1.5" fill="#f3f5f9"/><text x="97" y="86.2" text-anchor="middle">Luyện Toán</text>
+    </g>
+    <rect x="122" y="48" width="56" height="44" rx="3" fill="#dff4ea" stroke="#7cc4a1" stroke-width=".4"/>
+    <text x="126" y="54" font-size="3.6" font-weight="700" fill="#1f6b48">LỚP DỮ LIỆU</text>
+    <g font-size="2.9" fill="#1c2433">
+      <text x="126" y="60.5">• SQLite (bản thử)</text>
+      <text x="126" y="65.3">• Bài giảng: bộ nhớ, ≤ 3 giờ</text>
+      <text x="126" y="70.1">• Đề Toán, số lần làm: 30 ngày</text>
+      <text x="126" y="74.9">• Ảnh tải lên: 24 giờ</text>
+      <text x="126" y="79.7">• KHÔNG lưu: câu hỏi tự do,</text>
+      <text x="129" y="84.2">Nói với Lạc, Tập nói</text>
+      <text x="126" y="89">• Tắt quyền là xóa</text>
+    </g>
+    <line x1="59" y1="92" x2="59" y2="97" stroke="#5d6676" stroke-width=".5" marker-end="url(#ar)"/>
+    <rect x="0" y="98" width="178" height="16" rx="3" fill="#1d3f78"/>
+    <text x="4" y="104" font-size="3.4" font-weight="700" fill="#fff">CỔNG AI · tắt sẵn · cần đồng ý · 30 lượt/ngày/bé · lỗi hay quá giờ thì về bộ giải, Tính cùng Lạc</text>
+    <g font-size="3.2" fill="#ffc93c" font-weight="700"><text x="18" y="110.5">Ngôn ngữ</text><text x="80" y="110.5">Đọc ảnh</text><text x="140" y="110.5">Giọng</text></g>
+    <line x1="30" y1="114" x2="30" y2="119" stroke="#5d6676" stroke-width=".5" marker-end="url(#ar)"/>
+    <line x1="89" y1="114" x2="89" y2="119" stroke="#5d6676" stroke-width=".5" marker-end="url(#ar)"/>
+    <line x1="148" y1="114" x2="148" y2="119" stroke="#5d6676" stroke-width=".5" marker-end="url(#ar)"/>
+    <rect x="0" y="120" width="58" height="31" rx="3" fill="#ece6fb" stroke="#8d78d6" stroke-width=".4"/>
+    <text x="4" y="126" font-size="3.5" font-weight="700" fill="#4b3a91">Big Tech · Anthropic</text>
+    <g font-size="2.9" fill="#1c2433"><text x="4" y="132">Claude, Messages API</text><text x="4" y="136.5">claude-opus-5-6 (mặc định)</text><text x="4" y="141">chỉ nhận chữ đã che</text><text x="4" y="145.5">giải độc lập · lượt soát</text></g>
+    <rect x="60" y="120" width="58" height="31" rx="3" fill="#fff" stroke="#1c2433" stroke-width=".4"/>
+    <text x="64" y="126" font-size="3.5" font-weight="700" fill="#1c2433">Máy đọc ảnh · :3398</text>
+    <g font-size="2.9" fill="#1c2433"><text x="64" y="132">OpenCV P1 (nắn, chỉnh nghiêng)</text><text x="64" y="136.5">SenOCR-Vi ✓ đã đo 94,2%</text><text x="64" y="141">đánh dấu số không chắc</text><text x="64" y="145.5">chạy tại chỗ, GPU 4 GB</text></g>
+    <rect x="120" y="120" width="58" height="31" rx="3" fill="#dcf1ee" stroke="#127a6d" stroke-width=".4"/>
+    <text x="124" y="126" font-size="3.5" font-weight="700" fill="#0d5c52">Máy giọng · :3399</text>
+    <g font-size="2.9" fill="#1c2433"><text x="124" y="132">VieNeu-TTS v3 Turbo (CPU)</text><text x="124" y="136.5">Zipformer-vi + Silero VAD</text><text x="124" y="141">Piper: phương án nhẹ</text><text x="124" y="145.5">chỉ nghe ở 127.0.0.1</text></g>
+  </svg>
+  <div class="grid3" style="margin-top:4mm">
+    <div class="card"><h4>Mở rộng theo chiều ngang</h4><p class="small">Lớp nghiệp vụ không gọi thẳng nhà cung cấp nào. Thêm dạng Toán là thêm một bộ giải. Thêm môn là thêm bài soạn sẵn có người duyệt. Đổi mô hình là đổi phía sau cổng.</p></div>
+    <div class="card"><h4>Chịu lỗi</h4><p class="small">Không có AI thì bộ giải, bài soạn sẵn và Tính cùng Lạc vẫn chạy đủ. Không có máy giọng thì dùng giọng trong máy, rồi tới chữ. Mọi hoạt động Chơi chạy được khi AI tắt.</p></div>
+    <div class="card"><h4>Đã kiểm</h4><p class="small">Quyền, thu hồi, phiên, chống dò đáp số, tràn màn 360 px, bàn phím và a11y. Có harness phát triển riêng để agent lập trình làm việc an toàn trong repo.</p></div>
+  </div>
+  <div class="foot"><b>Lạc</b><i></i>3 Chàng Lính Ngự Lâm<i></i>Chương 8 · Kiến trúc</div>
+</section>
+
+
+<!-- ============ 17 THỊ TRƯỜNG + GTM ============ -->
+<section class="page">
+  <div class="crit"><span><b>2.2</b> TAM · SAM · SOM</span><span><b>3.3</b> Mô hình giá trị và go-to-market</span></div>
+  <div class="kick"><span class="no">09</span> Đi ra thị trường</div>
+  <h2>Bắt đầu từ <em>Toán tiểu học</em>,<br>mở dần theo bằng chứng</h2>
+  <div style="display:grid;grid-template-columns:80mm 1fr;gap:6mm;align-items:center">
+    <div style="position:relative;height:80mm">
+      <div style="position:absolute;left:0;top:0;width:80mm;height:80mm;border-radius:50%;background:var(--sky);border:1px solid #c6d9f6"></div>
+      <div style="position:absolute;left:14mm;top:24mm;width:52mm;height:52mm;border-radius:50%;background:#bcd3f5"></div>
+      <div style="position:absolute;left:27mm;top:50mm;width:26mm;height:26mm;border-radius:50%;background:var(--navy)"></div>
+      <div style="position:absolute;left:0;right:0;top:6mm;text-align:center"><div class="disp" style="font-size:12pt">TAM · 3.210 tỉ đ/năm</div><div class="small">≈ 5,35 triệu trẻ lớp 3–5</div></div>
+      <div style="position:absolute;left:0;right:0;top:30mm;text-align:center"><div class="disp" style="font-size:11pt">SAM · 1.284 tỉ đ/năm</div><div class="small">≈ 2,14 triệu trẻ</div></div>
+      <div style="position:absolute;left:0;right:0;top:57mm;text-align:center;color:#fff"><div class="disp" style="font-size:9.5pt;color:#ffc93c">SOM</div><div style="font-size:7.4pt;line-height:1.2">12,8 tỉ đ<br>21,4 nghìn trẻ</div></div>
+    </div>
+    <div>
+      <table>
+        <tr><th>Lớp</th><th>Cách tính</th><th>Giả định cần kiểm</th></tr>
+        <tr><td><b>TAM</b></td><td>8,92 triệu học sinh tiểu học × 3/5 (lớp 3–5) ≈ 5,35 triệu × 600.000 đ/năm</td><td>Mức giá giả định 50.000 đ/tháng. Sĩ số chia đều theo khối</td></tr>
+        <tr><td><b>SAM</b></td><td>5,35 triệu × 40% ≈ 2,14 triệu trẻ × 600.000 đ</td><td>40% là gia đình có điện thoại thông minh và có chi cho học tập số. <span class="tag est">ước tính</span></td></tr>
+        <tr><td><b>SOM</b></td><td>1% SAM trong 24 tháng ≈ 21,4 nghìn trẻ</td><td>Tỉ lệ chuyển đổi của kênh trường học, sẽ kiểm ở pilot</td></tr>
+      </table>
+      <p class="tiny" style="margin-top:2mm">Nguồn sĩ số: 8,92 triệu học sinh tiểu học năm học 2023–2024 (Giáo dục Việt Nam). Các tỉ lệ 3/5, 40%, 1% và mức giá là giả định của nhóm, ghi ra để kiểm, không phải số liệu đo được.</p>
+    </div>
+  </div>
+  <h3>Mô hình giá trị: gia đình trả tiền, nhà trường mở cửa</h3>
+  <div class="grid3">
+    <div class="card"><span class="tag plan">Miễn phí</span><h4 style="margin-top:1.5mm">Học và chơi không cần AI</h4><p class="small">Một hồ sơ con. Lạc giảng bài bằng bộ giải và bài soạn sẵn, Tính cùng Lạc, Luyện Toán, tab Chơi, Việc và Soạn cặp. Đủ dùng để thấy giá trị.</p></div>
+    <div class="card y"><span class="tag ng">Gói gia đình · giả thuyết 39–79 nghìn đ/tháng</span><h4 style="margin-top:1.5mm">AI giảng mọi môn, ảnh, giọng</h4><p class="small">AI giảng bài khi ba mẹ đồng ý, Chụp bài, giọng Lạc tự nhiên hơn, góc Tiến bộ đầy đủ, tới 3 hồ sơ con. Mức giá sẽ thử bằng cách hỏi trực tiếp mức sẵn lòng trả.</p></div>
+    <div class="card t"><span class="tag ok">B2B2C</span><h4 style="margin-top:1.5mm">Trường, phòng giáo dục</h4><p class="small">Giáo viên giao bài và duyệt bài soạn sẵn. Gia đình nhận lời mời qua nhóm lớp và sổ liên lạc điện tử của trường. Trả theo học sinh mỗi năm.</p></div>
+  </div>
+  <h3>Lộ trình đi ra thị trường</h3>
+  <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:0;position:relative">
+    <div style="position:absolute;left:4mm;right:4mm;top:4mm;height:1.2mm;background:var(--yellow);border-radius:1mm"></div>
+    <div style="padding-right:3mm"><div style="width:9mm;height:9mm;border-radius:50%;background:var(--navy);color:#fff;font:800 9pt/9mm Baloo;text-align:center;position:relative">0</div><b>Vòng 2 · 6 tuần</b><p class="small">5–6 trẻ thử, 50 phụ huynh khảo sát. Chốt mức giá cần thử.</p></div>
+    <div style="padding-right:3mm"><div style="width:9mm;height:9mm;border-radius:50%;background:var(--navy);color:#fff;font:800 9pt/9mm Baloo;text-align:center;position:relative">1</div><b>Tháng 3–6</b><p class="small">Pilot 100 gia đình qua nhóm phụ huynh và giáo viên chủ nhiệm. Đo 4 tuần liền.</p></div>
+    <div style="padding-right:3mm"><div style="width:9mm;height:9mm;border-radius:50%;background:var(--navy);color:#fff;font:800 9pt/9mm Baloo;text-align:center;position:relative">2</div><b>Tháng 6–12</b><p class="small">2–3 trường tiểu học. Giáo viên duyệt bài và giao bài. Đo chỉ số chuyển sang giấy.</p></div>
+    <div><div style="width:9mm;height:9mm;border-radius:50%;background:var(--red);color:#fff;font:800 9pt/9mm Baloo;text-align:center;position:relative">3</div><b>Tháng 12–24</b><p class="small">Mở thêm môn khi có giáo viên duyệt. Hợp tác với kênh liên lạc điện tử nhà trường.</p></div>
+  </div>
+  <div class="foot"><b>Lạc</b><i></i>3 Chàng Lính Ngự Lâm<i></i>Chương 9 · Thị trường và mô hình kinh doanh</div>
+</section>
+
+<!-- ============ 18 TÁC ĐỘNG ============ -->
+<section class="page">
+  <div class="crit"><span><b>2.3</b> Tác động dự kiến có chỉ số và giả định</span></div>
+  <div class="kick"><span class="no">10</span> Thành công trông như thế nào</div>
+  <h2>Đo bằng việc <em>con tự làm được</em>,<br>không đo bằng giờ dùng app</h2>
+  <div class="grid3" style="margin-bottom:4mm">
+    <div class="card navy" style="text-align:center"><div class="num" style="color:var(--yellow)">≥ 60%</div><div style="color:#fff;font-weight:700">tự làm đúng trên giấy hôm sau</div><div style="font-size:7.6pt;color:#c9d6f2">bài cùng dạng, không có app</div></div>
+    <div class="card y" style="text-align:center"><div class="num">−15 phút</div><div style="font-weight:700;color:var(--navy)">ba mẹ kèm bài mỗi tối</div><div class="small">ba mẹ tự ghi nhật ký 2 tuần</div></div>
+    <div class="card m" style="text-align:center"><div class="num g">≥ 80%</div><div style="font-weight:700;color:var(--navy)">ba mẹ nói đúng chỗ con vướng</div><div class="small">so với dữ liệu sự kiện</div></div>
+  </div>
+  <table>
+    <tr><th style="width:23%">Chỉ số</th><th style="width:29%">Cách đo</th><th style="width:14%" class="c">Mục tiêu pilot</th><th>Giả định đứng sau</th></tr>
+    <tr><td><b>Chuyển sang giấy</b></td><td>Buổi sau, con làm bài cùng dạng trên giấy, không có app</td><td class="c">≥ 60%</td><td>Dẫn từng bước giúp nhớ cách làm (VanLehn d ≈ 0,76). Có đo mức nền ở buổi đầu</td></tr>
+    <tr><td><b>Chỗ tự làm tăng dần</b></td><td>"Con tự làm x trên y chỗ", tuần 1 so với tuần 4</td><td class="c">+15 điểm %</td><td>Gợi ý gần dần làm giảm dần sự phụ thuộc</td></tr>
+    <tr><td><b>Lộ đáp số</b></td><td>Bộ ca an toàn và log sự kiện</td><td class="c">0</td><td>Đáp số không tới trình duyệt trước khi con trả lời</td></tr>
+    <tr><td><b>Ba mẹ đúng chỗ</b></td><td>Hỏi ba mẹ "con vướng chỗ nào", rồi so với dữ liệu</td><td class="c">≥ 80%</td><td>Mức nền: 76,1% cha mẹ biết rõ kết quả học của con (khảo sát 2020). Chấm đặc và chấm sọc dễ đọc hơn nhật ký trò chuyện</td></tr>
+    <tr><td><b>Thời gian kèm bài</b></td><td>Nhật ký tự ghi của ba mẹ, 2 tuần trước và sau</td><td class="c">−15 phút/tối</td><td>Con tự đi được phần lớn các bước. Ba mẹ chỉ vào khi con bấm "Nhờ ba mẹ"</td></tr>
+    <tr><td><b>Tự quay lại, không bị kéo</b></td><td>Tuần thứ 4, con có tự mở app khi không ai nhắc không</td><td class="c">có, ở đa số trẻ</td><td>Nội dung đổi theo việc thật và ngày thật, không có thông báo kéo trẻ quay lại</td></tr>
+    <tr><td><b>Không gây nghiện</b></td><td>Trung vị thời lượng phiên</td><td class="c">≤ 15 phút</td><td>Không chuỗi ngày. Đạo diễn rủ nghỉ sau ba hoạt động. Từ 20 giờ chỉ rủ thứ êm</td></tr>
+    <tr><td><b>Đọc ảnh thật</b></td><td>Ảnh bài tập thật, ba mẹ đồng ý chụp, xử lý tại chỗ</td><td class="c">≥ 90%</td><td>Ảnh thật kém hơn ảnh tổng hợp (94,2%). Ô trống và khung "Đề cho / Đề hỏi" bù phần thiếu</td></tr>
+  </table>
+  <h3>Nếu đạt SOM: một phép tính minh họa</h3>
+  <div class="card" style="display:flex;gap:5mm;align-items:center">
+    <img src="assets/img/lac-success.png" style="width:22mm">
+    <div><p style="margin:0">21,4 nghìn trẻ × 15 phút mỗi tối ≈ <b>5.350 giờ</b> ba mẹ được trả lại <b>mỗi tối</b>. Quan trọng hơn, đó là 21,4 nghìn đứa trẻ quen với cách <b>tự đọc đề, tự điền con số quan trọng</b> trước khi nhờ người khác.</p><p class="tiny" style="margin:1mm 0 0">Phép tính minh họa dựa trên giả định SOM và mục tiêu −15 phút. Đây chưa phải kết quả đo được.</p></div>
+  </div>
+  <div class="foot"><b>Lạc</b><i></i>3 Chàng Lính Ngự Lâm<i></i>Chương 10 · Tác động</div>
+</section>
+
+<!-- ============ 19 MVP VÒNG 2 ============ -->
+<section class="page">
+  <div class="crit"><span><b>5.3</b> Phạm vi MVP vòng 2</span></div>
+  <div class="kick"><span class="no">11</span> Nếu vào Top 20</div>
+  <h2>Sáu tuần, một câu hỏi:<br><em>con có tự làm được không?</em></h2>
+  <div class="grid2">
+    <div class="card m"><h4>Trong phạm vi</h4>
+      <ul class="dots">
+        <li><b>Lạc giảng bài</b> (đã chạy), có giáo viên duyệt 37 bài soạn sẵn và lời giảng của bộ giải</li>
+        <li><b>Bật AI thật</b> khi đủ điều kiện: xác minh tuổi, đồng ý <i>AI giảng bài</i>, công bố là AI, 200 câu có giáo viên chấm, luật sư xem việc chuyển dữ liệu</li>
+        <li><b>Chụp bài</b>: nối SenOCR-Vi + P1 vào web, ảnh → chữ → khung "Đề cho / Đề hỏi"</li>
+        <li><b>Lạc nói</b> bằng VieNeu-TTS qua cùng giao tiếp <code>/tts</code>. Nghe chấm bằng tai</li>
+        <li><b>Con nói trên điện thoại</b>: máy chủ nghe Zipformer + VAD, bật sau đồng ý và duyệt pháp lý</li>
+        <li>Đề xuất chờ duyệt: nội dung mỗi ngày một khác, hàng đợi duyệt bài cho người lớn</li>
+      </ul></div>
+    <div class="card r"><h4>Ngoài phạm vi</h4>
+      <ul class="dots">
+        <li>Ứng dụng di động gốc, thanh toán</li>
+        <li>Nói hai chiều trực tiếp kiểu gọi điện, vì tiếng phát ra trước khi kịp kiểm số</li>
+        <li>Tạo ảnh bằng AI. AI viết thẳng cho trẻ mà không qua kiểm</li>
+        <li>Lưu câu hỏi tự do hay tâm sự của trẻ. Đưa giọng trẻ lên đám mây</li>
+        <li>Mọi chỉ số "gắn bó" kiểu chuỗi ngày hay điểm</li>
+      </ul>
+      <div class="hr" style="margin:3mm 0"></div>
+      <h4>Đội và vai trò</h4><p class="small">Ba thành viên chia theo mảng: trải nghiệm và giao diện, nghiệp vụ học tập và hồ sơ, đọc ảnh và giọng nói (Reader, TTS, STT). Mỗi mảng có checklist và kiểm thử riêng trong repo.</p></div>
+  </div>
+  <h3>Kế hoạch 6 tuần <span class="small" style="font-family:BVP;font-weight:400">(lịch giả định, sẽ chỉnh theo thời gian chính thức của vòng 2)</span></h3>
+  <table>
+    <tr><th style="width:12%">Tuần</th><th style="width:46%">Việc chính</th><th>Đầu ra kiểm được</th></tr>
+    <tr><td><b>1</b></td><td>Giáo viên duyệt 37 bài soạn sẵn và lời giảng. Chốt thứ tự thừa số (5 × 3 hay 3 × 5)</td><td>Biên bản duyệt. 46/46 bộ kiểm thử trình duyệt đạt</td></tr>
+    <tr><td><b>2</b></td><td>Nối máy đọc ảnh và VieNeu vào web. Thêm 60 ảnh thật được đồng ý chụp</td><td>Bảng 9 chỉ số, so ảnh thật với ảnh tổng hợp</td></tr>
+    <tr><td><b>3</b></td><td>Bộ 200 câu có giáo viên chấm. Chạy AI với khóa thật trên bộ này, chưa có trẻ</td><td>Tỉ lệ đúng và từ chối, 0 số không truy được</td></tr>
+    <tr><td><b>4</b></td><td>Rà soát pháp lý: tuổi, đồng ý, chuyển dữ liệu. Chuyên gia tâm lý trẻ em duyệt Nói với Lạc, Tập nói và màn nguy hiểm</td><td>Biên bản rà soát. Danh sách sửa</td></tr>
+    <tr><td><b>5</b></td><td>Thử với 5–6 trẻ có ba mẹ đồng ý, 20 phút mỗi em, và bài trên giấy hôm sau</td><td>Ba chỉ số: số chỗ tự làm, có bấm "Chưa hiểu" hay bỏ ngang, chuyển sang giấy</td></tr>
+    <tr><td><b>6</b></td><td>Sửa theo buổi thử, khảo sát 50 phụ huynh, chuẩn bị demo</td><td>Hồ sơ cập nhật có số liệu sơ cấp, demo trực tiếp có nhãn dữ liệu giả</td></tr>
+  </table>
+  <div class="callout" style="margin-top:3mm;padding:3mm 5mm"><img src="assets/img/lac-hint.png" style="width:15mm"><div><b>Tiêu chí hoàn thành vòng 2.</b> Ít nhất 4/6 em tự hoàn thành một bài mà không cần người lớn. 0 ca lộ đáp số. Ảnh thật đọc đúng mọi số ≥ 90%. Có số liệu khảo sát của chính nhóm.</div></div>
+  <div class="foot"><b>Lạc</b><i></i>3 Chàng Lính Ngự Lâm<i></i>Chương 11 · MVP vòng 2</div>
+</section>
+
+<!-- ============ 20 DỮ LIỆU ============ -->
+<section class="page">
+  <div class="crit"><span><b>6.1</b> Khả thi về dữ liệu</span></div>
+  <div class="kick"><span class="no">12</span> Dữ liệu</div>
+  <h2>Không cần dữ liệu của trẻ<br>để <em>xây và đo</em></h2>
+  <p class="lede">Toàn bộ quá trình phát triển chỉ dùng dữ liệu nhóm tự tạo. Dữ liệu thật chỉ xuất hiện ở buổi thử có ba mẹ đồng ý. Ảnh và tiếng được xử lý tại chỗ.</p>
+  <table class="mini" style="font-size:8pt">
+    <tr><th style="width:25%">Nguồn</th><th style="width:37%">Có gì</th><th style="width:15%">Trạng thái</th><th>Quyền và giới hạn</th></tr>
+    <tr><td><b>Mục lục Toán 3 tập một</b><br><span class="small">Kết nối tri thức</span></td><td>44 bài, 7 chủ đề, dấu hiệu dạng bài</td><td><span class="tag ok">đã có</span></td><td>Chỉ lấy chỉ mục. Không lưu toàn văn, hình hay đáp án của sách</td></tr>
+    <tr><td><b>Bộ giải và đề tự soạn</b></td><td>13 dạng Toán, đề do nhóm viết, số sinh tự do</td><td><span class="tag ok">đã có</span></td><td>Nhóm sở hữu</td></tr>
+    <tr><td><b>37 bài soạn sẵn</b></td><td>Khoa học, Tiếng Việt, Sử – Địa, Tiếng Anh</td><td><span class="tag ok">đã có</span></td><td>Giáo viên duyệt trước khi tới trẻ thật</td></tr>
+    <tr><td><b>Kho Chơi</b></td><td>55 kịch bản, 84 vật, 66 câu đố, 42 bộ thật bịa</td><td><span class="tag ok">đã có</span></td><td>Phần do máy soạn cần người đọc duyệt</td></tr>
+    <tr><td><b>Bộ đề thử</b></td><td>60 đề lạ, 113 đề bẫy, 262 đề đối kháng</td><td><span class="tag ok">đã có</span></td><td>Đề lạ được giữ riêng, người viết luật không được xem</td></tr>
+    <tr><td><b>Bộ ảnh OCR tổng hợp</b></td><td>120 ảnh từ 30 trang × 11 điều kiện chụp × 6 phông, có đáp án chuẩn</td><td><span class="tag ok">đã có</span></td><td>Tự tạo nên không vướng bản quyền SGK. Sinh lại được bằng script</td></tr>
+    <tr><td><b>Dữ liệu demo</b></td><td>Gia đình, bé, việc, lịch sử học đều là dữ liệu giả</td><td><span class="tag ok">đã có</span></td><td>Gắn nhãn [DEMO] trên giao diện</td></tr>
+    <tr><td><b>Bộ 200 câu có giáo viên chấm</b></td><td>Câu hỏi nhiều môn cho AI giảng bài</td><td><span class="tag plan">vòng 2</span></td><td>Điều kiện để bật AI với trẻ</td></tr>
+    <tr><td><b>Ảnh bài tập thật</b></td><td>60 ảnh do phụ huynh chụp bài của con</td><td><span class="tag plan">vòng 2</span></td><td>Có đồng ý. Che tên. Không đưa vào repo</td></tr>
+    <tr><td><b>Sách tranh giấy phép mở</b></td><td>118 cuốn tiếng Việt CC BY 4.0 (Global Digital Library)</td><td><span class="tag plan">đề xuất</span></td><td>Ghi nguồn từng cuốn. Code chặn sách phi thương mại</td></tr>
+  </table>
+  <h3>Vòng đời dữ liệu trong sản phẩm</h3>
+  <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:2.5mm">
+    <div class="card s" style="padding:3mm"><b>Thu</b><p class="small" style="margin:1mm 0 0">Chỉ đề bài và thao tác học. Mỗi mục đích có một lần đồng ý riêng</p></div>
+    <div class="card s" style="padding:3mm"><b>Xử lý</b><p class="small" style="margin:1mm 0 0">Ảnh và tiếng xử lý tại chỗ. Chữ chỉ gửi AI khi ba mẹ bật, đã che thông tin riêng</p></div>
+    <div class="card s" style="padding:3mm"><b>Lưu</b><p class="small" style="margin:1mm 0 0">Bài giảng ≤ 3 giờ trong bộ nhớ. Đề Toán 30 ngày. Ảnh 24 giờ. Câu hỏi tự do không lưu</p></div>
+    <div class="card s" style="padding:3mm"><b>Xem</b><p class="small" style="margin:1mm 0 0">Ba mẹ thấy chấm tự làm và có gợi ý. Không thấy phòng, tranh, trò chơi của con</p></div>
+    <div class="card s" style="padding:3mm"><b>Xóa</b><p class="small" style="margin:1mm 0 0">Tắt quyền "Lạc nhớ khi chơi" là xóa hết. Ba mẹ xóa được hồ sơ</p></div>
+  </div>
+  <div class="card y" style="margin-top:4mm"><b>Quy tắc của repo (AGENTS.md):</b> chỉ dùng dữ liệu tổng hợp. Không đưa hội thoại hay ảnh của trẻ, API key hoặc bản xuất từ hệ thống thật vào repo, prompt, dữ liệu kiểm thử hay báo cáo.</div>
+  <div class="foot"><b>Lạc</b><i></i>3 Chàng Lính Ngự Lâm<i></i>Chương 12 · Dữ liệu</div>
+</section>
+
+<!-- ============ 21 RỦI RO ============ -->
+<section class="page">
+  <div class="crit"><span><b>6.2</b> Rủi ro và tuân thủ</span></div>
+  <div class="kick"><span class="no">12</span> Rủi ro và tuân thủ</div>
+  <h2>Mỗi rủi ro có <em>chốt chặn</em><br>nằm trong code</h2>
+  <table class="mini" style="font-size:7.9pt">
+    <tr><th style="width:22%">Rủi ro</th><th class="c" style="width:8%">Mức</th><th style="width:44%">Chốt chặn</th><th>Bằng chứng</th></tr>
+    <tr><td>Đọc sai số trong ảnh</td><td class="c">Cao</td><td>OpenCV P1 trước SenOCR-Vi. Số không chắc để trống. Con xác nhận "Đề cho / Đề hỏi"</td><td>Số bịa 16,7% → 5,0% trên 120 ảnh</td></tr>
+    <tr><td>AI tính sai hoặc bịa số</td><td class="c">Cao</td><td>Code tính lại. Số không truy được nguồn thì bỏ cả bài. Toán có lượt giải độc lập phải khớp</td><td>0 sai trên 435 đề lạ, bẫy, đối kháng</td></tr>
+    <tr><td>Lộ đáp số, làm thay</td><td class="c">Cao</td><td>Đáp số không gửi về trình duyệt trước khi con trả lời. Gợi ý gần dần qua 3 lần</td><td>Kiểm thử luồng Lạc giảng bài 121/121, dò cả HTML</td></tr>
+    <tr><td>Máy nghe nhầm giọng trẻ</td><td class="c">Cao</td><td>Nghe xong luôn hiện chữ. Nghe nhầm không tính là sai. VAD chặn chữ ảo khi im lặng</td><td>VAD: chữ "ừ" ảo từ 100% xuống 0%</td></tr>
+    <tr><td>Trẻ gặp chuyện nguy hiểm</td><td class="c">Cao</td><td>Bắt trước mọi thứ, không gọi AI, mở Tìm người lớn và Gọi 111. Không tự báo ba mẹ</td><td>Kiểm thử "con bị bắt nạt"</td></tr>
+    <tr><td>Lộ dữ liệu trẻ em</td><td class="c">Cao</td><td>Không lưu câu hỏi tự do, tâm sự. Thời hạn 3 giờ, 30 ngày, 24 giờ. Đồng ý theo mục đích</td><td>ADR-005. Kiểm thử cơ sở dữ liệu</td></tr>
+    <tr><td>Lệ thuộc, gắn bó với máy</td><td class="c">Vừa</td><td>"Bạn cùng làm, không phải bạn tâm giao". Kiểm tự động lời níu kéo, độc quyền, giữ bí mật, giả làm người</td><td>Common Sense Media, APA, UNICEF 6/2026</td></tr>
+    <tr><td>Điều khoản nhà cung cấp AI</td><td class="c">Vừa</td><td>Loại Gemini API. Theo hướng dẫn của Anthropic cho tổ chức phục vụ trẻ. Opus 5.6 giữ dữ liệu 30 ngày, nên cần không lưu thì đổi mô hình phía sau cổng</td><td>Cổng AI đổi được mô hình</td></tr>
+    <tr><td>Nội dung chưa chuyên gia duyệt</td><td class="c">Vừa</td><td>AI tắt sẵn. Giáo viên và chuyên gia tâm lý trẻ em duyệt trước khi tới trẻ thật</td><td>Kế hoạch tuần 1 và 4</td></tr>
+    <tr><td>Bản quyền</td><td class="c">Vừa</td><td>Chỉ dùng mục lục SGK. Đề và ảnh thử do nhóm tự soạn. Sách tranh chỉ dùng loại CC BY</td><td>Tài liệu 21 và 37 trong repo</td></tr>
+  </table>
+  <h3>Khung pháp lý cần rà soát trước pilot</h3>
+  <div class="grid4">
+    <div class="card"><b>Luật BVDLCN 91/2025/QH15</b><p class="small" style="margin:1mm 0 0">Hiệu lực 01/01/2026. Đồng ý của ba mẹ, dữ liệu trẻ từ đủ 7 tuổi (Điều 24)</p></div>
+    <div class="card"><b>Nghị định 356/2025/NĐ-CP</b><p class="small" style="margin:1mm 0 0">Hiệu lực 01/01/2026. Hồ sơ đánh giá tác động, chuyển dữ liệu ra nước ngoài</p></div>
+    <div class="card"><b>Luật Trí tuệ nhân tạo 134/2025/QH15</b><p class="small" style="margin:1mm 0 0">Hiệu lực 01/03/2026. Minh bạch và phân loại hệ thống AI</p></div>
+    <div class="card"><b>Nghị định 142/2026/NĐ-CP</b><p class="small" style="margin:1mm 0 0">Hiệu lực 01/05/2026. Hướng dẫn thi hành</p></div>
+  </div>
+  <p class="tiny" style="margin-top:2.5mm">Nhóm liệt kê để rà soát, không tuyên bố đã tuân thủ. Kết luận pháp lý cần người có chuyên môn. Trước pilot sẽ có biên bản về mục đích xử lý, thông báo và đồng ý, luồng dữ liệu (kể cả chữ gửi ra nước ngoài khi bật AI), thời hạn lưu và xóa, hợp đồng với nhà cung cấp và đầu mối xử lý sự cố.</p>
+  <div class="foot"><b>Lạc</b><i></i>3 Chàng Lính Ngự Lâm<i></i>Chương 12 · Rủi ro và tuân thủ</div>
+</section>
+
+<!-- ============ 22 KẾT ============ -->
+<section class="page" style="background:var(--cream);background-image:radial-gradient(var(--grid) 1.1px,transparent 1.2px);background-size:5mm 5mm">
+  <div class="kick"><span class="no">13</span> Khép lại</div>
+  <h2>Điều nhóm tin,<br>và điều nhóm <em>sẽ chứng minh</em></h2>
+  <div class="grid2" style="margin-top:4mm">
+    <div class="card m"><h4>Đã có bằng chứng</h4>
+      <ul class="dots">
+        <li>Lạc giảng bài chạy được: một ô hỏi, vở biết nói, 13 loại hình do code vẽ, gợi ý gần dần, bài giống thế số khác.</li>
+        <li>0 câu sai trên 435 đề lạ, bẫy và đối kháng. Máy không chắc thì từ chối.</li>
+        <li>856/856 kiểm thử logic. 46 bộ kiểm thử trình duyệt, có dò lộ đáp số.</li>
+        <li>Đã chọn mô hình bằng số đo: SenOCR-Vi đọc đúng mọi số ở 94,2% ảnh, VieNeu-TTS nói, Zipformer-vi + VAD nghe.</li>
+        <li>Thiết kế dựa trên nghiên cứu: gợi ý thay cho đáp án, sơ đồ theo dạng đề, nói ngắn kèm hình, bạn cùng làm.</li>
+      </ul></div>
+    <div class="card y"><h4>Sẽ chứng minh ở vòng 2</h4>
+      <ul class="dots">
+        <li>Trẻ thật tự hoàn thành bài mà không cần người lớn (≥ 4/6 em).</li>
+        <li>Hôm sau tự làm đúng bài cùng dạng trên giấy (≥ 60%).</li>
+        <li>AI giảng bài với khóa thật đạt trên bộ 200 câu có giáo viên chấm, 0 số không truy được.</li>
+        <li>Ảnh bài tập thật đọc đúng mọi số ≥ 90%.</li>
+        <li>Số liệu khảo sát 50 phụ huynh về thời gian kèm con và chỗ con vướng.</li>
+      </ul></div>
+  </div>
+  <div style="text-align:center;margin-top:12mm">
+    <img src="assets/img/lac-success.png" style="width:62mm">
+    <div class="disp" style="font-size:24pt;margin-top:3mm">"Con tự làm 2 trên 3 chỗ."</div>
+    <p class="lede" style="margin:3mm auto 0;text-align:center">Lạc muốn được nhớ đến vì câu đó, chứ không phải vì thời gian con dùng app.</p>
+  </div>
+  <div class="foot"><b>Lạc</b><i></i>3 Chàng Lính Ngự Lâm<i></i>Kết</div>
+</section>
+
+<!-- ============ 23 BẢN ĐỒ CHẤM ĐIỂM ============ -->
+<section class="page">
+  <div class="kick"><span class="no">A</span> Phụ lục A</div>
+  <h2>Bản đồ <em>tiêu chí ↔ trang</em></h2>
+  <p class="small" style="margin-bottom:3mm">Dành cho người chấm: mỗi tiêu chí trỏ tới trang có bằng chứng chính. Tổng 100 điểm. Nội dung trình bày theo câu chuyện sản phẩm, không theo thứ tự tiêu chí.</p>
+  <table style="font-size:7.9pt">
+    <tr><th style="width:7%">Mã</th><th style="width:22%">Tiêu chí</th><th class="c" style="width:7%">Điểm</th><th class="c" style="width:9%">Trang</th><th>Bằng chứng chính</th></tr>
+    <tr><td><b>1.1</b></td><td>Phù hợp đề bài</td><td class="c">5</td><td class="c">3, 10, 2</td><td>AI Companion tiếng Việt cho trẻ 8–12 tuổi và gia đình. Đồng hành khi học, khi chơi, khi sinh hoạt. Luôn có đường tới người lớn thật</td></tr>
+    <tr><td><b>1.2</b></td><td>Đối tượng mục tiêu</td><td class="c">5</td><td class="c">3</td><td>Ba vai: trẻ (người dùng), ba mẹ (người mua), nhà trường (kênh và người duyệt). Lý do chọn Toán tiểu học làm điểm vào</td></tr>
+    <tr><td><b>1.3</b></td><td>Phân tích và xác thực vấn đề</td><td class="c">10</td><td class="c">4, 5, 3</td><td>11 số liệu từ Cục Thống kê (KSMS 2024), UNICEF–ECPAT–INTERPOL, OECD PISA 2025, Pew, PNAS và tạp chí khoa học trong nước. Cây vấn đề, bảng 10 dòng số liệu → thiết kế</td></tr>
+    <tr><td><b>2.1</b></td><td>Giá trị đề xuất</td><td class="c">5</td><td class="c">2, 7, 11</td><td>Bảng nỗi đau → giá trị cho con, ba mẹ, nhà trường. Góc ba mẹ. Lời hứa sản phẩm</td></tr>
+    <tr><td><b>2.2</b></td><td>Tiềm năng · TAM-SAM-SOM</td><td class="c">5</td><td class="c">17</td><td>5,35 triệu → 2,14 triệu → 21,4 nghìn trẻ. Có công thức và giả định</td></tr>
+    <tr><td><b>2.3</b></td><td>Tác động dự kiến</td><td class="c">5</td><td class="c">18</td><td>8 chỉ số có cách đo, mục tiêu và giả định. Chỉ số chính: chuyển sang giấy</td></tr>
+    <tr><td><b>3.1</b></td><td>Bối cảnh cạnh tranh</td><td class="c">5</td><td class="c">6</td><td>Bản đồ 2 trục, 5 nhóm đối thủ gồm cả gia sư AI, quy mô thị trường edtech</td></tr>
+    <tr><td><b>3.2</b></td><td>Khác biệt ≥ 30%</td><td class="c">5</td><td class="c">7</td><td>Ma trận 10 tính năng cốt lõi × 6 nhóm: 8/10 khác biệt (80%)</td></tr>
+    <tr><td><b>3.3</b></td><td>Mô hình giá trị và GTM</td><td class="c">5</td><td class="c">17</td><td>Miễn phí, gói gia đình, B2B2C qua trường, lộ trình 4 giai đoạn</td></tr>
+    <tr><td><b>4.1</b></td><td>Cơ sở ứng dụng AI</td><td class="c">5</td><td class="c">12, 9</td><td>AI viết lời, code giữ con số. Pipeline 8 bước, cổng kiểm số, giải độc lập</td></tr>
+    <tr><td><b>4.2</b></td><td>Phương pháp và công nghệ AI</td><td class="c">15</td><td class="c">13, 14, 16</td><td>Big Tech: Claude (Anthropic) qua cổng, chọn theo điều khoản cho trẻ. Mã nguồn mở đã đo: SenOCR-Vi, VieNeu-TTS, Zipformer-vi, Silero VAD. Code vẽ hình</td></tr>
+    <tr><td><b>4.3</b></td><td>Phương pháp đánh giá chất lượng</td><td class="c">5</td><td class="c">14, 15</td><td>120 ảnh với 9 chỉ số và khoảng tin cậy. 435 đề lạ, bẫy, đối kháng. Ngưỡng theo tầng chốt trước</td></tr>
+    <tr><td><b>5.1</b></td><td>Chức năng và luồng</td><td class="c">5</td><td class="c">8–11</td><td>Ảnh màn hình thật: Lạc giảng bài, Chưa hiểu, mọi môn, Chơi, Việc, Của tớ, an toàn, góc ba mẹ</td></tr>
+    <tr><td><b>5.2</b></td><td>Kiến trúc</td><td class="c">5</td><td class="c">16</td><td>Giao diện, API, nghiệp vụ, cổng AI, máy đọc ảnh và máy giọng. Lớp dữ liệu có thời hạn lưu</td></tr>
+    <tr><td><b>5.3</b></td><td>MVP vòng 2</td><td class="c">5</td><td class="c">19</td><td>Trong và ngoài phạm vi, kế hoạch 6 tuần, tiêu chí hoàn thành</td></tr>
+    <tr><td><b>6.1</b></td><td>Dữ liệu</td><td class="c">5</td><td class="c">20</td><td>10 nguồn có trạng thái và quyền. Vòng đời dữ liệu. Không cần dữ liệu trẻ để xây</td></tr>
+    <tr><td><b>6.2</b></td><td>Rủi ro và tuân thủ</td><td class="c">5</td><td class="c">21, 11</td><td>10 rủi ro có chốt chặn và bằng chứng. 4 văn bản pháp lý cần rà soát</td></tr>
+  </table>
+  <div class="foot"><b>Lạc</b><i></i>3 Chàng Lính Ngự Lâm<i></i>Phụ lục A</div>
+</section>
+
+<!-- ============ 24 PHỤ LỤC B + NGUỒN ============ -->
+<section class="page">
+  <div class="kick"><span class="no">B</span> Phụ lục B · Nguồn</div>
+  <h2 style="font-size:20pt">Bảng hỏi phụ huynh và <em>nguồn tham khảo</em></h2>
+  <div class="grid2" style="gap:6mm">
+    <div>
+      <h3 style="margin-top:1mm">Bảng hỏi phụ huynh (≈ 3 phút, ẩn danh)</h3>
+      <ol style="padding-left:4.5mm;font-size:8.2pt">
+        <li>Con anh/chị học lớp mấy? (2 · 3 · 4 · 5)</li>
+        <li>Trung bình mỗi tối anh/chị kèm con học bao lâu? (&lt;15 phút · 15–30 · 30–60 · 1–2 giờ · &gt;2 giờ)</li>
+        <li>Khi con vướng bài, anh/chị thường làm gì? (giảng lại · nói luôn cách làm · cho con dùng app · để con tự làm · khác)</li>
+        <li>Con đã dùng ứng dụng chụp-giải hay chatbot để làm bài chưa? (chưa · thỉnh thoảng · thường xuyên)</li>
+        <li>Sau khi dùng, con có tự làm được bài tương tự không? (thang 1–5)</li>
+        <li>Anh/chị có biết con thường vướng ở chỗ nào không? (đọc hiểu đề · chọn phép tính · tính · không rõ)</li>
+        <li>Anh/chị muốn biết gì về việc học ở nhà của con? (chọn tối đa 2)</li>
+        <li>Anh/chị có đồng ý cho con dùng AI giảng bài nếu chữ của con được gửi tới nhà cung cấp ở nước ngoài? (có · không · cần biết thêm)</li>
+        <li>Mức phí hằng tháng anh/chị thấy hợp lý cho một công cụ như vậy? (0 · &lt;30k · 30–60k · 60–100k · &gt;100k)</li>
+      </ol>
+      <h3>Quy trình thử với trẻ (20 phút mỗi em)</h3>
+      <p class="small">Có ba mẹ đồng ý và ngồi cùng. Dùng tài khoản thử, đề tự soạn. Không ghi âm, không quay mặt trẻ. Người quan sát chỉ ghi hành vi: con tự làm mấy chỗ, có bấm "Chưa hiểu" hay "Chỉ mình" không, có bỏ ngang không. Hôm sau làm một bài cùng dạng trên giấy.</p>
+    </div>
+    <div style="font-size:7pt;line-height:1.38;color:#3c4556">
+      <h3 style="margin-top:1mm">Nguồn</h3>
+      <p><b>Học tập và AI.</b> Bastani et al., PNAS 2025, "Generative AI without guardrails can harm learning" (papers.ssrn.com/abstract=4895486) · VanLehn 2011, Educational Psychologist (eric.ed.gov EJ946764) · Phân tích gộp dạy sơ đồ dạng đề 2017 (21 nghiên cứu, 3.408 em) · Leahy &amp; Sweller 2016, Instructional Science (doi 10.1007/s11251-015-9362-9) · Deci, Koestner, Ryan 1999 (128 nghiên cứu) · Patall et al. 2008 (41 nghiên cứu) · Chalkbeat 25/8/2026, nghiên cứu mức dùng Khanmigo · Nghiên cứu Khanmigo ở 18 trường (edworkingpapers.com ai26-1551)</p>
+      <p><b>AI vẽ hình Toán.</b> MathGen (arxiv.org/html/2603.27959) · E2V-Bench (arxiv.org/pdf/2605.31212)</p>
+      <p><b>Trẻ em, giọng nói và AI bầu bạn.</b> The Learning Agency, "Closing the child speech recognition gap" · Common Sense Media, AI Companions Decoded · APA Health Advisory về chatbot và ứng dụng sức khỏe tinh thần · UNICEF 6/2026, "When AI becomes a friend" · UNICEF Innocenti, khung phúc lợi số RITEC</p>
+      <p><b>Việt Nam.</b> Lương Thị Thu Trang (2022), Thông tin Khoa học xã hội số 9/2022 (vjol.info.vn/ssir) · Cục Thống kê, Khảo sát mức sống dân cư 2024 (nso.gov.vn, 16/5/2025) · UNICEF, ECPAT, INTERPOL (2022), Disrupting Harm in Viet Nam · OECD PISA 2025 Results Vol. I, Cục Quản lý chất lượng và báo chí đưa tin (baovanhoa.vn, vietnamplus.vn, vov.vn) · giaoduc.net.vn post244498 (sĩ số tiểu học 2023–2024)</p>
+      <p><b>Quốc tế.</b> Pew Research Center (24/2/2026), "How Teens Use and View AI" · UNICEF (30/6/2026), trẻ em tiếp cận AI nhanh hơn người lớn gấp ba lần</p>
+      <p><b>Thị trường và đối thủ.</b> IMARC Group, Vietnam EdTech Market (2024) · Expert Market Research (2025) · VnEconomy TechConnect · Trang ứng dụng Photomath, Gauth, Monkey Math · Giới thiệu VioEdu, Gauth · Khan Academy blog (Khanmigo)</p>
+      <p><b>Nhà cung cấp AI.</b> Anthropic, "Responsible use of Anthropic's models: guidelines for organizations serving minors" (support.claude.com) · Điều khoản Gemini API (aistudio.google.com/docs/terms) · OpenAI, under-18 API guidance (developers.openai.com)</p>
+      <p><b>Pháp lý.</b> vanban.chinhphu.vn: Luật 91/2025/QH15, NĐ 356/2025/NĐ-CP, Luật 134/2025/QH15, NĐ 142/2026/NĐ-CP</p>
+      <p><b>Mô hình mở.</b> SenOCR-Vi · PaddleOCR-VL 1.6 · Chandra OCR 2 · DeepSeek-OCR 2 · VieNeu-TTS v3 Turbo · Piper vi_VN-vais1000 · sherpa-onnx zipformer-vi-int8 · Silero VAD · Global Digital Library (sách CC BY 4.0)</p>
+      <p><b>Repo dự án.</b> Tài liệu 01, 02, 06, 08, 21, 33, 34, 36, 37 và ADR-005 · web/ (bản thử) · voice/ (máy giọng) · services/ trên nhánh feat/b-reader-voice (đọc ảnh và giọng nói)</p>
+    </div>
+  </div>
+  <div class="foot"><b>Lạc</b><i></i>3 Chàng Lính Ngự Lâm<i></i>Phụ lục B</div>
+</section>
+
+</body>
+</html>
