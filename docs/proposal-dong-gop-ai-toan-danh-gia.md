@@ -1,21 +1,56 @@
-# Proposal Lạc — Đóng góp về AI, Toán và đánh giá
+# Báo cáo đóng góp cá nhân cho đề xuất dự án Lạc
 
-Tôi phụ trách phần AI, Toán và đánh giá cho luồng hỏi bài của Lạc, trợ lý tiếng Việt dành cho trẻ 8–12 tuổi. Trong giai đoạn bản mẫu, tôi chọn nội dung Toán lớp 3, định nghĩa hành vi cần kiểm thử khi Lạc hướng dẫn trẻ, và chuẩn bị quy trình quan sát có đồng ý. Mục tiêu là giúp trẻ tự thử từng bước và ghi nhận cụ thể bước trẻ đã làm được, mức hỗ trợ đã dùng.
+## Tóm tắt đóng góp
 
-## Công việc đã thực hiện
+Tôi phụ trách mảng AI, nội dung Toán và đánh giá trong giai đoạn phát triển bản mẫu Lạc. Phần việc của tôi tập trung vào luồng hỏi bài Toán lớp 3. Tôi đề xuất trải nghiệm **Hành trình khám phá**, rà soát **44 mẫu bài** để chọn phạm vi thử ban đầu, thiết kế **hai ca kiểm thử giả lập** và soạn **quy trình quan sát có đồng ý**. Các đầu ra này giúp nhóm xác định Lạc cần hỗ trợ trẻ ở bước nào, kiểm tra phản hồi có đúng với dữ kiện của đề hay không và chuẩn bị điều kiện trước khi quan sát người dùng. [Phân công mảng AI, Toán và đánh giá](23-chia-task.md#nguoi-c)
 
-**Rà soát bộ mẫu Toán lớp 3 (B01b).** Tôi rà 44 mẫu cho đợt thử đầu, đề xuất giữ 10 mẫu gồm cả ca dự phòng và ca từ chối, sửa 2 mẫu và loại 32 mẫu khỏi phạm vi thử ban đầu. Tôi soạn bốn ví dụ để duyệt: trừ có nhớ, gộp hai nhóm, chia đều và chia có dư để kiểm tra cách hệ thống xử lý đề ngoài phạm vi. Mỗi ví dụ có đáp án, phép tính hợp lệ, bước cần đánh giá, lý do phân loại độ khó và nguồn đối chiếu. [Tài liệu nguồn của bộ mẫu](21-textbook-reference.md)
+## 1. Đề xuất trải nghiệm học tập
 
-**Thiết kế ca kiểm thử cho luồng hỏi bài (B01g).** Tôi tạo hai ca ảnh mô phỏng trong JSON có phiên bản, ghi dữ kiện đầu vào và hành vi mong đợi ở từng bước. Với bài `42 − 16`, ca thử tách bước chọn biểu thức (PLAN) khỏi bước tính kết quả (CALC). Trẻ chọn đúng phép trừ, tính lần đầu ra 36 rồi tính lại được 26 sau gợi ý tách 16 thành 10 và 6. Ca thử giữ cả kết quả lần đầu và kết quả sau hỗ trợ. Với đề bị che một số, hành vi mong đợi là hỏi lại dữ kiện, cho trẻ nhập lại hoặc dừng, và ghi nhận 0 bước được chấm.
+Với một bài toán có lời văn, cùng một đáp số sai có thể xuất hiện khi trẻ hiểu sai quan hệ trong đề hoặc khi trẻ đã chọn đúng phép tính nhưng tính nhầm. Hai tình huống cần hai loại hỗ trợ. Tôi đề xuất tổ chức luồng hỏi bài thành một chặng ngắn gồm xác nhận đề, tự thử, xin gợi ý khi cần và nhìn lại bước vừa làm. Trẻ có thể xem lời giải, làm bài tương đương hoặc nghỉ theo lựa chọn của mình.
 
-**Soạn quy trình quan sát có đồng ý (B01d).** Tôi chuẩn bị lời mời, cách giải thích mục đích và quyền dừng cho trẻ, mẫu xác nhận trống và danh sách việc cần kiểm trước buổi quan sát. Quy trình yêu cầu xác nhận của cả người giám hộ và trẻ, quy định ai được xem dữ liệu, chỉ ghi dữ liệu cần thiết, và mô tả cách dừng, rút lại đồng ý hoặc xóa dữ liệu theo yêu cầu.
+Trong kịch bản An có 42 nhãn vở và tặng 16 nhãn, nếu trẻ chọn phép cộng, Lạc hướng sự chú ý về số nhãn còn lại sau khi tặng. Nếu trẻ chọn đúng phép trừ nhưng trả lời 36, Lạc gợi ý tách 16 thành 10 và 6 để trẻ thử tính lại. Câu gợi ý hướng dẫn thao tác mà vẫn để trẻ tự tìm kết quả. Khi kết thúc, **Dấu chân học tập** có thể ghi “Con chọn đúng phép trừ và tính lại đúng sau một gợi ý”. Gợi ý dành cho phụ huynh trong **Một phút cùng con** chuyển bước vừa luyện thành một hoạt động ngắn với đồ vật quen thuộc. Đây là các phương án thiết kế để nhóm thử nghiệm. [Đặc tả Hành trình khám phá](22-hanh-trinh-kham-pha.md)
 
-**Đề xuất trải nghiệm Hành trình khám phá.** Tôi soạn luồng học ngắn để trẻ tự thử, xin gợi ý, xem cách làm hoặc nghỉ. Cuối lượt, *Dấu chân học tập* tóm tắt bước trẻ đã làm và mức trợ giúp đã dùng. Hoạt động *Một phút cùng con* gợi ý một việc nhỏ để phụ huynh thực hành cùng trẻ. Tôi dùng bài 42 nhãn vở, tặng đi 16 nhãn, để minh họa cách hỗ trợ khi trẻ chọn sai phép tính hoặc chọn đúng phép trừ nhưng tính sai. Đây là đề xuất trải nghiệm để nhóm xem xét cho bản mẫu. [Hành trình khám phá](22-hanh-trinh-kham-pha.md)
+## 2. Rà soát nội dung Toán cho bản mẫu (B01b)
 
-## Kết quả kiểm tra và trạng thái bàn giao
+Tôi rà 44 mẫu tham chiếu Toán lớp 3 theo mã bài và dạng toán. Tôi đề xuất phạm vi thử gồm bài tiếng Việt có một câu hỏi, giải bằng một phép tính với số nguyên không âm đến 100. Phép nhân và chia hết giới hạn trong bảng 1–9. Mỗi quyết định giữ, sửa hoặc loại đều có lý do để người kiểm tra đối chiếu. Kết quả sơ bộ gồm **10 mẫu đề xuất giữ** (có cả ca dự phòng và ca từ chối), **2 mẫu đề xuất sửa** và **32 mẫu loại khỏi đợt thử đầu**. [Quy tắc phân loại bài](17-math-assessment.md) · [Bộ mẫu tham chiếu](21-textbook-reference.md)
 
-Kiểm tra cục bộ đạt **3/3 bài test dữ liệu Python** và **4/4 bài test của bản mẫu Toán**. Các kiểm tra xác nhận bảng rà khớp 44 mẫu nguồn, ca JSON ghi đúng dữ kiện và kết quả mong đợi, và logic bản mẫu giữ được kết quả lần đầu khi có hỗ trợ. Các lượt chạy này dùng dữ liệu giả. [Test dữ liệu](../tests/test_textbook_reference.py) · [Test bản mẫu Toán](../tests/math.test.js)
+| Ví dụ trình giáo viên duyệt | Kết quả đối chiếu | Mục tiêu đánh giá |
+| --- | --- | --- |
+| Có 42 nhãn vở, tặng đi 16 nhãn | `42 − 16 = 26` | Nhận ra tình huống số lượng giảm và tính phép trừ có nhớ. |
+| Gộp 23 bút đỏ và 14 bút xanh | `23 + 14 = 37` | Chọn phép cộng để gộp hai phần. Chấp nhận đổi thứ tự hai số hạng. |
+| Chia đều 32 bút vào 4 hộp | `32 : 4 = 8` | Nhận ra cần tìm số bút trong mỗi hộp bằng phép chia hết. |
+| Xếp 26 bút thành nhóm 4 bút | 6 nhóm đầy, dư 2 bút | Kiểm tra phản hồi khi gặp phép chia có dư, nằm ngoài phạm vi thử đã đề xuất. |
 
-Bộ ví dụ đang chờ kiểm tra kỹ thuật và giáo viên tiểu học duyệt. Hai ca JSON đang chờ kiểm tra đầu ra. Quy trình quan sát đang chờ kiểm nội bộ và xác định người có thẩm quyền phê duyệt trước khi mời người tham gia. Bước tiếp theo của phần tôi phụ trách là dùng kết quả duyệt để chốt cách chấm PLAN/CALC và mở rộng bộ ca đánh giá cho luồng đọc đề. [Bảng phân công và trạng thái](23-chia-task.md#nguoi-c)
+Bốn ví dụ có dữ kiện, đáp án đối chiếu, bước cần quan sát và lý do chọn. Phạm vi chính thức và mức độ phù hợp của từng bài đang chờ nhóm chốt và giáo viên tiểu học duyệt.
 
-Các bản làm việc dùng để đối chiếu gồm `b01-c-math-review.md`, `data/b01-c-template-review.csv`, `data/b01-c-cases.v1.json` và `b01-observation-consent.md` trong thư mục `docs/` của workspace.
+## 3. Định nghĩa hành vi và thiết kế ca kiểm thử (B01g)
+
+Tôi tách **chọn biểu thức (PLAN)** và **tính kết quả (CALC)** thành hai bước quan sát. Cách ghi này giúp nhóm kiểm tra Lạc có đưa đúng loại gợi ý ở từng bước hay không. Tôi chuẩn bị hai ca ảnh mô phỏng dưới dạng JSON có phiên bản. Mỗi ca ghi dữ kiện, thao tác theo thứ tự và kết quả mong đợi để nhóm có thể chạy lại cùng kịch bản. [Thiết kế luồng hỏi bài](13-ai-pipeline-design.md)
+
+| Ca kiểm thử | Thao tác giả lập | Hành vi mong đợi |
+| --- | --- | --- |
+| Đề có đủ dữ kiện | Xác nhận đề, chọn `42 − 16`, nhập 36, xin gợi ý và nhập lại 26. | Chỉ mở bước chọn biểu thức sau xác nhận. Ghi PLAN đúng. Ở bước CALC, giữ riêng kết quả sai lần đầu và đúng sau gợi ý. |
+| Đề thiếu số nhãn đã tặng | Đọc ảnh có một số bị che, thử xác nhận khi số vẫn thiếu, rồi chọn dừng. | Chỉ rõ dữ kiện cần bổ sung. Tiếp tục chờ làm rõ khi dữ kiện còn thiếu, kết thúc khi người dùng dừng và ghi nhận 0 bước được chấm. |
+
+Hai ca cung cấp đầu ra chuẩn để kiểm thử việc xác nhận đề, hỏi lại và hỗ trợ theo từng bước. Đáp án chuẩn nằm trong dữ liệu kiểm thử để người kiểm đối chiếu. Lần trả lời sau gợi ý được lưu cùng mức trợ giúp tương ứng, giúp *Dấu chân học tập* mô tả đúng điều đã xảy ra.
+
+## 4. Chuẩn bị quan sát người dùng (B01d)
+
+Tôi soạn lời mời cho người giám hộ, lời giải thích phù hợp với trẻ, mẫu xác nhận trống và danh sách điều kiện trước buổi thử. Quy trình yêu cầu cả người giám hộ và trẻ đồng ý. Người điều phối cần kiểm tra trẻ hiểu cách bỏ qua hoặc dừng trước khi bắt đầu quan sát.
+
+Phiếu dự kiến chỉ ghi mã buổi, mã bước, điểm vướng, mức trợ giúp và kết quả. Quy trình nêu vai trò được xem phiếu, đầu mối tiếp nhận yêu cầu dừng hoặc xóa, và cách lưu riêng xác nhận đồng ý. Nhóm có thể diễn tập nội bộ bằng đề và ảnh giả trong khi chờ duyệt. Buổi quan sát với trẻ chỉ mở sau khi các điều kiện được xác nhận. [Yêu cầu an toàn và quyền riêng tư của dự án](06-safety-and-privacy.md)
+
+## 5. Kết quả kiểm tra và bước tiếp theo
+
+Kiểm tra cục bộ đạt **3/3 ca dữ liệu Python** và **4/4 ca logic của bản mẫu Toán**. Bộ Python kiểm tra liên kết với mẫu nguồn, độ phủ và lý do của bảng rà, cấu trúc ca JSON và kỳ vọng trên hai đề giả. Bộ JavaScript kiểm tra riêng hành vi của bản mẫu, trong đó có giữ lần thử đầu và phân biệt bước chọn phép với bước tính. Kết quả phản ánh tính nhất quán của dữ liệu và logic bản mẫu. Hiệu quả học tập cần được đo với người dùng sau khi quy trình quan sát được duyệt. [Kiểm tra dữ liệu](../tests/test_textbook_reference.py) · [Kiểm tra bản mẫu Toán](../tests/math.test.js)
+
+Ở bước tiếp theo, tôi sẽ dùng phản hồi của giáo viên và người kiểm kỹ thuật để chốt cách chấm chọn biểu thức và tính kết quả (B01h). Sau đó, tôi sẽ đóng gói bộ đề chữ và ảnh giả có phiên bản cho vòng đánh giá luồng đọc đề (B01k). Phần quan sát đang chờ kiểm nội bộ và xác định người có thẩm quyền duyệt quy trình. [Trạng thái bàn giao theo đầu việc](23-chia-task.md#nguoi-c)
+
+### Tệp đối chiếu nội bộ
+
+| Đầu ra | Tệp trong `docs/` |
+| --- | --- |
+| Bảng rà và bộ ví dụ Toán | `b01-c-math-review.md`, `data/b01-c-template-review.csv` |
+| Hai ca kiểm thử bằng dữ liệu giả | `data/b01-c-cases.v1.json` |
+| Quy trình và mẫu quan sát | `b01-observation-consent.md` |
+| Đề xuất trải nghiệm học tập | [Hành trình khám phá](22-hanh-trinh-kham-pha.md) |
