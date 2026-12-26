@@ -1,106 +1,377 @@
 """
-Kiểm trình duyệt "Hành trình của con" (docs/25, TB01–TB08). Dữ liệu GIẢ từ `npm run seed:demo` (CSDL tạm); ca "thử lại" dùng API giả (page.route).
-Chạy từ web/ sau `LAC_DIST_DIR=.next-v npm run build`:
-  LAC_DIST_DIR=.next-v PYTHONIOENCODING=utf-8 LAC_E2E_CHROME="C:/Program Files/Google/Chrome/Application/chrome.exe" python e2e/hanh_trinh.e2e.py
-Tự seed CSDL tạm, mở `next start` cổng 3499 rồi tắt đúng tiến trình đó.
-Có LAC_E2E_BASE thì dùng máy chủ đang chạy (phải dùng CSDL tạm vừa seed).
-Ca (docs/27): bốn góc nhìn bốn dạng hình, mỗi mục ≤90 từ và ≤1300 px; tiêu đề, ≤70 từ, ≤950 px ở 390, 1 CTA chính, nút ≤3 từ, thẻ ghi nhận + nguồn, chi tiết (lượt/bước/bài, kết quả, gợi ý, thử lại, sinh hoạt),
-"Chưa đủ thông tin" khi thiếu mã bài, dòng thời gian khi có, không từ cấm, hồ sơ Toán vẫn "Chưa đủ dữ liệu" (không bật luật), thu hồi quyền.
-Từ docs/28, docs/29: màn đầu là cuốn sổ (tháng); bốn biểu đồ nằm trong môn Toán (MATH) và Kĩ năng (LIVING).
+docs/39, nghiệm thu "Hành trình": con làm thật trên giao diện rồi "Hôm nay" của con và của ba mẹ hiện đủ; "Chỉ kể Lạc nghe" không để lại
+dấu vết nào; ba mẹ gửi lời, con thấy; tắt quyền thì xóa; dữ liệu giả 60 ngày đủ sáu nhóm; 360 px không tràn ngang; không lỗi console.
+Trình duyệt thật, máy chủ thật, mô hình GIẢ chạy tại máy (không gọi công ty AI nào), CSDL tạm, dữ liệu GIẢ.
+Chạy từ web/:  LAC_DIST_DIR=.next-hanhtrinh python e2e/hanh_trinh.e2e.py   (cổng 3441; LAC_E2E_BASE dùng máy chủ có sẵn; LAC_E2E_OUT giữ ảnh)
 """
-import json, os, re, secrets, subprocess, sys, tempfile, time, urllib.request
+import json, os, re, secrets, subprocess, sys, tempfile, threading, time, urllib.request
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from datetime import date
 from playwright.sync_api import sync_playwright
-from _wordcount import count_words
 
-PORT = 3499
-BASE = os.environ.get("LAC_E2E_BASE") or f"http://localhost:{PORT}"
 HERE = os.path.dirname(os.path.abspath(__file__))
-WEB = os.path.abspath(os.path.join(HERE, ".."))
-LOGIN, PIN, CHILD = "demo-phuhuynh", "246810", "demo-child"
-# docs/29 mục 9: đếm từ giao diện trong nội dung trang, không tính lời người dùng viết; số ngày trên lịch không phải từ.
-BOOK_WORDS = r"""() => { const m = document.querySelector('main, .main').cloneNode(true); const w = document.createElement('div'); document.body.appendChild(w); w.appendChild(m);
-  m.querySelectorAll('[data-user-text], .sr-only, select').forEach((e) => e.remove()); const t = m.innerText; w.remove(); return t.split(/\s+/).filter((x) => /\p{L}/u.test(x)).length; }"""
-results = []
-OPEN = "document.querySelectorAll('#lich-su-hanh-trinh details[data-fold]').forEach((d) => d.open = true)"
-BOOK = "/phu-huynh/tien-bo"
-MATH = BOOK + "?xem=thang&mang=hoc_tap&mon=lam-bai"
-LIVING = BOOK + "?xem=thang&mang=ki_nang&mon=viec"
+WEB = os.path.dirname(HERE)
+sys.path.insert(0, HERE)
+import _kh as kh
+
+kh.PORT = int(os.environ.get("LAC_E2E_PORT", "3441"))
+kh.BASE = os.environ.get("LAC_E2E_BASE") or f"http://localhost:{kh.PORT}"
+check, api, overflow = kh.check, kh.api, kh.overflow
+PHONE = {"width": 360, "height": 760}
+QUESTION = "Vì sao trời mưa?"
+MATHS = "Lan có 12 cái kẹo, cho Nam 5 cái. Hỏi Lan còn mấy cái kẹo?"
+TASK = "Tưới cây giúp mẹ"
+TOLD = "Hôm nay bạn rủ con đá cầu"
+LOGIN, PIN = "pl" + secrets.token_hex(4), "246810"
+DB = os.path.join(tempfile.mkdtemp(prefix="lac-db-"), "e2e.sqlite")
+SPEC = {"v": 1, "title": "Ai Lấy Cá", "kind": "tham_tu", "hero": {"name": "Mèo", "look": "mèo cam"},
+        "things": [{"id": "a", "name": "cá", "look": "cá xanh", "good": True}, {"id": "b", "name": "đá", "look": "cục đá", "good": False}],
+        "twists": [], "brain": {"t": "suy_luan", "suspects": 4}, "level": 2, "sky": "#bfe6ff", "ground": "#9fd996", "speed": 2, "lives": 3, "hello": "Tra án nào!", "more": ["a", "b", "c"]}
+# Người chơi máy (như e2e/xuong.e2e.py): chạm thủ phạm rồi bấm Bắt!, chạm vào khung như người.
+SOLVE = """()=>{const root=document.querySelector('[data-testid=game]'),cv=root.querySelector('canvas');
+const t=setInterval(()=>{if(!root.isConnected)return clearInterval(t);if(root.dataset.state!=='play')return;
+const s=root.__xuong(),E=root.__engine,r=cv.getBoundingClientRect(),k=Math.min(r.width/s.w,r.height/s.h),ox=(r.width-s.w*k)/2,oy=r.height-s.h*k;
+const ev=(n,x,y)=>cv.dispatchEvent(new PointerEvent(n,{clientX:r.left+ox+x*k,clientY:r.top+oy+y*k,pointerId:1,bubbles:true}));
+if(s.next)return;const q=s.picked===s.case.culprit?E.accuseRect(s):E.cardRect(s,s.case.culprit);
+ev('pointerdown',q.x+q.w/2,q.y+q.h/2);ev('pointerup',q.x+q.w/2,q.y+q.h/2)},400)}"""
+HERO = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="55" r="35" fill="#f4a261"/></svg>'
+errors = []
 
 
-def history(page):
-    page.get_by_role("button", name="Xem lịch sử").click(); page.wait_for_timeout(600); page.evaluate(OPEN); page.wait_for_timeout(200)
-
-
-def fold(page, name):
-    return page.locator(f"details[data-fold='{name}']").inner_text()
-
-
-HEIGHT = "() => Math.max(document.documentElement.scrollHeight, ...Array.from(document.querySelectorAll('.main, main')).map(e => e.scrollHeight))"
-FORBID = re.compile(r"chăm chỉ|kiên trì|lười|thông minh|giỏi|yếu|điểm tổng|xếp hạng|so với bạn|chẩn đoán|\bsai\b", re.I)
-
-
-def check(name, ok, detail=""):
-    results.append((name, bool(ok), detail))
-    print(("PASS " if ok else "FAIL ") + name + (f"  [{detail}]" if detail else ""), flush=True)
+class FakeModel(BaseHTTPRequestHandler):
+    """Mô hình GIẢ chạy tại máy (kiểu DeepSeek): luôn trả một câu trò chuyện, để lượt hỏi đi đúng đường thật của máy chủ."""
+    def do_POST(self):
+        self.rfile.read(int(self.headers.get("content-length", 0)))
+        events = [{"choices": [{"delta": {"content": "noi\nNước gặp nắng bay lên, gặp lạnh thành mây rồi rơi xuống."}}]},
+                  {"choices": [{"delta": {}, "finish_reason": "stop"}]}]
+        body = "".join(f"data: {json.dumps(e, ensure_ascii=False)}\n\n" for e in events) + "data: [DONE]\n\n"
+        self.send_response(200); self.send_header("content-type", "text/event-stream"); self.end_headers()
+        self.wfile.write(body.encode("utf-8"))
+    def log_message(self, *args): pass
 
 
 def start_server():
-    if os.environ.get("LAC_E2E_BASE"):  # máy chủ đã chạy sẵn (CSDL tạm đã seed): không seed, không mở thêm
-        return None
-    db = os.path.join(tempfile.mkdtemp(prefix="lac-hj-"), "e2e.sqlite")
-    env = dict(os.environ, LAC_DB=db, LAC_SESSION_SECRET=secrets.token_hex(32))
+    if os.environ.get("LAC_E2E_BASE"): return None
+    model = ThreadingHTTPServer(("127.0.0.1", 0), FakeModel)
+    threading.Thread(target=model.serve_forever, daemon=True).start()
+    env = dict(os.environ, LAC_DB=DB, LAC_SESSION_SECRET=secrets.token_hex(32), LAC_MEDIA_DIR=tempfile.mkdtemp(prefix="lac-media-"),
+               LAC_AI_MODE="live", LAC_AI_PROVIDER="deepseek", LAC_AI_KEY="khoa-gia", LAC_AI_BASE_URL=f"http://127.0.0.1:{model.server_port}", LAC_AI_MODEL="gia")
     env.pop("NODE_ENV", None)
-    subprocess.run("node scripts/seed-demo.ts", shell=True, cwd=WEB, env=env, check=True, stdout=subprocess.DEVNULL)
-    env["NODE_ENV"] = "production"
-    p = subprocess.Popen(f"npx next start -p {PORT}", shell=True, cwd=WEB, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    for _ in range(60):
-        try:
-            urllib.request.urlopen(BASE + "/api/health", timeout=2); return p
-        except Exception:
-            time.sleep(1)
-    stop_server(p); raise SystemExit("Máy chủ không lên")
+    env.setdefault("LAC_DIST_DIR", ".next-hanhtrinh")
+    seeded = subprocess.run(["node", "scripts/seed-journey.ts", DB], cwd=WEB, env=env, capture_output=True, text=True, encoding="utf-8")
+    check("Dựng dữ liệu giả 60 ngày", seeded.returncode == 0, seeded.stderr[-300:])
+    p = subprocess.Popen(f"npx next dev -p {kh.PORT}", shell=True, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    for _ in range(90):
+        try: urllib.request.urlopen(kh.BASE + "/api/health", timeout=5); return p
+        except Exception: time.sleep(1)
+    kh.stop_server(p); raise SystemExit("Máy chủ không lên")
 
 
-def stop_server(p):
-    if p is None: return
-    if os.name == "nt": subprocess.run(f"taskkill /PID {p.pid} /T /F", shell=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    else: p.terminate()
+def watch(page, who):
+    page.set_default_timeout(60000); page.set_default_navigation_timeout(180000)
+    page.on("pageerror", lambda e: errors.append(f"{who}: {e}"))
+    page.on("console", lambda m: errors.append(f"{who} {page.url}: {m.text[:200]}") if m.type == "error" else None)
 
 
-def api(ctx, method, path, body=None):
-    r = ctx.request.fetch(BASE + path, method=method, data=json.dumps(body) if body is not None else None, headers={"content-type": "application/json"})
-    try: data = r.json()
-    except Exception: data = None
-    return r.status, data
+def shot(page, name):
+    page.wait_for_timeout(600)
+    page.screenshot(path=os.path.join(kh.OUT, name + ".png"), full_page=True)
 
 
-def go(page, path, wait=1500):
-    page.goto(BASE + path); page.wait_for_load_state("networkidle"); page.wait_for_timeout(wait)
+def fits(page, name):
+    check(f"{name}: không tràn ngang ở 360 px", overflow(page) <= 0, str(overflow(page)))
 
 
-def login_if_needed(page):
-    if page.locator("input[type=password]").count() == 0 and page.get_by_role("link", name="Nhập mã PIN").count():
-        page.get_by_role("link", name="Nhập mã PIN").click(); page.wait_for_timeout(800)
-    if page.locator("input[type=password]").count():
-        page.locator("input").first.fill(LOGIN); page.locator("input[type=password]").first.fill(PIN)
-        page.get_by_role("button", name="Đăng nhập").last.click(); page.wait_for_timeout(2500)
+def tab(page, name):
+    page.get_by_role("navigation").get_by_role("link", name=name, exact=True).click()
 
 
-def mock(page, prof):
-    page.unroute("**/api/learning/*/profile**")
-    page.route("**/api/learning/*/profile**", lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps(prof)))
+def parent_login(page, login, pin):
+    page.goto(kh.BASE + "/phu-huynh/dang-nhap")
+    page.get_by_label("Tên đăng nhập").fill(login); page.get_by_label("Mã PIN").fill(pin)
+    page.get_by_role("button", name="Vào", exact=True).click()
+    page.get_by_test_id("parent-today").wait_for(timeout=180000)
 
 
-def retry_profile(prof, with_keys):
-    """Hồ sơ giả: một bài (A) làm hai lần ở bước CALC.ADD.D1: lần 1 chưa đúng, lần 2 đúng. Hôm nay."""
-    import datetime
-    day = datetime.date.today().isoformat()
-    h1 = dict(observation_id="gia-1", local_day=day, indicator="x", first_try="incorrect", after_help="unobserved", support_level="none", source="valid_bank", counted=False)
-    h2 = dict(observation_id="gia-2", local_day=day, indicator="x", first_try="correct", after_help="unobserved", support_level="none", source="valid_bank", counted=True)
-    if with_keys: h1["item_key"] = "bai-A"; h2["item_key"] = "bai-A"
-    t = dict(track_id="CALC.ADD.D1", status="insufficient_evidence", reason_code="not_validated", counts=dict(n=2, c=1, r=0, a=0), distinct_items=1, distinct_days=1,
-             due_day=None, open_disputes=0, history=[h1, h2], excluded=[])
-    return dict(prof, tracks=[t])
+def storage(page):
+    return page.evaluate("JSON.stringify([Object.entries(localStorage).sort(), Object.entries(sessionStorage).sort()])")
+
+
+def solve(dlg):
+    """Trả lời từng câu của bài như một đứa bé: bấm lựa chọn, hoặc gõ số."""
+    end = dlg.get_by_test_id("end")
+    tries = ["7", "12", "5", "17", "8", "6"]
+    for _ in range(120):
+        if end.count(): return True
+        start = dlg.get_by_role("button", name="Đúng rồi")
+        blank = dlg.locator("input[data-testid=blank]")
+        choices = dlg.locator("[role=group] button:not([disabled])[class*=choice]:not([class*=Wrong])")
+        if start.count(): start.click()
+        elif blank.count() and blank.last.is_enabled() and tries:
+            blank.last.fill(tries.pop(0)); blank.last.press("Enter")
+        elif choices.count(): choices.first.click()
+        dlg.page.wait_for_timeout(1500)
+    return False
+
+
+def fake_lesson_chat(route):
+    """Mô hình giả không nhận ra bài toán: riêng lượt này trả thẻ bài THẬT do máy chủ mở bằng bộ giải (không cần AI)."""
+    if "kẹo" not in route.request.post_data: return route.continue_()
+    lesson = route.request.frame.page.context.request.post(kh.BASE + "/api/tutor", data={"text": MATHS}).json()["lesson"]
+    events = [{"t": "say", "text": "Mình cùng vẽ từng bước nhé."}, {"t": "lesson", "id": lesson["id"], "title": lesson["title"]}, {"t": "done"}]
+    route.fulfill(status=200, content_type="application/x-ndjson", body="".join(json.dumps(e, ensure_ascii=False) + "\n" for e in events))
+
+
+def journey_child(pc, kc):
+    K = kc.new_page(); watch(K, "con")
+    kid = api(pc, "GET", "/api/family/children")[1]["children"][0]["id"]
+
+    # ---- hỏi một câu, làm một bài ----
+    K.goto(kh.BASE + "/")
+    box = K.get_by_label("Nói với Lạc", exact=True); box.wait_for(timeout=180000)
+    check("Con có bốn mục", K.get_by_role("navigation").get_by_role("link").all_inner_texts() == ["Lạc", "Hôm nay", "Trò của con", "Lớn lên"], str(K.get_by_role("navigation").get_by_role("link").all_inner_texts()))
+    fits(K, "Lạc")
+    box.fill(QUESTION); box.press("Enter")
+    K.get_by_test_id("lac-turn").first.wait_for(); K.wait_for_timeout(2500)
+    K.route("**/api/lac/chat", fake_lesson_chat)
+    box.fill(MATHS); box.press("Enter")
+    see = K.get_by_role("button", name="Xem Lạc vẽ từng bước")
+    see.last.click()
+    dlg = K.locator("dialog[open]"); dlg.wait_for()
+    check("Con làm hết một bài", solve(dlg))
+    K.keyboard.press("Escape"); K.wait_for_timeout(800)
+
+    # ---- dựng một trò (cất lên kệ qua đúng đường của xưởng) rồi chơi một ván trên giao diện ----
+    st, saved = api(kc, "PUT", "/api/lac/games", {"spec": SPEC, "sprites": {"hero": HERO}, "best": 0, "played": False})
+    check("Trò con dựng được cất", st == 200, f"{st} {str(saved)[:200]}")
+    tab(K, "Trò của con")
+    K.get_by_role("button", name="Chơi Ai Lấy Cá").click()
+    K.get_by_role("button", name="Chơi!").click()
+    K.wait_for_selector("[data-testid=game][data-state=play]")
+    K.evaluate(SOLVE)
+    K.get_by_test_id("over").wait_for(timeout=120000)
+    shot(K, "c-1-het-van")
+    K.keyboard.press("Escape"); K.wait_for_timeout(800)
+    if K.locator("dialog[open]").count(): K.goto(kh.BASE + "/tro-cua-con"); K.get_by_test_id("game-shelf").wait_for()
+    fits(K, "Trò của con")
+
+    # ---- Hôm nay: báo xong một việc ----
+    tab(K, "Hôm nay")
+    K.get_by_role("button", name=f"Con tự làm: {TASK}").click()
+    K.get_by_role("button", name="Đóng", exact=True).last.click()
+    K.get_by_test_id("chores").locator("button[aria-expanded]").click()
+    K.get_by_role("button", name=f"Chưa xong: {TASK}").wait_for()
+
+    # ---- "Chỉ kể Lạc nghe": không yêu cầu mạng mang theo gì, không lưu gì ----
+    K.wait_for_timeout(2500)
+    before = storage(K)
+    seen = []
+    record = lambda r: seen.append((r.method, r.url.replace(kh.BASE, ""), r.post_data or ""))
+    kc.on("request", record)
+    K.get_by_role("button", name="Buồn", exact=True).click()
+    check("Buồn thì có lối thở, vẽ, kể người lớn", all(K.get_by_role("button", name=n).count() for n in ("Thở cùng Lạc", "Vẽ ra", "Kể với người lớn")))
+    K.get_by_role("button", name="Chỉ kể Lạc nghe").click()
+    K.get_by_role("button", name="Thở cùng Lạc").click()
+    K.wait_for_timeout(4000)
+    kc.remove_listener("request", record)
+    # Trang vẫn tự đọc lại việc và quyền theo chu kỳ: chỉ chấp nhận đọc (GET) không đụng tới hành trình hay sổ.
+    bad = [r for r in seen if r[0] != "GET" or re.search(r"journal|journey|mood|buon|chat|tutor", r[1] + r[2], re.I)]
+    check("Chỉ kể Lạc nghe: không có yêu cầu nào mang chuyện này đi", not bad, str(bad)[:400])
+    check("Chỉ kể Lạc nghe: sessionStorage và localStorage không đổi", storage(K) == before, storage(K)[:300])
+    mine = api(kc, "GET", "/api/journal/mine")
+    check("Chỉ kể Lạc nghe: sổ của con không có mục nào", "buon" not in json.dumps(mine[1], ensure_ascii=False), str(mine)[:300])
+    shot(K, "c-2-chi-ke-lac")
+
+    # ---- "Kể cho ba mẹ" ----
+    K.get_by_role("button", name="Vui", exact=True).click()
+    K.get_by_role("button", name="Kể cho ba mẹ").click()
+    check("Luôn nói ba mẹ sẽ đọc được", "Ba mẹ sẽ đọc được" in K.get_by_test_id("feeling").inner_text())
+    K.get_by_label("Kể thêm một câu").fill(TOLD)
+    K.get_by_role("button", name="Gửi ba mẹ").click()
+    K.get_by_role("list", name="Con đã kể ba mẹ hôm nay").get_by_text(TOLD).wait_for()
+    K.wait_for_timeout(1500)
+    day = K.get_by_test_id("today").inner_text()
+    check("Hôm nay của con có việc, ván, bài", all(w in day for w in (TASK, "Ai Lấy Cá")), day[:600])
+    st, d = api(kc, "GET", "/api/lac/journey/day")
+    kinds = [a["kind"] for a in d["acts"]]
+    check("Máy chủ tự ghi đủ: hỏi, bài, trò, ván, việc, tâm trạng", st == 200 and all(k in kinds for k in ("hoi", "bai", "tro", "van", "viec", "tam_trang")), str(kinds))
+    check("Đúng thứ tự thời gian", [a["at"] for a in d["acts"]] == sorted(a["at"] for a in d["acts"]))
+    fits(K, "Hôm nay của con"); shot(K, "c-3-hom-nay")
+
+    # ---- xem và xóa mọi điều con đã kể ----
+    api(kc, "POST", "/api/journal/mine", {"kind": "mood", "mood": "lo", "text": "Con xóa thử"}, kh.key())
+    K.reload(); K.get_by_role("button", name="Xem và xóa điều con đã kể").click()
+    every = K.get_by_role("list", name="Mọi điều con đã kể")
+    every.get_by_text("Con xóa thử").wait_for()
+    shot(K, "c-3b-da-ke")
+    every.get_by_role("listitem").filter(has_text="Con xóa thử").get_by_role("button").click()
+    every.get_by_text("Con xóa thử").wait_for(state="detached")
+    check("Con xóa được điều đã kể, giữ lại điều khác", every.get_by_text(TOLD).count() == 1)
+    K.get_by_role("button", name="Đóng", exact=True).click()
+    return K, kid
+
+
+def journey_parent(pc, K):
+    P = pc.new_page(); watch(P, "ba mẹ")
+    parent_login(P, LOGIN, PIN)
+    P.get_by_test_id("today-summary").wait_for()
+    P.get_by_test_id("shares").get_by_text(TOLD).wait_for()
+    P.get_by_test_id("day-path").wait_for()
+    text = P.get_by_test_id("parent-today").inner_text()
+    check("Ba mẹ thấy ngay: tóm tắt, việc chờ đồng ý, lời con kể, câu hỏi tối nay, cả ngày", all(w in text for w in ("Chờ ba mẹ", TASK, TOLD, "Tối nay hỏi con", "Ai Lấy Cá")), text[:700])
+    check("Ba mẹ không thấy điều con chỉ kể Lạc nghe", "buồn" not in text.lower(), text[:700])
+    nav = P.get_by_role("navigation", name="Khu của ba mẹ").get_by_role("link").all_inner_texts()
+    check("Ba mẹ có ba mục", nav == ["Hôm nay", "Hành trình", "Gia đình"], str(nav))
+    fits(P, "Hôm nay của ba mẹ"); shot(P, "p-1-hom-nay")
+
+    # Chạm trò trong "Cả ngày" là chơi lại, chỉ chơi, không ghi gì lên máy chủ.
+    writes = []
+    record = lambda r: writes.append(r.method + " " + r.url) if "/api/lac/game" in r.url and r.method != "GET" else None
+    P.on("request", record)
+    P.get_by_test_id("day-path").locator("li[data-kind=van] button, li[data-kind=tro] button").first.click()
+    dlg = P.locator("dialog[open]"); dlg.wait_for(); P.wait_for_timeout(2500)
+    check("Ba mẹ mở được trò, không có ghi nào lên máy chủ", dlg.count() == 1 and not writes, str(writes))
+    P.keyboard.press("Escape"); P.wait_for_timeout(500)
+    if P.locator("dialog[open]").count(): P.reload()
+    P.remove_listener("request", record)
+
+    P.get_by_role("button", name=f"Đồng ý: {TASK}").click()
+    P.get_by_role("region", name="Chờ ba mẹ").wait_for(state="detached")
+    P.get_by_test_id("day-path").locator("li[data-kind=viec]").filter(has_text="Xong").first.wait_for()
+    check("Đồng ý xong thì dòng việc trong ngày ghi Xong", True)
+    share = P.get_by_test_id("shares")
+    share.get_by_role("button", name=re.compile("^Đáp lời")).first.click()
+    reply = share.get_by_role("group", name="Gửi lại con một lời").get_by_role("button").first
+    words = reply.inner_text()
+    reply.click()
+    share.get_by_text(f"Đã gửi: {words}").wait_for()
+
+    tab(P, "Hành trình")
+    P.get_by_test_id("areas").wait_for()
+    text = P.get_by_test_id("trip").inner_text()
+    check("Hành trình nói rõ đây không phải đánh giá năng lực", "không phải đánh giá năng lực" in text)
+    check("Đủ năm mặt, đúng thứ tự", P.get_by_test_id("areas").locator("li").evaluate_all("l => l.map(e => e.dataset.area)") == ["hoc", "suy_luan", "tu_lap", "cam_xuc", "thich"])
+    check("Cùng con tối nay đứng trước năm mặt", 0 <= text.find("Cùng con tối nay") < text.find("Con đang thế nào"), text[:600])
+    check("Khu vườn thu gọn sau một nút", P.get_by_test_id("garden").count() == 0)
+    P.get_by_role("button", name="Thăm khu vườn của con").click()
+    P.get_by_test_id("garden").wait_for()
+    check("Mở ra thì có vườn, ghi Từ trước tới nay", "Từ trước tới nay" in P.get_by_test_id("garden").inner_text())
+    P.locator("[data-area=cam_xuc] a").click()
+    P.get_by_test_id("told").get_by_text(TOLD).wait_for()
+    check("Trang cảm xúc không có điều chỉ Lạc nghe", "buồn" not in P.get_by_test_id("area").inner_text().lower())
+    fits(P, "Trang một mặt"); shot(P, "p-2b-cam-xuc")
+    P.get_by_role("link", name="Về Hành trình").click()
+    P.get_by_role("button", name="Ghi điều ba mẹ thấy ở con").click()
+    note = P.get_by_role("dialog", name="Ghi điều ba mẹ thấy ở con")
+    check("Ghi chú mặc định chỉ ba mẹ, chọn trước khi lưu", note.get_by_role("button", name="Chỉ ba mẹ").get_attribute("aria-pressed") == "true")
+    note.get_by_label("Con đã làm gì?").fill("Ghi riêng của ba mẹ")
+    note.get_by_role("button", name="Ghi lại").click()
+    note.get_by_text("Chỉ ba mẹ đọc.").wait_for()
+    check("Con không đọc được ghi chú riêng", "Ghi riêng" not in json.dumps(api(K.context, "GET", "/api/journal/mine")[1], ensure_ascii=False))
+    note.get_by_role("button", name="Đóng", exact=True).click()
+
+    # ---- thời khóa biểu: chạm để bật, máy chủ giữ ----
+    tab(P, "Gia đình")
+    math = P.get_by_test_id("timetable").get_by_role("button", name="Toán", exact=True)
+    math.wait_for(); math.click()
+    P.wait_for_timeout(1500)
+    kid = api(pc, "GET", "/api/family/children")[1]["children"][0]["id"]
+    st, t = api(pc, "GET", f"/api/timetable?child={kid}")
+    check("Chạm môn là lưu thời khóa biểu", st == 200 and t["days"].get("2") == ["Toán"] and math.get_attribute("aria-pressed") == "true", f"{st} {str(t)[:200]}")
+    fits(P, "Gia đình"); shot(P, "p-2c-gia-dinh")
+    tab(P, "Hành trình"); P.get_by_test_id("areas").wait_for()
+    fits(P, "Hành trình"); shot(P, "p-2-hanh-trinh")
+
+    K.goto(kh.BASE + "/hom-nay")
+    K.get_by_test_id("mail").get_by_text(words).wait_for()
+    check("Con thấy lời ba mẹ gửi lại", True)
+    shot(K, "c-4-thu")
+
+    tab(K, "Lớn lên")
+    plant = K.locator("[data-plant]").first
+    plant.wait_for()
+    plant.click()
+    check("Chạm cây thấy các lần đã làm", K.locator("dialog[open] li").count() >= 1)
+    K.keyboard.press("Escape")
+    fits(K, "Lớn lên"); shot(K, "c-5-vuon")
+    return P
+
+
+def demo_family(b):
+    """Nhà giả từ seed: hai bé đều xem được, nhãn dữ liệu mẫu, biểu đồ có nhãn chữ và bảng cho trình đọc màn hình."""
+    pc = b.new_context(viewport=PHONE, locale="vi-VN")
+    P = pc.new_page(); watch(P, "nhà giả")
+    if api(pc, "POST", "/api/auth/login", {"login": "demo-hanhtrinh", "pin": "246810"})[0] >= 300:
+        print("BỎ QUA nhà giả của ba mẹ: database của máy chủ có sẵn chưa được gieo"); pc.close(); return
+    parent_login(P, "demo-hanhtrinh", "246810")
+    kids = P.get_by_role("group", name="Chọn con đang xem").get_by_role("button")
+    check("Hai bé, có nhãn Dữ liệu mẫu, không hiện [DEMO]", kids.count() == 2 and P.get_by_text("Dữ liệu mẫu").count() == 1 and "[DEMO]" not in P.inner_text("body"), str(kids.all_inner_texts()))
+    tab(P, "Hành trình"); P.get_by_test_id("areas").wait_for()
+    fits(P, "Hành trình nhà giả"); shot(P, "g-2-hanh-trinh")
+    P.locator("[data-area=suy_luan] a").click()
+    area = P.get_by_test_id("area")
+    area.locator("svg circle").first.wait_for()
+    words = set(area.locator("svg text[class]").all_text_contents())
+    check("Mỗi dấu trên biểu đồ có chữ qua hoặc đang thử", bool(words) and words <= {"qua", "đang thử"}, str(words))
+    check("Biểu đồ có bảng cho trình đọc màn hình", area.get_by_role("table").count() >= 1)
+    P.get_by_role("link", name="Về Hành trình").click(); P.get_by_test_id("areas").wait_for()
+    P.locator("[data-area=hoc] a").click()
+    area.locator("svg[data-axis=tu_luc]").first.wait_for()
+    rows = area.locator("svg[data-axis=tu_luc]").first.locator("text").all_text_contents()
+    check("Môn học vẽ theo mức tự lực", all(w in rows for w in ("Đang tập", "Làm đúng", "Tự làm")), str(rows))
+    check("Chủ đề mới một lần gộp vào một thẻ", P.get_by_test_id("once").count() == 1)
+    fits(P, "Học nhà giả"); shot(P, "g-3b-hoc")
+    fits(P, "Suy luận nhà giả"); shot(P, "g-3-suy-luan")
+    P.get_by_role("link", name="Về Hành trình").click(); P.get_by_test_id("areas").wait_for()
+    kids.nth(1).click()
+    P.wait_for_timeout(2500)
+    check("Bé mới dùng vẫn đủ năm mặt", P.get_by_test_id("areas").locator("li").count() == 5)
+    fits(P, "Hành trình bé mới"); shot(P, "g-4-be-moi")
+    pc.close()
+
+
+def turn_off(b, pc, kid, acc, P):
+    st = api(pc, "PATCH", f"/api/consent/{kid}", {"purpose": "growth_journal", "status": "revoked", "policy_version": "p0.1"})[0]
+    check("Ba mẹ tắt Ghi lại hành trình", st == 200, str(st))
+    P.goto(kh.BASE + "/phu-huynh")
+    P.get_by_test_id("example").wait_for(timeout=180000)
+    text = P.get_by_test_id("parent-today").inner_text()
+    check("Chưa bật thì hiện ví dụ ghi rõ, có nút bật", "Ví dụ" in text and P.get_by_role("button", name="Ghi lại hành trình của con").is_visible())
+    check("Tắt rồi thì lời con kể không còn", TOLD not in text)
+    fits(P, "Ba mẹ khi tắt"); shot(P, "p-3-tat")
+    tab(P, "Hành trình"); P.get_by_test_id("example").wait_for()
+    fits(P, "Hành trình khi tắt"); shot(P, "p-4-tat-hanh-trinh")
+    # Đổi quyền thì máy con bị đăng xuất (đúng thiết kế): con đăng nhập lại trên một thẻ mới.
+    kc = b.new_context(viewport=PHONE, locale="vi-VN")
+    check("Con đăng nhập lại sau khi ba mẹ đổi quyền", api(kc, "POST", "/api/auth/child-login", {"login": acc["login"], "pin": acc["pin"]})[0] < 300)
+    K = kc.new_page(); watch(K, "con khi tắt")
+    for path, mark in (("/hom-nay", "today"), ("/tro-cua-con", "game-shelf"), ("/lon-len", "grow")):
+        K.goto(kh.BASE + path); K.get_by_test_id(mark).wait_for(); K.wait_for_timeout(1200); shot(K, "c-6-tat" + path.replace("/", "-"))
+        fits(K, f"Con khi tắt {path}")
+    check("Sổ tắt: vườn nói rõ chỉ có trong buổi này", "Vườn buổi này thôi, đóng lại là mất" in K.get_by_test_id("grow").inner_text())
+    check("Sổ tắt: không cất vườn vào storage", "lac.talk.buoi" not in storage(K) and "lac.next" not in storage(K), storage(K)[:300])
+    K.goto(kh.BASE + "/hom-nay"); K.get_by_test_id("feeling").wait_for(); K.wait_for_timeout(1500)
+    K.get_by_role("button", name="Vui", exact=True).click()
+    check("Tắt sổ thì chỉ còn lối kể Lạc nghe", K.get_by_role("button", name="Kể cho ba mẹ").count() == 0 and K.get_by_role("button", name="Chỉ kể Lạc nghe").count() == 1)
+    api(pc, "PATCH", f"/api/consent/{kid}", {"purpose": "growth_journal", "status": "granted", "policy_version": "p0.1"})
+    st, d = api(pc, "GET", f"/api/lac/journey/day?child={kid}")
+    check("Bật lại thì dữ liệu cũ đã xóa", st == 200 and TOLD not in json.dumps(d, ensure_ascii=False), f"{st} {str(d)[:300]}")
+
+
+def seeded(b):
+    """Nhà giả 60 ngày: đủ sáu nhóm."""
+    kc = b.new_context(viewport=PHONE, locale="vi-VN")
+    if api(kc, "POST", "/api/auth/child-login", {"login": "demo-hanh", "pin": "1357"})[0] >= 300:
+        print("BỎ QUA nhà giả 60 ngày: database của máy chủ có sẵn chưa được gieo"); kc.close(); return
+    K = kc.new_page(); watch(K, "giả")
+    K.goto(kh.BASE + "/lon-len")
+    K.locator("[data-plant]").first.wait_for(timeout=180000); K.wait_for_timeout(1500)
+    for bed in ("toan", "suy_luan", "ke_hoach", "quy_luat"):
+        check(f"Vườn giả có cây ở {bed}", K.locator(f"[data-bed={bed}] [data-plant]").count() > 0)
+    for rack in ("sang_tao", "tu_lap"):
+        check(f"Vườn giả có đồ ở {rack}", K.locator(f"[data-rack={rack}] button[aria-label]").count() > 0)
+    fits(K, "Vườn 60 ngày"); shot(K, "g-1-vuon")
+    kc.close()
 
 
 def main():
@@ -109,261 +380,29 @@ def main():
         with sync_playwright() as pw:
             exe = os.environ.get("LAC_E2E_CHROME")
             b = pw.chromium.launch(executable_path=exe) if exe else pw.chromium.launch()
-            ctx = b.new_context(viewport={"width": 390, "height": 844})
-            assert api(ctx, "POST", "/api/auth/login", {"login": LOGIN, "pin": PIN})[0] == 200
-            _, prof = api(ctx, "GET", f"/api/learning/{CHILD}/profile?domain=math")
-            page = ctx.new_page()
-            go(page, "/phu-huynh/tien-bo", 2200); login_if_needed(page); go(page, "/phu-huynh/tien-bo", 2200)
+            pc = b.new_context(viewport=PHONE, locale="vi-VN"); kc = b.new_context(viewport=PHONE, locale="vi-VN")
+            check("Dựng nhà giả", api(pc, "POST", "/api/auth/register", {"login": LOGIN, "pin": PIN, "familyName": "Nhà Mít"})[0] == 201)
+            kid = api(pc, "POST", "/api/family/children", {"nickname": "Mít", "age": 9})[1]["child"]["id"]
+            for purpose in ("guidance", "companion", "companion_ai", "tutor_ai", "growth_journal"):
+                st = api(pc, "PATCH", f"/api/consent/{kid}", {"purpose": purpose, "status": "granted", "policy_version": "p0.1"})[0]
+                check(f"Ba mẹ bật quyền {purpose}", st == 200, str(st))
+            st = api(pc, "POST", "/api/tasks", {"child_id": kid, "title": TASK, "kind": "hoc", "category": "viec_nha", "due_date": date.today().isoformat(), "assign": True}, kh.key())[0]
+            check("Mẹ giao một việc", st in (200, 201), str(st))
+            acc = api(pc, "POST", f"/api/family/children/{kid}/account", {"sessionMinutes": 60})[1]
+            api(kc, "POST", "/api/auth/child-login", {"login": acc["login"], "pin": acc["pin"]})
 
-            # ---------- TB01: màn đầu (cuốn sổ, docs/29) ----------
-            h1 = page.locator("h1").first.inner_text()
-            check("TB01 Tiêu đề 'Hành trình của [tên]', ≤6 từ", h1.startswith("Hành trình của ") and len(h1.split()) <= 6, h1)
-            wc = page.evaluate(BOOK_WORDS)
-            check("TB01 390x844: ≤90 từ UI ở Tháng (docs/29 mục 9)", wc <= 90, f"{wc} từ")
-            check("docs/29: sáu ngăn mảng, mỗi ngăn một hình khác nhau; màn đầu không có biểu đồ Toán/việc", page.locator("[data-door]").count() == 6 and len(set(page.locator("[data-door]").evaluate_all("els => els.map((e) => e.querySelector('svg, img')?.outerHTML)"))) == 6 and page.locator("button[data-obs], [data-path], [data-branch]").count() == 0)
-            check("TB01 Không có lối 'Xem lịch sử' trùng ở màn đầu", page.get_by_role("button", name="Xem lịch sử").count() == 0)
-            body = page.inner_text("body")
-            check("Không điểm tổng, nhãn tính cách, so sánh, chẩn đoán (màn đầu)", not FORBID.search(body))
-
-            # ---------- bốn góc nhìn của docs/27, nay trong Toán và Kĩ năng ----------
-            for key, url, title, section, chart, sel in [
-                    ("study", MATH, "Kiến thức", "Đường dấu chân", "[data-mark]", "button[data-obs]"),
-                    ("effort", MATH, "Khi gặp khó", "Sơ đồ nhánh", "[data-path], [data-branch]", "[data-path] button, [data-branch] button"),
-                    ("living", LIVING, "Nếp tự lập", "Lịch việc", "[data-day]", "button[data-day]"),
-                    ("balance", LIVING, "Cân bằng", "Bảng hình đếm", "[data-category]", "[data-category] button")]:
-                go(page, url, 1800)
-                page.get_by_role("group", name="Góc nhìn").get_by_role("button", name=title).click()
-                page.locator(chart).first.wait_for()
-                check(title + " đúng mục, đúng dạng hình, không tràn", page.locator(f"[aria-label='{section}']").count() == 1 and page.locator(chart).count() > 0 and page.evaluate("document.documentElement.scrollWidth <= innerWidth+1"))
-                dw, dh = count_words(page)["ui_words"] - 8, page.evaluate(HEIGHT)  # trừ 8 chữ thanh điều hướng
-                check(title + ": nội dung ≤90 từ, ≤1300 px", dw <= 90 and dh <= 1300, f"{dw} từ {dh}px")
-                target = page.locator(sel).first
-                tb = target.bounding_box()
-                check(title + ": dấu trên hình có vùng chạm ≥44 px", tb["width"] >= 44 and tb["height"] >= 44, str(tb))
-                if key == "study":
-                    href = page.locator("main a[href^='/phu-huynh/giao-viec']").first.get_attribute("href")
-                    check("Giao việc từ Kiến thức mang câu việc điền sẵn, không tên con hay kết quả", href.startswith("/phu-huynh/giao-viec?viec=") and not re.search(r"DEMO|M%C3%ADt|%2F", href), href)
-                target.click(); page.wait_for_timeout(300)
-                dlg = page.locator("[role=dialog]")
-                check(title + ": chạm hình mở đúng nguồn", dlg.count() == 1 and dlg.locator("li").count() >= 1)
-                page.keyboard.press("Escape"); page.wait_for_timeout(200)
-                back = page.get_by_role("button", name="Quay lại " + ("Học tập" if url == MATH else "Kĩ năng"))
-                check(title + ": có nút quay lại trang mảng, ≥44 px", back.count() == 1 and back.bounding_box()["height"] >= 44)
-            go(page, MATH, 1800)
-            history(page)
-            page.get_by_role("button", name="Hỏi chuyện con").click()
-            check("Câu hỏi gợi chuyện, không thu âm", "không thu âm" in page.get_by_role("dialog").inner_text())
-            page.keyboard.press("Escape")
-            check("Nói một lần điều ứng dụng không thấy được", page.inner_text("main").count("Ứng dụng không thấy được cảm xúc") == 1)
-            page.get_by_role("button", name="← Biểu đồ").click(); page.wait_for_timeout(300)
-            check("TB01 Một lối vào lịch sử trong Toán: một 'Xem lịch sử'", page.get_by_role("button", name="Xem lịch sử").count() == 1)
-            body = page.inner_text("body")
-            check("Không điểm tổng, nhãn tính cách, so sánh, chẩn đoán", not FORBID.search(body))
-            check("Hồ sơ Toán vẫn không kết luận năng lực (không 'Gần đây làm tốt', không bật luật)", "làm tốt" not in body and prof["rule"]["enabled"] is False)
-
-            # ---------- chi tiết ----------
-            go(page, MATH, 1800)
-            check("Lịch sử: mọi nhóm gập lúc mở", page.locator("#open-history").count() == 1)
-            page.get_by_role("button", name="Xem lịch sử").click(); page.wait_for_timeout(600)
-            check("Lịch sử cũ vẫn còn (nhóm gập, chưa thấy lượt nào)", page.locator("details[class*=grp]").count() >= 1 and page.locator("#lich-su-hanh-trinh details[open]").count() == 0 and page.locator("details[class*=grp] article:visible").count() == 0)
-            page.evaluate(OPEN); page.wait_for_timeout(200)
-            panel = page.locator("#lich-su-hanh-trinh")
-            check("TB02 Chi tiết tách 'Lượt hỏi bài hôm nay', 'Lần làm', 'Bài khác nhau'", all(x in fold(page, "counts") for x in ["Lượt hỏi bài hôm nay", "Lần làm", "Bài khác nhau"]))
-            res = fold(page, "results")
-            check("TB04 Kết quả: Tự làm / Có hỗ trợ / Chưa đúng, nút nguồn ≥44 px, không %", all(x in res for x in ["Tự làm", "Có hỗ trợ", "Chưa đúng"]) and "%" not in panel.inner_text()
-                  and all(r.bounding_box()["height"] >= 44 for r in page.locator("details[data-fold='results'] button").all()) and page.locator("[data-track]").count() > 0)
-            page.locator("[data-track] button").first.click(); page.wait_for_timeout(300)
-            check("Nguồn theo dạng chỉ rõ lượt", page.locator("[role=dialog] li[data-obs]").count() > 0)
-            page.keyboard.press("Escape"); page.wait_for_timeout(200)
-            hp = fold(page, "help")
-            check("TB03 Trước và sau hỗ trợ có khối riêng, không chữ 'đã nắm được' ngoài lời cảnh báo", "Trước và sau hỗ trợ" in hp and "đã nắm được" not in panel.inner_text().replace("chưa nói con đã nắm được", ""))
-            sec = page.locator("details[data-fold='retry']"); st = sec.inner_text()
-            m = re.search(r"Hiện (\d+) trong (\d+) nhóm", st)
-            check("TB05 Dữ liệu demo (có mã bài, có bài lặp): danh sách mốc theo ngày, nêu đúng 'Hiện N trong M nhóm' và số dòng khớp; phạm vi '28 ngày'",
-                  re.search(r"\d\d/\d\d: ", st) is not None and "Chưa đủ thông tin" not in st and "Chưa thấy lần làm lặp" not in st and "28 ngày gần nhất" in st and m is not None and int(m.group(1)) == min(5, int(m.group(2))) == sec.locator("ol > li").count(), st.replace("\n", " | ")[-200:])
-            tm = panel.inner_text()
-            go(page, LIVING, 1800)
-            history(page)
-            check("Ngày sinh hoạt có tên việc", page.locator("li[data-day] li").count() > 0)
-            tl = panel.inner_text()
-            check("TB06 Việc của con có mục riêng, không chữ 'không cần nhắc'", "Việc của con" in tl and "không cần nhắc" not in tl)
-            check("Chi tiết: không từ cấm (Toán và sinh hoạt)", not FORBID.search(tl) and not FORBID.search(tm))
-            check("Chi tiết: không tràn ngang", not page.evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth + 1"))
-
-            # ---------- TB05: có mã bài, làm lại hai lần ----------
-            mock(page, retry_profile(prof, True))
-            go(page, MATH, 1800)
-            history(page)
-            panel = page.locator("#lich-su-hanh-trinh"); t2 = panel.inner_text()
-            check("TB05 Có mã bài: mốc 'dd/MM: chưa đúng' rồi 'dd/MM: đúng', không chữ 'Lần 1'", re.search(r"\d\d/\d\d: chưa đúng.*\d\d/\d\d: đúng", fold(page, "retry"), re.S) is not None and "Lần 1" not in t2 and "28 ngày gần nhất" in t2, t2.replace("\n", " | ")[:200])
-            note = fold(page, "notes")
-            check("TB07 Câu mẫu: 'Trong 1 bài, con đã sửa đúng chỗ từng vướng.'", "Trong 1 bài, con đã sửa đúng chỗ từng vướng." in note, note.replace("\n", " | "))
-            page.locator("details[data-fold='notes']").get_by_role("button", name="Xem nguồn").first.click(); page.wait_for_timeout(400)
-            check("TB08 Nguồn của lần thử lại mở đúng 2 lượt gốc", page.locator("[role=dialog] article").count() == 2, str(page.locator("[role=dialog] article").count()))
-            page.keyboard.press("Escape"); page.wait_for_timeout(200)
-
-            # ---------- TB05: không mã bài ----------
-            mock(page, retry_profile(prof, False))
-            go(page, MATH, 1800)
-            history(page)
-            t3 = page.locator("#lich-su-hanh-trinh").inner_text()
-            check("TB05 Không có mã bài: 'Chưa đủ thông tin', không dòng 'Ghi nhận 1'", "Chưa đủ thông tin" in fold(page, "retry") and re.search(r"\d\d/\d\d: ", fold(page, "retry")) is None)
-            check("TB05 Không mã bài: không câu 'làm lại'", "đã sửa đúng" not in page.inner_text("body"))
-
-            # ---------- Vòng 32: dữ liệu hỗn hợp, đối chiếu ID nguồn, câu dài nhất ----------
-            import datetime
-            day = datetime.date.today().isoformat()
-            def hist(oid, first, key, after="unobserved", support="none"):
-                d = dict(observation_id=oid, local_day=day, indicator="x", first_try=first, after_help=after, support_level=support, source="valid_bank", counted=True)
-                if key: d["item_key"] = key
-                return d
-            def trk(tid, hs): return dict(track_id=tid, status="insufficient_evidence", reason_code="not_validated", counts=dict(n=len(hs), c=0, r=0, a=0), distinct_items=1, distinct_days=1, due_day=None, open_disputes=0, history=hs, excluded=[])
-            # (a) cùng một bài làm lại thành công ở cả PLAN và CALC -> "một bài", không "2 bài"; nguồn = đúng 4 ID
-            mixed = dict(prof, tracks=[trk("PLAN.ADD.D1", [hist("p1", "incorrect", "A"), hist("p2", "correct", "A")]), trk("CALC.ADD.D1", [hist("c1", "incorrect", "A"), hist("c2", "correct", "A")])])
-            mock(page, mixed); go(page, MATH, 1800)
-            top = page.locator("[data-detail] section p").first.inner_text()
-            history(page); mnote = fold(page, "notes")
-            check("Vòng 32 P1: PLAN+CALC cùng một bài làm lại -> 'Trong 1 bài', không '2 bài'; màn biểu đồ không đếm thành 2 bài", "Trong 1 bài, con đã sửa đúng chỗ từng vướng." in mnote and "2 bài" not in mnote and "2 bài" not in top, (top + " | " + mnote).replace("\n", " | ")[:300])
-            page.locator("details[data-fold='notes'] div", has_text="sửa đúng chỗ từng vướng").last.get_by_role("button", name="Xem nguồn").click(); page.wait_for_timeout(500)
-            got = sorted(page.locator("[role=dialog] li[data-obs]").evaluate_all("els => els.map((e) => e.getAttribute('data-obs'))"))
-            check("Vòng 33 P2: nguồn của câu bài làm lại có đúng bốn ID gốc p1, p2, c1, c2 (đối chiếu ID, không chỉ số lượng)", got == ["c1", "c2", "p1", "p2"], str(got))
-            page.keyboard.press("Escape"); page.wait_for_timeout(200)
-            # câu "làm lại" THẬT: một bài làm lại ở một bước CALC
-            longest = dict(prof, tracks=[trk("CALC.ADD.D1", [hist("l1", "incorrect", "A"), hist("l2", "correct", "A")])])
-            for vw, vh in [(390, 844), (360, 780)]:
-                page.set_viewport_size({"width": vw, "height": vh}); mock(page, longest); go(page, MATH, 1800)
-                vw_h = page.evaluate(HEIGHT); wc2 = count_words(page)
-                check(f"Vòng 33 P2 @{vw}: bài làm lại: màn Toán ≤90 từ, cao ≤1300 px, đúng 1 'Xem lịch sử'",
-                      wc2["ui_words"] - 8 <= 90 and vw_h <= 1300 and page.get_by_role("button", name="Xem lịch sử").count() == 1, f"{wc2['ui_words'] - 8} từ {vw_h}px")
-            page.set_viewport_size({"width": 390, "height": 844})
-            # (b) thiếu mã bài ở một bước -> không '2 bài', không 'Chưa có bài làm lại'
-            part = dict(prof, tracks=[trk("PLAN.ADD.D1", [hist("q1", "correct", "A")]), trk("CALC.ADD.D1", [hist("q2", "correct", None)])])
-            mock(page, part); go(page, MATH, 1800)
-            history(page)
-            tp = page.locator("#lich-su-hanh-trinh").inner_text()
-            check("Vòng 32 P1: thiếu một phần mã bài -> 'Bài khác nhau' là 'Chưa đủ thông tin', không 'Chưa có bài làm lại'", "Chưa thấy lần làm lặp" not in tp and "Chưa có bài làm lại" not in tp and re.search(r"Bài khác nhau\s*\n?\s*Chưa đủ thông tin", tp) is not None, tp.replace("\n", " | ")[:260])
-            # (c) lời giải và ví dụ tách riêng; không nói "lần"
-            sup = dict(prof, tracks=[trk("CALC.ADD.D1", [hist("s1", "unobserved", "A", "correct", "worked_example"), hist("s2", "unobserved", "B", "correct", "explained_solution")])])
-            mock(page, sup); go(page, MATH, 1800)
-            tb = page.inner_text("main")
-            check("Vòng 32 P1: màn biểu đồ không nói con đã xem ví dụ/lời giải", not re.search(r"xem ví dụ|xem lời giải|lần xem", tb), tb[:200])
-            history(page)
-            tb = page.inner_text("body")
-            check("Vòng 32 P1: cả hai câu có mặt, không 'xem ví dụ 2 lần'", "Có 1 phần bài được hỗ trợ bằng ví dụ mẫu." in tb and "Có 1 phần bài được hỗ trợ bằng lời giải." in tb and "lần xem" not in tb and "đã xem" not in tb.replace("Bước đã xem", ""))
-            # (d) trẻ chỉ có sự kiện sinh hoạt (không bước Toán) không bị màn trống che
-            only_task = dict(prof, tracks=[])
-            mock(page, only_task); go(page, LIVING, 1800)
-            check("Chỉ sinh hoạt: Kĩ năng vẫn có lịch việc và cân bằng, không màn trống Toán che", page.locator("[aria-label='Lịch việc']").count() == 1 and page.get_by_role("group", name="Góc nhìn").get_by_role("button", name="Cân bằng").count() == 1 and page.locator("button[data-obs]").count() == 0 and "Chưa có bài Toán" not in page.inner_text("main"))
-            if page.get_by_role("button", name="Xem lịch sử").count():
-                history(page)
-                pn = page.locator("#lich-su-hanh-trinh").inner_text()
-                check("Vòng 33 P1.b: chỉ có sinh hoạt: mục 'Việc của con' hiện số liệu việc, không 'Chưa đủ thông tin' thay thế", "Việc của con" in pn and "Việc đã giao" in pn, pn.replace("\n", " | ")[:300])
-            else:
-                check("Vòng 33 P1.b: chỉ có sinh hoạt: phải có nút 'Xem lịch sử' (hoặc seed không có sự kiện việc trong 7 ngày: ghi rõ)", False, "không có nút; kiểm seed có sự kiện việc trong 7 ngày không")
-            check("Vòng 33 P1.b: không tràn ngang", not page.evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth + 1"))
-
-            # Vòng 34 P1.2/P1.3: việc có sự kiện cách 8 và 20 ngày, không có Toán: mặc định 7 ngày vẫn giữ bộ chọn; chọn 28 ngày thì đếm đủ
-            def ago(n): return (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=n)).isoformat().replace("+00:00", "Z")
-            def tsk(i, n): return dict(id=f"vt{i}", child_id=CHILD, title=f"Việc {i}", kind="hoc", status="done", needs_help=False, paused=False, steps=[], due_date=day, version=1, feedback=[],
-                                       events=[dict(at=ago(n), actor="parent", type="assign"), dict(at=ago(n), actor="child", type="child_report_done")])
-            page.unroute("**/api/tasks**")
-            page.route("**/api/tasks?from*", lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps(dict(tasks=[tsk(1, 8), tsk(2, 20), tsk(3, 29)]))))
-            mock(page, dict(prof, tracks=[])); go(page, MATH, 2000)
-            none_math = "Chưa có bài Toán" in page.inner_text("main")
-            go(page, LIVING, 2000)
-            check("Vòng 34 P1.3: chỉ có việc cách 8 ngày: Kĩ năng vẫn có bộ chọn '7 ngày'/'28 ngày'; Toán ghi 'Chưa có bài Toán'", page.get_by_role("button", name="28 ngày").count() == 1 and page.get_by_role("button", name="7 ngày").count() == 1 and none_math, page.inner_text("main")[:200].replace("\n", " | "))
-            page.get_by_role("button", name="28 ngày").click(); page.wait_for_timeout(500)
-            history(page)
-            sh = fold(page, "living")
-            m1 = re.search(r"Việc đã giao\s*\n?\s*(\d+)", sh)
-            check("Vòng 34 P1.2: chọn 28 ngày -> Sinh hoạt đếm đúng 2 việc (cách 8 và 20 ngày), không tính việc cách 29 ngày", m1 is not None and m1.group(1) == "2", sh.replace("\n", " | ")[:200])
-            page.unroute("**/api/tasks?from*")
-            # Vòng 35 P1.1: một trong hai lần tải việc lỗi -> 'Chưa tải được', không số sai, không dùng kho chung
-            ahead = (datetime.date.today() + datetime.timedelta(days=12)).isoformat()
-            def flaky(r):
-                if f"from={ahead}" in r.request.url: r.abort()
-                else: r.fulfill(status=200, content_type="application/json", body=json.dumps(dict(tasks=[tsk(1, 8)])))
-            page.route("**/api/tasks?from*", flaky)
-            mock(page, prof); go(page, LIVING, 2000)
-            page.get_by_role("button", name="28 ngày").click(); page.wait_for_timeout(300)
-            history(page)
-            sh2 = fold(page, "living")
-            check("Vòng 35 P1.1: tải việc lỗi -> mục Sinh hoạt ghi 'Chưa tải được', không có 'Việc đã giao <số>'", "Chưa tải được" in sh2 and "Việc đã giao" not in sh2, sh2.replace("\n", " | ")[:160])
-            page.unroute("**/api/tasks?from*")
-            page.route("**/api/tasks?from*", lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps(dict(tasks=[tsk(1, 8), tsk(2, 20)]))))
-            mock(page, prof); go(page, LIVING, 2000)
-            page.get_by_role("button", name="28 ngày").click(); page.wait_for_timeout(300)
-            history(page)
-            sh3 = fold(page, "living")
-            check("Vòng 35 P1.1: tải được -> ghi giới hạn 'Chỉ tính việc hạn từ 50 ngày trước đến 45 ngày tới.'", "Chỉ tính việc hạn từ 50 ngày trước đến 45 ngày tới." in sh3, sh3.replace("\n", " | ")[:200])
-            go(page, MATH, 1800)
-            history(page)
-            pn7 = page.locator("#lich-su-hanh-trinh").inner_text()
-            check("Vòng 35 P2: lịch sử ghi rõ phạm vi (số liệu theo khoảng chọn; bài làm lại theo 28 ngày)", "bài làm lại và lịch sử cũ theo 28 ngày" in pn7)
-            page.unroute("**/api/tasks?from*")
-            # Vòng 35/36 P2: đo màn Toán với TỪNG bộ dữ liệu (số hai chữ số) ở 390 x 844
-            def many(prefix, first, after="unobserved", support="none"): return [hist(f"{prefix}{i}", first, f"{prefix}{i}", after, support) for i in range(12)]
-            sub_own = trk("CALC.SUB_REGROUP.D2", many("t", "correct"))
-            samples = {
-                "cộng tự làm": [trk("CALC.ADD.D1", many("o", "correct"))],
-                "cộng cần gợi ý": [trk("CALC.ADD.D1", many("a", "incorrect", "correct", "concrete_hint"))],
-                "cộng còn vướng": [trk("CALC.ADD.D1", many("w", "incorrect"))],
-                "trừ tự làm, nhân cần gợi ý": [sub_own, trk("CALC.MUL.D1", many("m", "incorrect", "correct", "concrete_hint"))],
-                "mới một bài": [trk("CALC.ADD.D1", [hist("one", "correct", "one")])],
-            }
-            for sent, hs in samples.items():
-                mock(page, dict(prof, tracks=hs)); go(page, MATH, 1600)
-                wcs = count_words(page); hs_ = page.evaluate(HEIGHT)
-                check(f"Vòng 36 P2: dữ liệu '{sent}' ở 390: có đường dấu chân, ≤90 từ, ≤1300 px", page.locator("button[data-obs]").count() > 0 and wcs["ui_words"] - 8 <= 90 and hs_ <= 1300, f"{wcs['ui_words'] - 8} từ {hs_}px")
-            # P1.2 vòng 36: tải việc lỗi + hồ sơ Toán trống -> vẫn hiện 'Chưa tải được' (không chỉ màn trống)
-            page.route("**/api/tasks?from*", lambda r: r.abort() if f"from={ahead}" in r.request.url else r.fulfill(status=200, content_type="application/json", body=json.dumps(dict(tasks=[]))))
-            mock(page, dict(prof, tracks=[])); go(page, MATH, 2000)
-            bm = page.inner_text("main")
-            go(page, LIVING, 2000)
-            bt = page.inner_text("main")
-            check("Vòng 36 P1.2: Toán trống + tải việc lỗi -> Kĩ năng hiện 'Chưa tải được', Toán hiện 'Chưa có bài Toán'", "Chưa tải được" in bt and "Chưa có bài Toán" in bm, (bt[:120] + " | " + bm[:80]).replace("\n", " | "))
-            page.unroute("**/api/tasks?from*")
-            # P1.2: nguồn không kể thêm sự kiện (unobserved + đúng + ví dụ)
-            src_prof = dict(prof, tracks=[trk("CALC.ADD.D1", [hist("n1", "unobserved", "Z", "correct", "worked_example")])])
-            mock(page, src_prof); go(page, MATH, 1800)
-            history(page)
-            page.locator("details[data-fold='notes']").evaluate("(d) => d.open = true")
-            page.locator("details[data-fold='notes']").get_by_role("button", name="Xem nguồn").first.click(); page.wait_for_timeout(500)
-            dl = page.locator("[role=dialog]").inner_text() if page.locator("[role=dialog]").count() else ""
-            check("Vòng 35 P1.2: nguồn của bước (lần đầu chưa ghi, đúng sau hỗ trợ) KHÔNG nói 'xem gợi ý trước' hay 'làm lại'", dl != "" and "xem gợi ý trước" not in dl and "làm lại" not in dl and "cần luyện thêm" not in dl and "chưa ghi lần đầu" in dl and "Mức hỗ trợ cao nhất ghi nhận: ví dụ." in dl and "Kết quả sau hỗ trợ: đúng." in dl, dl.replace("\n", " | ")[:260])
-            page.keyboard.press("Escape"); page.wait_for_timeout(200)
-
-            # ---------- kích thước khác ----------
-            mock(page, prof)
-            mock(page, prof)
-            for vw, vh in [(360, 780), (1280, 800)]:
-                page.set_viewport_size({"width": vw, "height": vh}); over = []
-                for u in (BOOK, MATH, LIVING):
-                    go(page, u, 1500); over.append(page.evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth + 1"))
-                check(f"{vw}x{vh}: không tràn ngang (sổ, Toán, việc nhà)", not any(over), str(over))
-            page.set_viewport_size({"width": 390, "height": 844})
-
-            # ---------- Vòng 32 P1: API tóm tắt không trả số phiên khi quyền tắt, trẻ khác nhà không đọc được ----------
-            api(ctx, "POST", "/api/auth/login", {"login": LOGIN, "pin": PIN})
-            sd = datetime.date.today().isoformat()
-            _, sm = api(ctx, "GET", f"/api/summary/{CHILD}?date={sd}")
-            check("Vòng 32 P1: quyền bật -> summary có practice.sessions", isinstance(sm, dict) and isinstance((sm.get("practice") or {}).get("sessions"), int), str(sm)[:120])
-
-            # ---------- thu hồi quyền ----------
-            api(ctx, "POST", "/api/auth/login", {"login": LOGIN, "pin": PIN})
-            page.unroute("**/api/learning/*/profile**")
-            st = api(ctx, "PATCH", f"/api/consent/{CHILD}", {"purpose": "learning_profile", "status": "revoked", "policy_version": "p0.1"})[0]
-            go(page, MATH, 1500)
-            tx = page.inner_text("body")
-            check("Thu hồi quyền: 'Đang tắt lưu', không biểu đồ, không nguồn, không số liệu học", st == 200 and "Đang tắt lưu" in tx and page.locator("button[data-obs], [data-path], [data-branch], #open-history").count() == 0 and "Lần làm" not in tx)
-            _, sm2 = api(ctx, "GET", f"/api/summary/{CHILD}?date={sd}")
-            check("Vòng 32 P1: quyền tắt -> summary KHÔNG trả practice (null), dù có phiên cũ", isinstance(sm2, dict) and sm2.get("practice") is None, str(sm2)[:120])
-            api(ctx, "PATCH", f"/api/consent/{CHILD}", {"purpose": "learning_profile", "status": "granted", "policy_version": "p0.1"})
+            K, kid = journey_child(pc, kc)
+            P = journey_parent(pc, K)
+            K.close()  # thu quyền là đăng xuất máy con: tab cũ còn mở sẽ nhận 401 /api/auth/me đúng như thiết kế
+            turn_off(b, pc, kid, acc, P)
+            seeded(b)
+            demo_family(b)
+            check("Không có lỗi trang hay lỗi console", not errors, str(errors[:5]))
             b.close()
     finally:
-        stop_server(srv)
-    bad = [r for r in results if not r[1]]
-    print(f"\n{len(results) - len(bad)}/{len(results)} đạt")
+        kh.stop_server(srv)
+    bad = [r for r in kh.results if not r[1]]
+    print(f"\n{len(kh.results) - len(bad)}/{len(kh.results)} đạt. Ảnh: {kh.OUT}")
     sys.exit(1 if bad else 0)
 
 

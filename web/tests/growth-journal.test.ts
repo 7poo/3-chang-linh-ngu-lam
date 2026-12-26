@@ -231,7 +231,7 @@ test("migration 940: hồ sơ cũ có thêm growth_journal đang TẮT, đồng 
   run(old, "INSERT INTO families (id, name, created_at) VALUES ('f1', 'Nhà thử', 1)");
   run(old, "INSERT INTO children (id, family_id, nickname, age, created_at) VALUES ('c1', 'f1', 'Bé', 9, 7)");
   run(old, "INSERT INTO consents (child_id, purpose, granted, version, updated_at, updated_by) VALUES ('c1', 'guidance', 1, 3, 9, 'p1')");
-  assert.deepEqual(migrate(old), ["940_growth_journal.sql", "950_child_flow.sql", "960_task_plan.sql", "970_bag.sql", "980_companion.sql", "990_room.sql", "991_tutor_ai.sql"]);
+  assert.deepEqual(migrate(old), ["940_growth_journal.sql", "950_child_flow.sql", "960_task_plan.sql", "970_bag.sql", "980_companion.sql", "990_room.sql", "991_tutor_ai.sql", "992_lac_games.sql", "993_lac_activity.sql", "994_lac_activity_variant.sql", "995_lac_play.sql", "996_study_time.sql", "997_private_diary.sql", "998_diary_page.sql"]);
   assert.deepEqual(all(old, "SELECT purpose, granted, version FROM consents WHERE child_id = 'c1' ORDER BY purpose").map((r) => ({ ...(r as object) })), [
     { purpose: "companion", granted: 0, version: 1 }, { purpose: "companion_ai", granted: 0, version: 1 }, { purpose: "growth_journal", granted: 0, version: 1 }, { purpose: "guidance", granted: 1, version: 3 }, { purpose: "tutor_ai", granted: 0, version: 1 },
   ]);

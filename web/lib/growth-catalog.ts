@@ -1,4 +1,6 @@
 // docs/28: danh mục dùng chung cho "Hành trình lớn lên". Thuần, không React, không import server.
+import { isDanger } from "./companion/danger.ts";
+
 export const ASPECTS = ["hoc_tap", "tam_tu", "ki_nang", "so_thich", "quan_he", "suc_khoe"] as const;
 export type Aspect = (typeof ASPECTS)[number];
 export type Shape = "square" | "heart" | "triangle" | "star" | "circle" | "diamond";
@@ -38,7 +40,7 @@ export const MOODS = ["vui", "hao_hung", "binh_thuong", "met", "buon", "lo"] as 
 export type Mood = (typeof MOODS)[number];
 export const MOOD_LABEL: Record<Mood, string> = { vui: "Vui", hao_hung: "Hào hứng", binh_thuong: "Bình thường", met: "Mệt", buon: "Buồn", lo: "Lo" };
 export const isMood = (v: unknown): v is Mood => typeof v === "string" && (MOODS as readonly string[]).includes(v);
-export const moodArt = (m: Mood) => `/illustrations/mood-${m}.svg`;
+
 
 export const MARKERS = ["thuong", "cot_moc", "con_kho"] as const;
 export type Marker = (typeof MARKERS)[number];
@@ -73,11 +75,5 @@ export const HELP_INFO = [
 ];
 /** Lời hiện ngay khi câu con viết có từ khóa nguy hiểm; kèm nút "Tìm người lớn" (/gioi-thieu/nguoi-lon). */
 export const SAFETY_LINE = "Chuyện này quan trọng đó. Con kể ngay với một người lớn con tin nhé. Con cũng có thể gọi 111.";
-const DANGER = ["bị đánh", "đánh con", "đánh đập", "muốn biến mất", "muốn chết", "không muốn sống", "tự làm đau", "tự đánh mình", "cắt tay", "bị bắt nạt", "sờ vào người", "đụng vào người", "sợ về nhà", "muốn bỏ nhà"];
-const plain = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d");
-/** Danh sách từ khóa: có thể sót và báo thừa, không thay người lớn, không chẩn đoán. Trẻ hay gõ không dấu nên câu không dấu được so với bản bỏ dấu. */
-export function hasDangerWords(text: string): boolean {
-  const s = text.normalize("NFC").toLocaleLowerCase("vi").replace(/\s+/g, " ");
-  if (DANGER.some((w) => s.includes(w))) return true;
-  return s === plain(s) && DANGER.some((w) => s.includes(plain(w)));
-}
+/** Cùng một danh sách với guardInput (lib/companion/danger.ts). */
+export const hasDangerWords = (text: string): boolean => isDanger(text);

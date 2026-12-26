@@ -1,5 +1,6 @@
 const paths = {
   plus: "M12 5v14M5 12h14",
+  settings: "M4 7h10M18 7h2M4 17h2M10 17h10M14 4v6M8 14v6",
   search: "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14ZM20 20l-4-4",
   grid: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z",
   history: "M3.5 12a8.5 8.5 0 1 0 2.6-6.1M3.5 3v4h4M12 7v5l3.5 2",

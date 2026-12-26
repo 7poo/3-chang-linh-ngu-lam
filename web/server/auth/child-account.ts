@@ -7,7 +7,7 @@ import { now } from "../clock.ts";
 import { hashPin, verifyPin } from "./crypto.ts";
 import { assertSessionLive } from "./guard.ts";
 import { assertChildInFamily, CHILD_TTL_DEFAULT_MIN, CHILD_TTL_MAX_MIN, revokeChildSessions } from "./service.ts";
-import { isPurpose, type Principal, type Purpose } from "./principal.ts";
+import { type Principal, type Purpose, livePurposes } from "./principal.ts";
 
 export const LOGIN_RE = /^[a-z0-9][a-z0-9._-]{2,29}$/;
 export const PIN_RE = /^\d{4,6}$/;
@@ -147,6 +147,38 @@ export function childAccountStatus(db: Db, p: Principal, childId: string) {
 const ipFails = (db: Db, ip: string, since: number) => get<{ n: number }>(db, "SELECT COUNT(*) AS n FROM child_login_attempts WHERE key = ? AND at > ?", `ip:${ip}`, since)!.n;
 
 /**
+ * Con nhập lại mã của chính mình (mở trang nhật ký cũ). Cùng bộ đếm và khóa với đăng nhập: giữ chỗ một lượt TRƯỚC khi băm,
+ * sai 5 lần thì khóa 5 phút (cả đăng nhập). Sai trả 403 chứ không 401: phiên đang mở vẫn còn.
+ */
+export async function checkChildPin(db: Db, childId: string, pin: string): Promise<void> {
+  const LOCKED = () => new HttpError(429, "login_locked", "Nhập sai nhiều lần rồi. Con chờ vài phút rồi thử lại nhé.");
+  const read = () => get<{ pin_hash: string; disabled: number; locked_until: number; failed_attempts: number }>(db, "SELECT pin_hash, disabled, locked_until, failed_attempts FROM child_accounts WHERE child_id = ?", childId);
+  const a = tx(db, () => {
+    const cur = read();
+    if (!cur || cur.disabled === 1) throw new HttpError(409, "no_child_pin", "Con chưa có mã riêng. Nhờ ba mẹ tạo tài khoản cho con nhé.");
+    if (cur.locked_until > now()) throw LOCKED();
+    if (cur.failed_attempts >= MAX_FAILS) {
+      run(db, "UPDATE child_accounts SET locked_until = ?, failed_attempts = 0 WHERE child_id = ?", now() + LOCK_MS, childId);
+      return LOCKED_MARK;
+    }
+    run(db, "UPDATE child_accounts SET failed_attempts = failed_attempts + 1 WHERE child_id = ?", childId);
+    return { ...cur, failed_attempts: cur.failed_attempts + 1 };
+  });
+  if (a === LOCKED_MARK) throw LOCKED();
+  const ok = await verifyPin(pin, a.pin_hash);
+  const result = tx(db, () => {
+    const cur = read();
+    if (!cur || cur.disabled === 1 || cur.pin_hash !== a.pin_hash) return "bad";
+    if (cur.locked_until > now()) return "locked";
+    if (ok) { run(db, "UPDATE child_accounts SET failed_attempts = MAX(0, failed_attempts - ?) WHERE child_id = ?", a.failed_attempts, childId); return "ok"; }
+    run(db, "UPDATE child_accounts SET locked_until = CASE WHEN failed_attempts >= ? THEN ? ELSE locked_until END, failed_attempts = CASE WHEN failed_attempts >= ? THEN 0 ELSE failed_attempts END WHERE child_id = ?", MAX_FAILS, now() + LOCK_MS, MAX_FAILS, childId);
+    return "bad";
+  });
+  if (result === "locked") throw LOCKED();
+  if (result !== "ok") throw errors.forbidden("bad_pin", "Mã chưa đúng. Con thử lại nhé.");
+}
+
+/**
  * Máy của bé đăng nhập. Sai (tên lạ, PIN sai, tài khoản tạm khóa/đã tắt, trẻ đang xóa) đều trả cùng 401 bad_credentials, trừ khóa tốc độ (429 login_locked).
  * Khóa theo IP (10 lần sai/10 phút) và theo tài khoản (5 lần sai thì khóa 5 phút); đang khóa thì kể cả PIN đúng cũng bị từ chối.
  */
@@ -197,7 +229,7 @@ export async function authenticateChild(db: Db, loginRaw: string, pin: string, o
     const c = kid;
     // Thành công: chỉ trả lại lượt của chính mình và các lần sai trước đó của nó.
     run(db, "UPDATE child_accounts SET failed_attempts = MAX(0, failed_attempts - ?) WHERE child_id = ?", a.failed_attempts, a.child_id);
-    const purposes = all<{ purpose: string }>(db, "SELECT purpose FROM consents WHERE child_id = ? AND granted = 1", a.child_id).map((r) => r.purpose).filter(isPurpose) as Purpose[];
+    const purposes = livePurposes(db, a.child_id);
     // Mỗi bé một máy đang đăng nhập: đăng nhập lại thay máy cũ.
     run(db, "UPDATE child_sessions SET revoked_at = ?, revoked_reason = 'relogin' WHERE child_id = ? AND via_account = 1 AND revoked_at IS NULL", t, a.child_id);
     const sid = randomUUID(), exp = t + a.session_minutes * 60_000;

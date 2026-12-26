@@ -3,6 +3,7 @@ import type { Aside, Id, Lesson, OpenReply } from "./contract.ts";
 import { help, pendingIndex, type State } from "./engine.ts";
 import { solve } from "./solvers/index.ts";
 import { findPack } from "./packs/index.ts";
+import { childForms } from "./child-text.ts";
 import { guardInput, PRIVATE_LINE } from "../companion/guard.ts";
 import { hasDangerWords, SAFETY_LINE } from "../growth-catalog.ts";
 import { splitQuestions } from "../text.ts";
@@ -35,6 +36,11 @@ export function openText(raw: string): Opened | null {
   }
   const found = solve(text);
   if (found && "lesson" in found) return { kind: "lesson", lesson: found.lesson };
+  // Trẻ gõ liền, thiếu dấu câu, thừa lời: thử lại với vài cách viết gọn trước khi hỏi lại hay chịu thua.
+  for (const form of childForms(text)) {
+    const r = solve(form);
+    if (r && "lesson" in r) return { kind: "lesson", lesson: r.lesson };
+  }
   const parts = splitQuestions(text);
   const many = parts.length > 1 && parts.filter((p) => p.includes("?") || solve(p)).length > 1;
   if (!found && many) return { kind: "clarify", say: "Mình thấy có mấy câu liền. Con muốn làm câu nào trước?", choices: parts.slice(0, 4).map((p) => ({ label: p.length > 60 ? `${p.slice(0, 57)}...` : p, text: p })) };

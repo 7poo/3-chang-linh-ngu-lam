@@ -15,7 +15,7 @@ export function scrubForProvider(text: string, nickname?: string | null): string
   let s = text.normalize("NFC")
     .replace(/[\p{L}\p{N}._%+-]+@[\p{L}\p{N}.-]+/gu, "[đã ẩn]")
     .replace(/(?:https?:\/\/|www\.)\S+/gi, "[đã ẩn]")
-    .replace(/\+?\d(?:[\s.\-()]{0,2}\d){7,}/g, "[đã ẩn]");
+    .replace(/\+?\d(?:[\s.\-()]{0,3}\d){7,}/g, "[đã ẩn]");
   const nick = (nickname ?? "").normalize("NFC").trim();
   if (!nick) return s;
   const parts = nick.split(/\s+/);

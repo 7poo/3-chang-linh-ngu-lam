@@ -5,16 +5,14 @@
 // Phiên hướng dẫn và bằng chứng Toán chưa có API nên vẫn nằm trong tab (cả hai chế độ).
 import { adoptCookie, refreshDecision, clearPinVerified, clearTabIdentity, hasPinForFamily, hasPinVerified, markPinVerified, readTabIdentity, refreshPinEpoch, sameSubject, storageUsable, writeTabIdentity } from "./tab-identity.ts";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { clearTalks } from "./lac/talk-store.ts";
 import { getDataClient, appMode, scopeOf, type DataClient, type Mode } from "./api-client.ts";
 import { actionBody, ApiError, createApi, endSession, friendly, isConflict, isSessionChanged, isSessionError, newKey, onlyChildTasks, sameIdentity, setExpectedIdentity, taskRange, toTask, type Api, type ApiChild, type ApiTask, type Purpose } from "./api.ts";
 import { guarded, Latest } from "./stale.ts";
-import { apiJournal, demoJournal, type JournalClient } from "./journal-client.ts";
 import { makeObservation, photos, type PublicObservation as Observation } from "./bank-public";
 import { applyAction, bagSteps, stepsFromLabels, type PlanTime, type Actor, type StepInput, type Task, type TaskAction } from "./tasks";
-import { CATEGORY_INFO, SUGGEST_LIMITS, type TaskCategory, type TaskSuggestion } from "./task-catalog.ts";
-import { taskNeedsAdult, templateSuggestion } from "./task-templates.ts";
-import { openSelfPick, selfPickCard, selfPickCards, SELF_PICK_MAX, type SelfPickCard } from "./self-pick.ts";
-import type { MineEntry } from "./growth.ts";
+import { CATEGORY_INFO, type TaskCategory } from "./task-catalog.ts";
+import { taskNeedsAdult } from "./task-templates.ts";
 
 export type Session = {
   id: string; title: string; kind: "hoi-bai" | "cap"; startedAt: string;
@@ -82,10 +80,6 @@ export type Auth =
   | { status: "changed"; was: "child" | "parent"; /** tab mới/mất danh tính lưu: chưa từng nhập PIN trong tab này (R7-05) */ fresh?: boolean; /** sessionStorage bị chặn: tab không giữ được đăng nhập qua tải lại (R8-05) */ storage?: boolean }
   | { status: "parent"; expiresAt: number }
   | { status: "child"; familyId: string; childId: string; purposes: Purpose[]; expiresAt: number };
-/** Nhật ký của chính con, tải một lần cho cả Nhà và "Của tớ". Chỉ có khi là phiên con (hoặc demo) và đã đồng ý. */
-export type ChildJournal = { entries: MineEntry[]; hasNewMail: boolean; failed: boolean; loaded: boolean; reload(): Promise<void> };
-type MineData = { owner: string; entries: MineEntry[]; hasNewMail: boolean; failed: boolean; loaded: boolean };
-const NO_MINE: MineData = { owner: "", entries: [], hasNewMail: false, failed: false, loaded: false };
 export type Result<T = unknown> = ({ ok: true } & T) | { ok: false; error: string };
 
 type Store = State & {
@@ -104,15 +98,6 @@ type Store = State & {
   /** Đang gửi một thao tác lên máy chủ. */
   busy: boolean;
   api: Api;
-  /** Nhật ký hành trình (docs/28) của con đang xem (ba mẹ) hoặc của chính con. Xem lib/growth.ts. */
-  journal: JournalClient;
-  childJournal: ChildJournal;
-  /** Thẻ việc con tự chọn (docs/30). Lọc/đổi thẻ dùng pickFour trong lib/self-pick.ts. */
-  selfPick: { cards(): Promise<SelfPickCard[]> };
-  /** Con tự chọn một việc. `error` là câu hiện được cho con. */
-  pickSelf(templateId: string, plan?: PlanTime | null): Promise<{ id: string } | { error: string }>;
-  /** Con bấm/bỏ "Con thích" cho việc đã xong. Trả câu báo lỗi hoặc null. */
-  setLiked(taskId: string, liked: boolean): Promise<string | null>;
   login(login: string, pin: string): Promise<string | null>;
   register(login: string, pin: string, familyName: string): Promise<string | null>;
   /** null nếu đã đăng xuất thật; chuỗi lỗi nếu chưa (mạng/máy chủ), khi đó vẫn đang đăng nhập và có thể thử lại. */
@@ -140,14 +125,9 @@ type Store = State & {
   /** `key` giữ nguyên khi người dùng bấm gửi lại cùng một biểu mẫu, để máy chủ không tạo việc trùng. */
   /** `steps` (ưu tiên) hoặc `stepLabels`: chuỗi hoặc {label, hint}. Có `category` thì `kind` suy từ đó, có thể bỏ trống. */
   createTask(input: { title: string; kind?: Task["kind"]; category?: TaskCategory; dueDate: string; steps?: StepInput[]; stepLabels?: StepInput[]; draft?: boolean; subject?: string }, key?: string): Promise<Result<{ id: string }>>;
-  /** Gợi ý tên, loại việc và các bước từ một câu ba mẹ gõ. Không tạo việc. `variant` khác nhau cho phương án khác. */
-  suggestTask(text: string, variant?: number): Promise<Result<{ suggestion: TaskSuggestion }>>;
   sendFeedback(taskId: string, text: string, key?: string): Promise<string | null>;
   startSession(input: { title: string; kind: Session["kind"] }): string;
   updateSession(id: string, patch: Partial<Session>): void;
-  addObservation(o: Observation): void;
-  disputeObservation(index: number): void;
-  updateChild(patch: Partial<Child>): void;
   /** `childId` tường minh: hồ sơ đang hoạt động có thể đổi trong lúc chờ, không được ghi nhầm bé khác. Bỏ trống = hồ sơ đang hoạt động. */
   setConsent(patch: Partial<Consent>, childId?: string): Promise<string | null>;
   /** Còn khóa chống trùng của lần tạo hồ sơ chưa xong với đúng biệt danh/tuổi này không (ref hoặc sessionStorage)? Mất khóa = không chắc kết quả lần trước. */
@@ -177,17 +157,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const tasksRef = useRef<Task[]>([]);
   tasksRef.current = state.tasks;
   const activeRef = useRef<string | null>(null);
-  const reloadMine = useRef<() => Promise<void>>(async () => {});
-  const [journalBase] = useState<JournalClient>(() => demo
-    ? demoJournal(() => tasksRef.current.filter((t) => t.status === "child_reported_done" || t.status === "parent_confirmed").map((t) => ({ id: t.id, title: t.title, kind: t.kind, category: t.category, subject: t.subject, liked: t.liked, date: t.dueDate, time: null })), today)
-    : apiJournal(api, () => activeRef.current));
-  // Mọi lần ghi qua store đều làm mới childJournal.
-  const [journal] = useState<JournalClient>(() => {
-    const then = <A extends unknown[], T>(f: (...a: A) => Promise<T>) => async (...a: A): Promise<T> => { const out = await f(...a); await reloadMine.current(); return out; };
-    const b = journalBase;
-    return { ...b, createMoment: then(b.createMoment), updateMoment: then(b.updateMoment), deleteMoment: then(b.deleteMoment), share: then(b.share), markSeen: then(b.markSeen), reply: then(b.reply) };
-  });
-
   const [auth, setAuthRaw] = useState<Auth>(demo ? { status: "anonymous" } : { status: "loading" });
   const famId = useRef("");
   /** Đặt danh tính tab và đồng bộ ngay danh tính kỳ vọng gửi kèm API (không chờ effect), để lần gọi liền sau không mang danh tính cũ (R3-01). */
@@ -219,6 +188,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const dropSession = useCallback((notice: string | null) => {
     changeAccount();
     client.purge();
+    clearTalks();
     try { window.sessionStorage.removeItem(ACTIVE_KEY); window.sessionStorage.removeItem(NAME_KEY); window.sessionStorage.removeItem(`lac-ck-${famId.current}`); } catch { /* không có storage */ }
     clearTabIdentity(); clearPinVerified();
     setAuthNotice(notice);
@@ -394,31 +364,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     client.saveState(state).catch(() => setStorageError("Mình chưa lưu được thay đổi. Đóng tab thì phần mới làm có thể mất."));
   }, [state, localReady, client]);
 
-  // Nhật ký của con: `owner` rỗng nghĩa là không được tải (ba mẹ, chưa đồng ý); đổi con thì dữ liệu cũ không còn khớp owner.
-  const mineOwner = demo
-    ? (state.consent.growthJournal ? "demo" : "")
-    : auth.status === "child" && auth.purposes.includes("growth_journal") ? `${auth.familyId}/${auth.childId}/${auth.expiresAt}` : "";
-  const mineOwnerRef = useRef(mineOwner);
-  mineOwnerRef.current = mineOwner;
-  const [mine, setMine] = useState<MineData>(NO_MINE);
-  const mineFetch = useRef(new Latest());
-  const loadMine = useCallback(async () => {
-    const owner = mineOwnerRef.current;
-    const token = mineFetch.current.next();
-    if (!owner) { setMine(NO_MINE); return; }
-    const tok = acct.current.token;
-    try {
-      const r = await journalBase.listMine();
-      if (mineFetch.current.isCurrent(token) && mineOwnerRef.current === owner) setMine({ owner, entries: r.entries, hasNewMail: r.hasNewMail, failed: false, loaded: true });
-    } catch (e) {
-      if (!mineFetch.current.isCurrent(token) || mineOwnerRef.current !== owner) return;
-      kickAt(tok, e);
-      setMine((m) => (m.owner === owner ? { ...m, failed: true } : { ...NO_MINE, owner, failed: true }));
-    }
-  }, [journalBase, kickAt]);
-  reloadMine.current = loadMine;
-  useEffect(() => { void loadMine(); }, [loadMine, mineOwner]);
-
   // Hai vai trò thấy tiến độ mới: tải lại khi quay lại tab và mỗi 30 giây khi đang mở.
   const refreshTasks = useCallback(async () => {
     if (demo) return;
@@ -432,7 +377,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         if (!sameIdentity(a, me, famId.current)) { await resyncRef.current(); return; }
       }
       await fetchWindow(live.current.auth, live.current.activeChildId);
-      await reloadMine.current(); // thư và lời đáp mới của ba mẹ
     } catch (e) { if (!kick(e)) { /* lần sau thử lại */ } }
   }, [api, demo, fetchWindow, kick]);
   useEffect(() => {
@@ -509,51 +453,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   // Demo không có máy chủ nên hai trường máy chủ tính được dựng ở đây.
   const demoTasks = useMemo(() => (demo ? state.tasks.map((t): Task => ({ ...t, origin: t.origin ?? "parent", needsAdult: taskNeedsAdult(t.title, t.steps) })) : null), [demo, state.tasks]);
-  const mineView = mine.owner === mineOwner && mineOwner ? mine : NO_MINE;
 
   const store: Store = {
     ...state,
     tasks: demoTasks ?? state.tasks,
-    childJournal: { entries: mineView.entries, hasNewMail: mineView.hasNewMail, failed: mineView.failed, loaded: mineView.loaded, reload: loadMine },
-    selfPick: { cards: async () => selfPickCards() },
-    async pickSelf(templateId, plan) {
-      if (demo) {
-        const card = selfPickCard(templateId);
-        if (!card) return { error: "Thẻ việc này không có trong danh sách" };
-        const day = today();
-        const open = tasksRef.current.filter((t) => openSelfPick(t, day));
-        if (open.some((t) => t.title === card.title)) return { error: "Con đang có việc này rồi" };
-        if (open.length >= SELF_PICK_MAX) return { error: `Con đang có ${SELF_PICK_MAX} việc tự chọn rồi` };
-        const id = "t-" + uid(), at = new Date().toISOString();
-        const task: Task = {
-          id, title: card.title, kind: CATEGORY_INFO[card.category].kind, category: card.category, origin: "child", ...(plan ? { plan } : {}), dueDate: day, steps: stepsFromLabels(card.steps, []),
-          status: "assigned", needsHelp: false, paused: false, version: 2, feedback: [], events: [{ at, actor: "child", type: "create" }, { at, actor: "child", type: "assign" }],
-        };
-        tasksRef.current = [task, ...tasksRef.current]; // bấm hai lần liền vẫn bị chặn
-        setState((s) => ({ ...s, tasks: [task, ...s.tasks] }));
-        return { id };
-      }
-      if (live.current.auth.status !== "child") return { error: "Phiên hiện tại không làm được thao tác này." };
-      return track(async () => {
-        const sig = `self:${templateId}:${plan ?? ""}`;
-        const key = keys.current.get(sig) ?? newKey();
-        keys.current.set(sig, key);
-        const tok = acct.current.token;
-        try {
-          const t = await api.selfPickTask(key, templateId, plan);
-          keys.current.delete(sig);
-          if (acct.current.isCurrent(tok)) mergeTasks([toTask(t)], false);
-          return { id: t.id };
-        } catch (e) {
-          if (e instanceof ApiError && e.status >= 400 && e.status < 500) keys.current.delete(sig);
-          kickAt(tok, e);
-          return { error: friendly(e) };
-        }
-      });
-    },
     mode,
     auth,
-    journal,
     authNotice,
     clearAuthNotice: () => setAuthNotice(null),
     children: kids,
@@ -740,31 +645,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         } catch (e) { if (ident.current.isCurrent(idt)) kick(e); return { ok: false as const, error: friendly(e) }; }
       });
     },
-    async setLiked(taskId, liked) {
-      if (!demo) {
-        try { await api.likeTask(taskId, liked); } catch (e) { kick(e); return friendly(e); }
-      }
-      patchTask(taskId, (t) => ({ ...t, liked }));
-      return null;
-    },
-    async suggestTask(text, variant = 0) {
-      const clean = text.trim();
-      if (clean.length < 2 || clean.length > SUGGEST_LIMITS.textMax) return { ok: false as const, error: `Ba mẹ gõ từ 2 đến ${SUGGEST_LIMITS.textMax} ký tự nhé.` };
-      if (demo) return { ok: true as const, suggestion: templateSuggestion(clean, variant) };
-      const childId = live.current.activeChildId;
-      if (!childId) return { ok: false as const, error: "Chưa chọn hồ sơ của con. Hãy tạo hoặc chọn một con trước." };
-      return track(async () => {
-        const idt = ident.current.token;
-        try {
-          const suggestion = await api.suggestTask(childId, clean, variant);
-          if (!ident.current.isCurrent(idt)) return { ok: false as const, error: "Hồ sơ đang xem đã đổi. Ba mẹ thử lại nhé." };
-          return { ok: true as const, suggestion };
-        } catch (e) {
-          if (ident.current.isCurrent(idt)) kick(e);
-          return { ok: false as const, error: e instanceof ApiError && e.status === 429 ? "Ba mẹ xin gợi ý hơi nhiều rồi. Chờ vài phút rồi thử lại, hoặc tự gõ các việc nhỏ nhé." : friendly(e) };
-        }
-      });
-    },
     async sendFeedback(taskId, text, key) {
       if (demo) {
         patchTask(taskId, (t) => ({ ...t, feedback: [...t.feedback, { at: new Date().toISOString(), text }] }));
@@ -778,18 +658,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         return msg;
       });
     },
-    addObservation(o) {
-      // Chỉ lưu bằng chứng khi phụ huynh đã đồng ý mục đích hồ sơ tiến bộ.
-      setState((s) => (s.consent.learningProfile || !demo ? { ...s, observations: [...s.observations, { ...o, at: new Date().toISOString() }] } : s));
-    },
-    disputeObservation(index) {
-      setState((s) => {
-        const o = s.observations[index];
-        if (!o) return s;
-        return { ...s, observations: s.observations.filter((_, i) => i !== index), disputed: [...s.disputed, `${o.task.id}:${o.skill}`] };
-      });
-    },
-    updateChild(patch) { setState((s) => ({ ...s, child: { ...s.child, ...patch } })); },
     async setConsent(patch, childId) {
       if (demo) {
         if (patch.companion === false) { try { window.sessionStorage.removeItem("lac-companion-demo"); } catch { /* không có storage */ } }

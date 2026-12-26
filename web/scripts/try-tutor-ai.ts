@@ -3,7 +3,7 @@
 //   node scripts/try-tutor-ai.ts --all --yes      (cả bộ scripts/tutor-questions.json)
 import { readFileSync } from "node:fs";
 import { companionAiConfig } from "../server/companion/ai/config.ts";
-import { anthropicProvider, type Usage } from "../server/companion/ai/provider.ts";
+import { providerFromConfig, type Usage } from "../server/companion/ai/provider.ts";
 import { CANNOT, timed, writeLesson, type Call, type Written } from "../server/tutor/ai/pipeline.ts";
 import { scrub } from "../server/tutor/ai/text.ts";
 import { checkLesson, values } from "../lib/tutor/check.ts";
@@ -14,15 +14,18 @@ const cfg = companionAiConfig();
 if (!cfg) {
   console.log(`Chưa có khóa nên không gọi gì. Đặt trong shell của bạn (đừng ghi vào repo):
   LAC_AI_MODE=live
-  LAC_AI_PROVIDER=anthropic
-  LAC_AI_KEY=<khóa API của Anthropic>
-  LAC_AI_MODEL=<tùy chọn; mặc định claude-opus-5-6>
+  LAC_AI_PROVIDER=anthropic | deepseek
+  LAC_AI_KEY=<khóa API của nhà cung cấp đó>
+  LAC_AI_MODEL=<tùy chọn; mặc định claude-opus-5-6 hoặc deepseek-flash>
 Chỉ dùng câu hỏi giả, không có thông tin thật của trẻ.`);
   process.exit(1);
 }
 
 /** USD mỗi triệu token: vào, ra, ghi đệm, đọc đệm. Theo bảng giá lúc viết; kiểm lại trước khi dựa vào. */
-const PRICE: Record<string, [number, number, number, number]> = { "claude-opus-5-6": [4, 20, 5, 0.2], "claude-sonnet-5-6": [2, 10, 2.5, 0.1] };
+// DeepSeek: giờ cao điểm (01-04 và 06-10 UTC, thứ Hai đến thứ Sáu) giá gấp đôi.
+const utc = new Date(), h = utc.getUTCHours();
+const peak = utc.getUTCDay() % 6 !== 0 && ((h >= 1 && h < 4) || (h >= 6 && h < 10)) ? 2 : 1;
+const PRICE: Record<string, [number, number, number, number]> = { "claude-opus-5-6": [4, 20, 5, 0.2], "claude-sonnet-5-6": [2, 10, 2.5, 0.1], "deepseek-flash": [0.15 * peak, 0.6 * peak, 0, 0.003 * peak] };
 const spent = { in: 0, out: 0, write: 0, read: 0 };
 const count = (u: Usage) => { spent.in += u.input_tokens ?? 0; spent.out += u.output_tokens ?? 0; spent.write += u.cache_creation_input_tokens ?? 0; spent.read += u.cache_read_input_tokens ?? 0; };
 const cost = () => {
@@ -31,7 +34,7 @@ const cost = () => {
 };
 const tokens = () => `token vào ${spent.in}, ra ${spent.out}, ghi đệm ${spent.write}, đọc đệm ${spent.read}; ${cost()}`;
 
-const provider = anthropicProvider(cfg);
+const provider = providerFromConfig(cfg);
 const call: Call = (req, ms) => timed(provider, { ...req, onUsage: count }, ms);
 
 async function one(question: string): Promise<{ made: Written; seconds: number; fails: string[][] }> {

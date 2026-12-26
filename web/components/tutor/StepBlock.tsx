@@ -22,8 +22,6 @@ export type AskProps = {
   slash: boolean;
   wrong: ReadonlySet<string>;
   wrongShake?: number;
-  heard: string | null;
-  onHeard: (yes: boolean) => void;
   picked: number;
 };
 
@@ -94,13 +92,7 @@ export function StepBlock({ step: s, n, current, speaking, waiting, chosen, dim,
         <div className={css.ask} data-ask="">
           {/* Câu hỏi trùng y dòng vở thì không viết hai lần, chỉ để trình đọc màn hình nghe. */}
           <p className={s.ask!.prompt === write ? "sr-only" : css.prompt}>{s.ask!.prompt}</p>
-          {ask.heard !== null ? (
-            <div className={css.heard} role="group" aria-label="Mình nghe có đúng không?">
-              <p>Con nói <b>{ask.heard}</b>, đúng không?</p>
-              <button type="button" className={css.primary} onClick={() => ask.onHeard(true)}><Icon name="check" />Đúng</button>
-              <button type="button" className={css.secondary} onClick={() => ask.onHeard(false)}><Icon name="mic" />Nói lại</button>
-            </div>
-          ) : s.ask!.kind === "number" ? (
+          {s.ask!.kind === "number" ? (
             <Keypad value={ask.value} onChange={ask.onValue} onSubmit={() => ask.value && ask.onAnswer(ask.value)} disabled={ask.busy} comma={ask.comma} slash={ask.slash} />
           ) : s.ask!.kind === "choice" ? (
             <div className={css.choices} role="group" aria-label={s.ask!.prompt}>

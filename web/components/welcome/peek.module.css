@@ -1,0 +1,26 @@
+/* Tờ giấy ba mẹ: mọi hình co theo bề ngang tờ (cqw) để vừa cả điện thoại. */
+.sheet { container-type: inline-size; position: relative; width: 100%; margin: 0; padding: 5% 5% 4%; border: 3px solid #33170d; border-radius: 22px; background: #fffaf0; box-shadow: 0 10px 0 rgba(58, 29, 18, .2); rotate: 1.6deg; }
+.sheet svg { max-width: none; }
+.tag { position: absolute; right: -6px; top: -12px; padding: 1px 12px; border: 2.5px solid #33170d; border-radius: 999px; background: #ffc53d; color: #33170d; font-size: 13px; font-weight: 800; rotate: 4deg; }
+.sheet b { display: block; margin: 3cqw 0 1.5cqw; color: #33170d; font-size: max(10px, 5.4cqw); font-weight: 800; line-height: 1.2; }
+.sheet b:first-of-type { margin-top: 0; }
+.told { display: flex; align-items: center; gap: 3cqw; }
+.told svg { flex: none; width: 17cqw; height: 17cqw; }
+.told p { flex: 1; margin: 0; padding: 1.5cqw 3cqw; border: 2px solid #33170d; border-radius: 12px; background: #fff; color: #33170d; font-size: max(10px, 5.6cqw); font-weight: 700; line-height: 1.25; }
+.told small { display: block; color: #6a4a3c; font-size: max(9px, 4.4cqw); font-weight: 600; }
+.note { display: block; margin-top: 1.5cqw; color: #6a4a3c; font-size: max(9px, 4.8cqw); font-weight: 700; line-height: 1.25; text-align: center; }
+.garden { display: grid; grid-template-columns: 1fr 1fr; justify-items: center; align-items: end; padding: 1cqw; border: 2.5px solid #33170d; border-radius: 16px; background: linear-gradient(#cfeaf2 0 62%, #b8d566 62%); }
+.garden svg { width: 33cqw; height: 34cqw; }
+.growing { display: block; transform-origin: 50% 90%; animation: grow .55s cubic-bezier(.2, 1.7, .4, 1) both; }
+.growing svg { display: block; }
+.today { position: relative; display: flex; justify-content: space-between; }
+.today::before { content: ""; position: absolute; left: 8%; right: 8%; top: 50%; border-top: 3px dashed #33170d; }
+.today svg { position: relative; width: 18cqw; height: 18cqw; }
+@keyframes grow { from { scale: .7; } to { scale: 1; } }
+@media (max-width: 860px), (orientation: portrait) {
+  .sheet { padding: 6px 7px; border-radius: 16px; box-shadow: 0 6px 0 rgba(58, 29, 18, .2); }
+  .tag { font-size: 11px; padding: 0 8px; top: -10px; }
+}
+@media (prefers-reduced-motion: reduce) { .growing { animation: none; } }
+/* Màn thấp (360x640): bỏ hàng "Hôm nay" để Lạc còn chỗ đứng to. */
+@media (max-height: 700px) and (max-width: 860px) { .sheet .today, .sheet b:last-of-type { display: none; } .told p small { display: none; } }

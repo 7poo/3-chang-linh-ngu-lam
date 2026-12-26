@@ -1685,7 +1685,7 @@ Quy ước: chữ giao diện + chữ dữ liệu người dùng / ngưỡng ch�
 
 Đây là lỗi nghiệp vụ UX đáng sửa nhất còn lại.
 
-Trong [chi tiết việc của bé](../../web/app/%28child%29/viec-hom-nay/%5Bid%5D/page.tsx#L72), bé bấm **Hết cần giúp** để gửi `resolve_help`.
+Trong chi tiết việc của bé (mã đã xóa, xem git e08127e), bé bấm **Hết cần giúp** để gửi `resolve_help`.
 
 Nhưng các nơi sau diễn đạt thành **Đã được giúp**:
 
@@ -1699,7 +1699,7 @@ Bé có thể tự tìm ra cách làm rồi gỡ yêu cầu. Ba mẹ sẽ hiểu
 
 ### 🟠 3.2. Kiểm chữ 200% chưa đầy đủ hai vai
 
-[web/e2e/text200.e2e.py](../../web/e2e/text200.e2e.py) kiểm sáu màn phía bé ở 360 và 390px, bao gồm cả Tìm người lớn.
+web/e2e/text200.e2e.py (mã đã xóa, xem git e08127e) kiểm sáu màn phía bé ở 360 và 390px, bao gồm cả Tìm người lớn.
 
 Bài kiểm này có giá trị vì kiểm chữ bị cắt, vùng chạm, chồng lấn và khả năng tiếp cận điều khiển.
 
@@ -1713,7 +1713,7 @@ Chưa thể kết luận toàn ứng dụng đạt accessibility ở mức phón
 
 ### 🟡 3.3. Bài kiểm cuối trang Hôm nay có thể kiểm nhầm phần tử
 
-[web/e2e/ux_it_chu_a.e2e.py:188](../../web/e2e/ux_it_chu_a.e2e.py#L188) dùng selector:
+web/e2e/ux_it_chu_a.e2e.py:188 (mã đã xóa, xem git e08127e) dùng selector:
 
 ```python
 main button.activity, main p[class*=practice]
@@ -1737,7 +1737,7 @@ Nhãn cho trình đọc màn hình có chữ `bước`, nhưng trẻ nhìn màn 
 
 ### 🟡 3.5. Focus Hỏi bài
 
-Mã [hoi-bai/page.tsx:335](../../web/app/%28child%29/hoi-bai/page.tsx#L335) đã xử lý `pointerLast` và chuyển focus có chủ đích.
+Mã hoi-bai/page.tsx:335 (mã đã xóa, xem git e08127e) đã xử lý `pointerLast` và chuyển focus có chủ đích.
 
 Đây là cải tiến đúng hướng. Chưa nên xóa toàn bộ outline vì người dùng bàn phím cần nó. Cần kiểm riêng thao tác mở từ Nhà bằng cảm ứng.
 
@@ -1912,7 +1912,7 @@ Quy ước: chữ giao diện + chữ dữ liệu người dùng / ngưỡng ch�
 
 Đây là lỗi nghiệp vụ UX đáng sửa nhất còn lại.
 
-Trong [chi tiết việc của bé](../../web/app/%28child%29/viec-hom-nay/%5Bid%5D/page.tsx#L72), bé bấm **Hết cần giúp** để gửi `resolve_help`.
+Trong chi tiết việc của bé (mã đã xóa, xem git e08127e), bé bấm **Hết cần giúp** để gửi `resolve_help`.
 
 Nhưng các nơi sau diễn đạt thành **Đã được giúp**:
 
@@ -1926,7 +1926,7 @@ Bé có thể tự tìm ra cách làm rồi gỡ yêu cầu. Ba mẹ sẽ hiểu
 
 ### 🟠 3.2. Kiểm chữ 200% chưa đầy đủ hai vai
 
-[web/e2e/text200.e2e.py](../../web/e2e/text200.e2e.py) kiểm sáu màn phía bé ở 360 và 390px, bao gồm cả Tìm người lớn.
+web/e2e/text200.e2e.py (mã đã xóa, xem git e08127e) kiểm sáu màn phía bé ở 360 và 390px, bao gồm cả Tìm người lớn.
 
 Bài kiểm này có giá trị vì kiểm chữ bị cắt, vùng chạm, chồng lấn và khả năng tiếp cận điều khiển.
 
@@ -1940,7 +1940,7 @@ Chưa thể kết luận toàn ứng dụng đạt accessibility ở mức phón
 
 ### 🟡 3.3. Bài kiểm cuối trang Hôm nay có thể kiểm nhầm phần tử
 
-[web/e2e/ux_it_chu_a.e2e.py:188](../../web/e2e/ux_it_chu_a.e2e.py#L188) dùng selector:
+web/e2e/ux_it_chu_a.e2e.py:188 (mã đã xóa, xem git e08127e) dùng selector:
 
 ```python
 main button.activity, main p[class*=practice]
@@ -1964,7 +1964,7 @@ Nhãn cho trình đọc màn hình có chữ `bước`, nhưng trẻ nhìn màn 
 
 ### 🟡 3.5. Focus Hỏi bài
 
-Mã [hoi-bai/page.tsx:335](../../web/app/%28child%29/hoi-bai/page.tsx#L335) đã xử lý `pointerLast` và chuyển focus có chủ đích.
+Mã hoi-bai/page.tsx:335 (mã đã xóa, xem git e08127e) đã xử lý `pointerLast` và chuyển focus có chủ đích.
 
 Đây là cải tiến đúng hướng. Chưa nên xóa toàn bộ outline vì người dùng bàn phím cần nó. Cần kiểm riêng thao tác mở từ Nhà bằng cảm ứng.
 

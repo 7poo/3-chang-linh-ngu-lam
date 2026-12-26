@@ -1,0 +1,53 @@
+/* docs/40: tím chỉ dùng cho nhật ký. Một cột, lề 16. */
+.diary { display: flex; flex-direction: column; gap: 12px; max-width: 560px; margin-inline: auto; padding: 4px 4px 24px; color: #33170d; }
+.diary h1 { margin: 0; font-size: 1.5rem; }
+.diary h2 { margin: 0 0 8px; font-size: 1.15rem; }
+.diary p { margin: 0; }
+.head { display: flex; align-items: center; gap: 4px; }
+.back { display: grid; place-items: center; width: 44px; height: 44px; color: inherit; }
+.prompts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.prompts button { min-height: 48px; padding: 2px 4px; border: 1.5px solid #d9c3a5; border-radius: 999px; background: #fff; color: inherit; font: inherit; font-size: .95rem; font-weight: 700; line-height: 1.15; cursor: pointer; }
+.prompts button[aria-pressed="true"] { border-color: #6d4aa8; background: #6d4aa8; color: #fff; }
+.seen { font-size: .875rem; line-height: 1.4; color: #5b3a7a; }
+.sheet { display: flex; flex-direction: column; overflow: hidden; border: 1px solid #ecdcc4; border-radius: 18px; background: #fffdf4; }
+.sheet textarea { width: 100%; padding: 8px 16px; border: 0; background: repeating-linear-gradient(#fffdf4 0 33px, #dfe9f5 33px 34px); background-attachment: local; color: inherit; font: inherit; font-size: 1.1rem; line-height: 34px; resize: none; }
+.sheet > p { padding: 10px 16px; font-size: 1.05rem; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+.drawing { display: block; width: 100%; height: auto; aspect-ratio: 1000 / 640; }
+.pad { touch-action: none; cursor: crosshair; border-bottom: 1px dashed #dccbb0; }
+.thumb { padding: 0; border: 0; border-bottom: 1px dashed #dccbb0; background: none; cursor: pointer; }
+.tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0; padding: 4px 0; border-bottom: 1px dashed #dccbb0; }
+.tools button { min-width: 44px; min-height: 44px; padding: 0 4px; border: 0; border-radius: 14px; background: none; color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
+.tools button:disabled { opacity: .4; }
+.color i { display: block; width: 28px; height: 28px; margin: auto; border-radius: 50%; }
+.color[aria-pressed="true"] i { box-shadow: 0 0 0 3px #fff, 0 0 0 6px #6d4aa8; }
+.modes { display: flex; justify-content: space-around; }
+.modes button { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 72px; min-height: 60px; padding: 6px; border: 0; border-radius: 18px; background: none; color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
+.modes button[aria-pressed="true"] { background: #e9def8; color: #4f3185; }
+.keep { width: 100%; min-height: 56px; border: 0; border-radius: 999px; background: #6d4aa8; color: #fff; font: inherit; font-size: 1.15rem; font-weight: 700; cursor: pointer; }
+.quiet { align-self: center; min-height: 44px; padding: 4px 16px; border: 0; background: none; color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
+.keep:disabled, .quiet:disabled { opacity: .45; }
+.confirm { display: flex; flex-direction: column; gap: 8px; padding: 16px; border: 2px solid #6d4aa8; border-radius: 18px; background: #fff; }
+.confirm blockquote { margin: 0; padding: 8px 12px; border-radius: 12px; background: #f3ecfb; white-space: pre-wrap; overflow-wrap: anywhere; }
+.note { padding: 10px 14px; border-radius: 14px; background: #e9def8; font-weight: 700; }
+.old ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 0 8px; padding: 0; list-style: none; }
+.old li button { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; min-height: 60px; padding: 4px; border: 1px solid #ecdcc4; border-radius: 18px; background: #fff; color: inherit; font: inherit; font-size: .9rem; cursor: pointer; }
+.old li button[aria-expanded="true"] { border-color: #6d4aa8; border-width: 2px; }
+.pin label { display: block; margin-bottom: 4px; font-weight: 700; }
+.pin > div { display: flex; gap: 8px; }
+.pin input { flex: 1; min-width: 0; min-height: 48px; padding: 8px 14px; border: 2px solid #6d4aa8; border-radius: 16px; font: inherit; font-size: 1.2rem; letter-spacing: .3em; }
+.pin button { min-width: 72px; min-height: 48px; border: 0; border-radius: 16px; background: #6d4aa8; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+.none { color: #7a5a45; }
+.help { align-self: center; min-height: 48px; padding: 6px 20px; border: 1.5px solid #c8261b; border-radius: 999px; background: #fff; color: #7d1a14; font: inherit; font-weight: 700; cursor: pointer; }
+.closed { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 40px 0; text-align: center; font-weight: 700; }
+.diary button:focus-visible, .diary input:focus-visible, .diary textarea:focus-visible { outline: 3px solid #33170d; outline-offset: 2px; }
+/* Màn thấp: nút Cất riêng thấy được mà không phải cuộn. */
+@media (max-height: 700px) {
+  .diary { gap: 6px; padding-top: 0; }
+  .diary h1 { font-size: 1.25rem; }
+  .prompts button { min-height: 44px; }
+  .seen { font-size: .8rem; line-height: 1.3; }
+  .sheet textarea { height: 76px; }
+  .modes button { flex-direction: row; gap: 6px; min-height: 44px; }
+  .modes svg { width: 22px; height: 22px; }
+  .keep { min-height: 48px; }
+}

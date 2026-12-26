@@ -1,126 +1,67 @@
 "use client";
+// Đăng ký: tên đăng nhập và PIN. Trả máy: chỉ PIN (tên đăng nhập nhớ trên máy này). Máy chủ vẫn kiểm cả hai và khóa khi sai nhiều.
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useState } from "react";
-import { Icon } from "@/components/Icon";
-import { Lac } from "@/components/Lac";
+import { Suspense, useEffect, useState, type FormEvent } from "react";
 import { Loading } from "@/components/ui";
-import { InfoButton } from "@/components/visual/InfoSheet";
+import { AuthStage, type Mood } from "@/components/welcome/AuthStage";
+import { rememberLogin, savedLogin } from "@/lib/onboarding";
 import { useStore } from "@/lib/store";
-import { useParentSession } from "../_components/session";
-import styles from "../parent.module.css";
-import a from "../phA.module.css";
-
-const DEMO_CODE = "1234";
+import m from "../me.module.css";
 
 export default function ParentLogin() {
-  return <Suspense fallback={<main className={`stack ${styles.login}`} id="noi-dung"><Loading>Đang mở…</Loading></main>}><Choose /></Suspense>;
+  return <Suspense fallback={<Loading>Đang mở…</Loading>}><Form /></Suspense>;
 }
 
-function Choose() {
-  const { mode, ready } = useStore();
-  if (mode === "demo") return <DemoLogin />;
-  if (!ready) return <main className={`stack ${styles.login}`} id="noi-dung"><Loading>Đang kiểm tra phiên…</Loading></main>;
-  return <ApiLogin />;
-}
-
-function ApiLogin() {
+function Form() {
   const router = useRouter();
-  const { login, register, busy, authNotice, clearAuthNotice, auth, children } = useStore();
-  // PH06: ?mode=register mở thẳng form tạo mới; còn lại mở form đăng nhập.
-  const [tab, setTab] = useState<"vao" | "moi">(useSearchParams().get("mode") === "register" ? "moi" : "vao");
+  const { login, register, busy, ready, authNotice, clearAuthNotice, auth, mode } = useStore();
+  const [creating, setCreating] = useState(useSearchParams().get("mode") === "register");
   const [name, setName] = useState("");
+  const [known, setKnown] = useState("");
   const [pin, setPin] = useState("");
-  const [family, setFamily] = useState("");
   const [error, setError] = useState("");
+  useEffect(() => { setKnown(savedLogin()); }, []);
+  // Đang đăng nhập sẵn thì đi tiếp luôn.
+  useEffect(() => { if (mode === "demo" || (auth.status === "parent" && !busy)) router.replace("/phu-huynh"); }, [auth.status, mode, busy, router]);
+  if (!ready && !busy) return <Loading>Đang kiểm tra phiên…</Loading>;
 
-  // Đã đăng nhập: không bắt nhập lại, đưa tới việc kế tiếp.
-  if (auth.status === "parent") {
-    return (
-      <main className={`stack ${styles.login}`} id="noi-dung">
-        <h1>Ba mẹ đã đăng nhập</h1>
-        <Link className="btn primary block" href={children.length ? "/phu-huynh" : "/phu-huynh/bat-dau"}>{children.length ? "Vào khu ba mẹ" : "Tạo hồ sơ cho con"}</Link>
-      </main>
-    );
-  }
-  const creating = tab === "moi";
-  async function submit(e: React.FormEvent) {
+  const pinOnly = !creating && !!known;
+  // Lạc phản ứng theo việc đang làm: chào, nghĩ khi gõ PIN hay chờ máy chủ, lắc đầu khi có lỗi, nhảy lên khi vào được.
+  const mood: Mood = error ? "oops" : auth.status === "parent" ? "yay" : busy || pin ? "think" : "hi";
+  async function submit(e: FormEvent) {
     e.preventDefault();
     clearAuthNotice();
-    if (!/^[a-zA-Z0-9._-]{3,40}$/.test(name.trim())) return setError("Tên đăng nhập gồm 3–40 ký tự: chữ không dấu, số, dấu chấm, gạch dưới hoặc gạch ngang.");
-    if (creating) {
-      if (!/^\d{6,12}$/.test(pin)) return setError("Mã PIN gồm 6–12 chữ số.");
-      if (!family.trim()) return setError("Hãy nhập tên gia đình, ví dụ “Nhà Mai”.");
-    } else if (!pin) return setError("Hãy nhập mã PIN.");
+    const who = pinOnly ? known : name.trim();
+    if (!/^[a-zA-Z0-9._-]{3,40}$/.test(who)) return setError("Tên đăng nhập gồm 3–40 ký tự: chữ không dấu, số, dấu chấm, gạch.");
+    if (creating ? !/^\d{6,12}$/.test(pin) : !pin) return setError(creating ? "Mã PIN gồm 6–12 chữ số." : "Ba mẹ nhập mã PIN nhé.");
     setError("");
-    const failed = creating ? await register(name, pin, family) : await login(name, pin);
-    if (failed) { setError(failed); return; }
+    const failed = creating ? await register(who, pin, "Nhà mình") : await login(who, pin);
+    if (failed) { setError(failed); setPin(""); return; }
+    rememberLogin(who);
     router.replace(creating ? "/phu-huynh/bat-dau" : "/phu-huynh");
   }
 
   return (
-    <main className={`stack ${styles.login}`} id="noi-dung">
-      <div className={a.loginHead}>
-        <Lac pose="welcome" size={88} />
-        <h1>{creating ? "Tạo tài khoản" : "Ba mẹ đăng nhập"}</h1>
-      </div>
-      {authNotice && <p className="note" role="status">{authNotice}</p>}
-      {auth.status === "changed" && <p className="note" role="status">{auth.storage ? "Trình duyệt chặn lưu tạm. Nhập lại PIN để vào." : auth.fresh ? "Tab mới. Nhập PIN một lần để vào." : "Phiên trên máy này vừa thay đổi. Nhập lại PIN để vào."}</p>}
-      <div className={a.seg} role="group" aria-label="Đăng nhập hoặc tạo mới">
-        <button type="button" aria-pressed={!creating} onClick={() => { setTab("vao"); setError(""); }}>Đăng nhập</button>
-        <button type="button" aria-pressed={creating} onClick={() => { setTab("moi"); setError(""); }}>Tạo mới</button>
-      </div>
-      <form className="stack" onSubmit={submit} noValidate>
-        <label className={a.field}>
-          <span className={a.fieldIcon}><Icon name="user" size={22} />Tên đăng nhập</span>
-          <input className="input" autoComplete="username" autoCapitalize="none" value={name} maxLength={40} onChange={(e) => { setName(e.target.value); setError(""); }} />
-        </label>
-        <div className={a.field}>
-          <div className={a.fieldIcon}>
-            <label htmlFor="ph-pin" className={a.fieldIcon}><Icon name="lock" size={22} />Mã PIN</label>
-            {creating && <InfoButton title="Mã PIN"><p>6–12 chữ số. PIN chỉ để mở khu ba mẹ trên máy này. Đừng dùng mật khẩu thật ở nơi khác.</p></InfoButton>}
-          </div>
-          <input id="ph-pin" className={`input ${a.pinBox}`} type="password" inputMode="numeric" autoComplete={creating ? "new-password" : "current-password"} maxLength={12}
-            value={pin} onChange={(e) => { setPin(e.target.value.replace(/\D/g, "")); setError(""); }} />
-        </div>
-        {creating && (
-          <label className={a.field}>
-            <span className={a.fieldIcon}><Icon name="family" size={22} />Tên gia đình</span>
-            <input className="input" value={family} maxLength={60} placeholder="Nhà Mai" onChange={(e) => { setFamily(e.target.value); setError(""); }} />
+    <AuthStage mood={mood}>
+      <h1>{creating ? "Ba mẹ tạo tài khoản" : "Ba mẹ nhập PIN"}</h1>
+      {authNotice && <p className={m.warn} role="status">{authNotice}</p>}
+      <form className={m.form} onSubmit={submit} noValidate>
+        {pinOnly ? <p className={m.who} data-user-text="">{known}</p> : (
+          <label>Tên đăng nhập
+            <input className={m.input} autoComplete="username" autoCapitalize="none" value={name} maxLength={40} onChange={(e) => { setName(e.target.value); setError(""); }} />
           </label>
         )}
-        {error && <p className="error" role="alert">{error}</p>}
-        <button type="submit" className={`btn primary ${a.cta}`} disabled={busy}>{busy ? "Đang kiểm tra…" : creating ? "Tạo tài khoản" : "Đăng nhập"}</button>
-      </form>
-      <Link href="/" className="btn ghost">Màn của con</Link>
-    </main>
-  );
-}
-
-function DemoLogin() {
-  const router = useRouter();
-  const { unlock } = useParentSession();
-  const [code, setCode] = useState("");
-  const [error, setError] = useState("");
-  return (
-    <main className={`stack ${styles.login}`} id="noi-dung">
-      <div className={a.loginHead}><Lac pose="welcome" size={88} /><h1>Khu ba mẹ</h1></div>
-      <p className="note">Demo. Mã thử: <strong>{DEMO_CODE}</strong></p>
-      <form className="stack" onSubmit={(e) => {
-        e.preventDefault();
-        if (code.trim() !== DEMO_CODE) return setError(`Mã chưa đúng. Mã thử là ${DEMO_CODE}.`);
-        unlock();
-        router.replace("/phu-huynh");
-      }}>
-        <label className={a.field}>
-          <span className={a.fieldIcon}><Icon name="lock" size={22} />Mã</span>
-          <input className={`input ${a.pinBox}`} inputMode="numeric" autoComplete="off" maxLength={4} value={code}
-            aria-invalid={!!error} onChange={(e) => { setCode(e.target.value); setError(""); }} />
+        <label>{creating ? "Mã PIN, 6 số trở lên" : "Mã PIN"}
+          <input className={`${m.input} ${m.pin}`} type="password" inputMode="numeric" autoComplete={creating ? "new-password" : "current-password"} maxLength={12} value={pin} autoFocus={pinOnly}
+            onChange={(e) => { setPin(e.target.value.replace(/\D/g, "")); setError(""); }} />
         </label>
         {error && <p className="error" role="alert">{error}</p>}
-        <button type="submit" className={`btn primary ${a.cta}`}>Mở</button>
+        <button type="submit" className={m.primary} disabled={busy}>{busy ? "Đang kiểm tra…" : creating ? "Tạo tài khoản" : "Vào"}</button>
       </form>
-      <Link href="/" className="btn ghost">Màn của con</Link>
-    </main>
+      {pinOnly && <button type="button" className={m.link} onClick={() => { setKnown(""); setError(""); }}>Tài khoản khác</button>}
+      {!pinOnly && <button type="button" className={m.link} onClick={() => { setCreating(!creating); setError(""); setPin(""); }}>{creating ? "Đã có tài khoản" : "Tạo tài khoản mới"}</button>}
+      <Link href="/" className={m.link}>Màn của con</Link>
+    </AuthStage>
   );
 }

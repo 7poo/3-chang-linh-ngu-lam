@@ -1,0 +1,26 @@
+.stage { position: relative; isolation: isolate; min-height: 100dvh; width: 100%; display: grid; grid-template-columns: 1fr minmax(400px, 520px); gap: 24px; padding: 24px clamp(16px, 7vw, 120px) 24px clamp(16px, 4vw, 64px); }
+.side { position: sticky; top: 24px; z-index: 1; height: calc(100dvh - 48px); display: flex; align-items: flex-end; justify-content: center; pointer-events: none; }
+.lac { width: min(100%, 540px); max-height: 86%; object-fit: contain; object-position: bottom; filter: drop-shadow(0 12px 0 rgba(58, 29, 18, .18)); transform-origin: 50% 100%; animation: pop .45s cubic-bezier(.2, 1.5, .4, 1) both, breathe 3.2s .45s ease-in-out infinite; }
+.lac[data-mood="think"] { rotate: -5deg; }
+.lac[data-mood="oops"] { animation: shake .5s ease-in-out both; }
+.lac[data-mood="yay"] { animation: hop .9s ease-in-out infinite; }
+.main { position: relative; z-index: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; }
+.card { width: 100%; padding: 28px 28px 24px; border: 3px solid #33170d; border-radius: 34px; background: #fffaf0; box-shadow: 0 12px 0 rgba(58, 29, 18, .2); display: flex; flex-direction: column; align-items: stretch; gap: 12px; text-align: center; }
+.card :global(h1) { font-family: Cambria, "Noto Serif", "Palatino Linotype", Georgia, serif; font-size: clamp(1.6rem, 1.2rem + 1.4vw, 2.3rem); line-height: 1.2; color: #33170d; }
+.card :global(.gate) { max-width: none; min-height: 0; padding: 0; gap: 12px; align-items: stretch; }
+@keyframes pop { from { transform: scale(.85); opacity: .3; } to { transform: scale(1); opacity: 1; } }
+@keyframes breathe { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(.99, 1.022) rotate(-.8deg); } }
+@keyframes shake { 0%, 100% { translate: 0; } 20% { translate: -12px; } 40% { translate: 12px; } 60% { translate: -8px; } 80% { translate: 8px; } }
+@keyframes hop { 0%, 100% { translate: 0 0; } 45% { translate: 0 -26px; } }
+@media (max-width: 860px), (orientation: portrait) {
+  .stage { display: flex; flex-direction: column; gap: 0; padding: 10px 12px calc(14px + env(safe-area-inset-bottom)); }
+  .side { position: relative; top: 0; flex: 1 0 150px; height: auto; max-height: 340px; min-height: 150px; margin-bottom: -18px; }
+  .lac { position: absolute; bottom: 0; height: 100%; max-height: none; width: auto; max-width: 90%; }
+  .main { flex: none; z-index: 2; }
+  .card { max-width: 520px; margin: 0 auto; padding: 18px 16px 16px; border-radius: 28px; }
+}
+@media (prefers-reduced-motion: reduce) { .lac, .lac[data-mood] { animation: none; } }
+.card :global(.gate .btn) { border-color: #33170d; color: #33170d; }
+.card :global(.gate .btn.ghost) { border-color: transparent; }
+.card :global(.gate .btn.primary) { background: #c8261b; border-color: #33170d; color: #fff; box-shadow: 0 4px 0 #33170d; }
+.card :global(.gate .btn.ghost) { background: transparent; text-decoration: underline; }

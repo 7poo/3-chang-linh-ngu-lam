@@ -174,5 +174,47 @@ export const MIGRATIONS: MigrationFile[] = [
     "name": "991_tutor_ai.sql",
     "sql": "-- docs/36 mục 9: gửi câu hỏi bài và ảnh đề tới công ty AI là mục đích MỚI `tutor_ai`, mặc định TẮT; đồng ý cũ không bao phủ.\n-- Như 980: SQLite không sửa được CHECK nên dựng lại consents (không bảng nào tham chiếu tới nó).\nCREATE TABLE consents_new (\n  child_id   TEXT NOT NULL REFERENCES children(id) ON DELETE CASCADE,\n  purpose    TEXT NOT NULL CHECK (purpose IN ('guidance','photo','learning_profile','growth_journal','companion','companion_ai','tutor_ai')),\n  granted    INTEGER NOT NULL DEFAULT 0,\n  version    INTEGER NOT NULL DEFAULT 1,\n  updated_at INTEGER NOT NULL,\n  updated_by TEXT NOT NULL,\n  PRIMARY KEY (child_id, purpose)\n);\nINSERT INTO consents_new (child_id, purpose, granted, version, updated_at, updated_by)\n  SELECT child_id, purpose, granted, version, updated_at, updated_by FROM consents;\nDROP TABLE consents;\nALTER TABLE consents_new RENAME TO consents;\nINSERT INTO consents (child_id, purpose, granted, version, updated_at, updated_by)\n  SELECT id, 'tutor_ai', 0, 1, created_at, 'system' FROM children;\n",
     "checksum": "71fafe2e97a8f83e69725abcf2307afca8beb93c4b5ecd0bb4883185ca90332e"
+  },
+  {
+    "version": 992,
+    "name": "992_lac_games.sql",
+    "sql": "-- docs/38: trò chơi bé tự dựng ở Xưởng. Thuộc quyền companion: thu hồi, \"Quên hết\" và xóa hồ sơ đều xóa (server/companion/purge.ts).\n-- Chỉ lưu GameSpec và SVG đã làm sạch lại ở máy chủ. Không lưu lời bé nói. Tối đa 12 trò mỗi bé (mã bỏ trò cũ nhất).\nCREATE TABLE lac_games (\n  id         TEXT NOT NULL PRIMARY KEY,\n  family_id  TEXT NOT NULL REFERENCES families(id) ON DELETE CASCADE,\n  child_id   TEXT NOT NULL REFERENCES children(id) ON DELETE CASCADE,\n  spec       TEXT NOT NULL CHECK (length(spec) <= 8000),\n  sprites    TEXT NOT NULL CHECK (length(sprites) <= 220000),\n  best       INTEGER NOT NULL CHECK (best >= 0 AND best <= 1000000),\n  plays      INTEGER NOT NULL CHECK (plays >= 0),\n  updated_at INTEGER NOT NULL\n);\nCREATE INDEX lac_games_child ON lac_games (child_id, updated_at);\n\nCREATE TRIGGER lac_games_family BEFORE INSERT ON lac_games\nWHEN NOT EXISTS (SELECT 1 FROM children WHERE id = NEW.child_id AND family_id = NEW.family_id)\nBEGIN SELECT RAISE(ABORT, 'child_family_mismatch'); END;\nCREATE TRIGGER lac_games_owner BEFORE UPDATE OF family_id, child_id ON lac_games\nBEGIN SELECT RAISE(ABORT, 'child_family_mismatch'); END;\n",
+    "checksum": "d8219c276c36469980cfb09aa8125d24f84f919cf94189629c268ab1c99c18ae"
+  },
+  {
+    "version": 993,
+    "name": "993_lac_activity.sql",
+    "sql": "-- docs/39: \"Hành trình\" tự đầy lên từ việc con làm với Lạc. Thuộc quyền growth_journal: thu hồi, xóa hồ sơ và xóa nhà đều xóa\n-- (server/journal/purge.ts, ON DELETE CASCADE). KHÔNG có cột nào chứa câu con nói hay đề con gõ: nhãn do mã soạn hoặc lấy từ kho đã duyệt.\nCREATE TABLE lac_activity (\n  id         TEXT NOT NULL PRIMARY KEY,\n  family_id  TEXT NOT NULL REFERENCES families(id) ON DELETE CASCADE,\n  child_id   TEXT NOT NULL REFERENCES children(id) ON DELETE CASCADE,\n  kind       TEXT NOT NULL CHECK (kind IN ('hoi','bai','tro','van','de')),\n  skill      TEXT CHECK (skill IS NULL OR length(skill) <= 40),\n  field      TEXT CHECK (field IS NULL OR length(field) <= 40),\n  label      TEXT NOT NULL CHECK (length(label) <= 120),\n  ok         INTEGER CHECK (ok IS NULL OR ok IN (0,1)),\n  alone      INTEGER CHECK (alone IS NULL OR alone IN (0,1)),\n  level      INTEGER CHECK (level IS NULL OR (level >= 1 AND level <= 5)),\n  ref        TEXT CHECK (ref IS NULL OR length(ref) <= 80),\n  dedupe     TEXT NOT NULL CHECK (length(dedupe) <= 160),\n  day        TEXT NOT NULL CHECK (day GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'),\n  at         INTEGER NOT NULL,\n  UNIQUE (child_id, dedupe)\n);\nCREATE INDEX lac_activity_child_day ON lac_activity (child_id, day);\n\nCREATE TRIGGER lac_activity_family BEFORE INSERT ON lac_activity\nWHEN NOT EXISTS (SELECT 1 FROM children WHERE id = NEW.child_id AND family_id = NEW.family_id)\nBEGIN SELECT RAISE(ABORT, 'child_family_mismatch'); END;\nCREATE TRIGGER lac_activity_owner BEFORE UPDATE OF family_id, child_id ON lac_activity\nBEGIN SELECT RAISE(ABORT, 'child_family_mismatch'); END;\n",
+    "checksum": "64f9810251361c9ab24e189b1ca5ea1f0f3e5ebef4e12b49dd79090439601290"
+  },
+  {
+    "version": 994,
+    "name": "994_lac_activity_variant.sql",
+    "sql": "-- docs/39 (sau phản biện): dấu vân của đề hay bàn chơi (băm số/hạt giống, không phải nội dung) để làm lại cùng đề chỉ tính một lần.\nALTER TABLE lac_activity ADD COLUMN variant TEXT CHECK (variant IS NULL OR length(variant) <= 32);\n",
+    "checksum": "94af9d8215e7008d2746495c56b595a7788e494cb3578abafc244f6f7f9ff4dd"
+  },
+  {
+    "version": 995,
+    "name": "995_lac_play.sql",
+    "sql": "-- docs/39 \"Đợt sửa sau khi dùng thử\": mã ván do máy chủ cấp lúc bắt đầu, và số lỗi của ván.\n-- Mã ván chỉ giữ loại nghĩ, số câu đố, giờ bắt đầu; không có chữ nào của con. Thuộc quyền growth_journal như lac_activity.\nALTER TABLE lac_activity ADD COLUMN errors INTEGER CHECK (errors IS NULL OR errors >= 0);\n\nCREATE TABLE lac_play (\n  id         TEXT NOT NULL PRIMARY KEY,\n  family_id  TEXT NOT NULL REFERENCES families(id) ON DELETE CASCADE,\n  child_id   TEXT NOT NULL REFERENCES children(id) ON DELETE CASCADE,\n  key        TEXT NOT NULL CHECK (length(key) <= 160),\n  game_id    TEXT CHECK (game_id IS NULL OR length(game_id) <= 80),\n  brain      TEXT NOT NULL CHECK (length(brain) <= 40),\n  level      INTEGER NOT NULL CHECK (level >= 1 AND level <= 5),\n  puzzles    INTEGER,\n  at         INTEGER NOT NULL,\n  UNIQUE (child_id, key)\n);\nCREATE TRIGGER lac_play_family BEFORE INSERT ON lac_play\nWHEN NOT EXISTS (SELECT 1 FROM children WHERE id = NEW.child_id AND family_id = NEW.family_id)\nBEGIN SELECT RAISE(ABORT, 'child_family_mismatch'); END;\nCREATE TRIGGER lac_play_owner BEFORE UPDATE OF family_id, child_id ON lac_play\nBEGIN SELECT RAISE(ABORT, 'child_family_mismatch'); END;\n",
+    "checksum": "da71ddf289f1890b78ab8f672a09ef35fb230c2091bdbd3001ea8584acf9da6a"
+  },
+  {
+    "version": 996,
+    "name": "996_study_time.sql",
+    "sql": "-- Thời gian học ước lượng, không chứa nội dung bài hoặc lời trẻ.\nCREATE TABLE lac_study_time (\n  id TEXT PRIMARY KEY,\n  family_id TEXT NOT NULL REFERENCES families(id) ON DELETE CASCADE,\n  child_id TEXT NOT NULL REFERENCES children(id) ON DELETE CASCADE,\n  day TEXT NOT NULL,\n  seconds INTEGER NOT NULL CHECK (seconds BETWEEN 1 AND 15),\n  at INTEGER NOT NULL\n);\nCREATE INDEX lac_study_time_day ON lac_study_time(child_id, day);\nCREATE TRIGGER lac_study_time_family BEFORE INSERT ON lac_study_time\nWHEN NOT EXISTS (SELECT 1 FROM children WHERE id = NEW.child_id AND family_id = NEW.family_id)\nBEGIN SELECT RAISE(ABORT, 'child_family_mismatch'); END;\nCREATE TRIGGER lac_study_time_owner BEFORE UPDATE OF family_id, child_id ON lac_study_time\nBEGIN SELECT RAISE(ABORT, 'child_family_mismatch'); END;\n",
+    "checksum": "3322da0eab8e5f2d724bf300a2bea0ce47588b73defbdb2e1c4264c47eeedb6f"
+  },
+  {
+    "version": 997,
+    "name": "997_private_diary.sql",
+    "sql": "CREATE TABLE private_diary_entries (\n  id TEXT PRIMARY KEY,\n  family_id TEXT NOT NULL REFERENCES families(id) ON DELETE CASCADE,\n  child_id TEXT NOT NULL REFERENCES children(id) ON DELETE CASCADE,\n  text TEXT NOT NULL,\n  created_at INTEGER NOT NULL,\n  expires_at INTEGER NOT NULL\n);\nCREATE INDEX idx_private_diary_child ON private_diary_entries(family_id, child_id, created_at);\nCREATE INDEX idx_private_diary_expiry ON private_diary_entries(expires_at);\n",
+    "checksum": "8d22b4b2f4eacd634a4147165f99ca680021b9587084b9d450621037a390e098"
+  },
+  {
+    "version": 998,
+    "name": "998_diary_page.sql",
+    "sql": "-- docs/40: trang nhật ký có gợi ý đã chọn và nét vẽ (JSON). Cùng luật cất riêng và 30 ngày như chữ.\nALTER TABLE private_diary_entries ADD COLUMN prompt TEXT;\nALTER TABLE private_diary_entries ADD COLUMN strokes TEXT;\n",
+    "checksum": "781f009c5e4d34b1cfcff14eab11f1abaa28c690282f25af90928ca2a2d7f635"
   }
 ];

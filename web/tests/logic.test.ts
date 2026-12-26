@@ -122,19 +122,3 @@ test("Lớp dữ liệu sessionStorage: lưu/đọc, thiếu trường thì lấ
   await client.saveGuide(null);
   assert.equal(st.getItem(GUIDE_KEY), null);
 });
-
-test("readerReady: demo luôn sẵn sàng, api chỉ khi bật NEXT_PUBLIC_LAC_READER=1", async () => {
-  const { readerReady } = await import("../lib/reader.ts");
-  const old = process.env.NEXT_PUBLIC_LAC_READER;
-  try {
-    delete process.env.NEXT_PUBLIC_LAC_READER;
-    assert.equal(readerReady("demo"), true);
-    assert.equal(readerReady("api"), false);
-    process.env.NEXT_PUBLIC_LAC_READER = "0";
-    assert.equal(readerReady("api"), false);
-    process.env.NEXT_PUBLIC_LAC_READER = "1";
-    assert.equal(readerReady("api"), true);
-  } finally {
-    if (old === undefined) delete process.env.NEXT_PUBLIC_LAC_READER; else process.env.NEXT_PUBLIC_LAC_READER = old;
-  }
-});

@@ -1,55 +1,8 @@
 "use client";
 import { useEffect, useState } from "react";
 import { Icon } from "@/components/Icon";
-import { useStore } from "@/lib/store";
-import { isLocalHost, savedWay, type Way } from "@/lib/onboarding";
+import { isLocalHost } from "@/lib/onboarding";
 import a from "../phA.module.css";
-
-/** Hai thẻ có hình: Dùng chung / Máy riêng. Dùng ở bước thiết bị của thiết lập và ở trang Giao máy. Chọn không tự chuyển vai. */
-export function DeviceWayCards({ choice, onChoose, titles, texts }: { choice: Way | null; onChoose(w: Way): void; titles?: Record<Way, string>; texts?: Record<Way, string> }) {
-  const t = titles ?? { chung: "Dùng chung", rieng: "Máy riêng" };
-  const x = texts ?? { chung: "Trở lại bằng PIN", rieng: "Tài khoản riêng" };
-  const options: { w: Way; art: string }[] = [
-    { w: "chung", art: "/illustrations/shared-device.svg" },
-    { w: "rieng", art: "/illustrations/private-device.svg" },
-  ];
-  return (
-    <fieldset className={a.waysRadio}>
-      <legend className="sr-only">Cách cho con dùng Lạc</legend>
-      {options.map((o) => (
-        <label key={o.w} className={a.wayCard}>
-          <input type="radio" name="cach" value={o.w} checked={choice === o.w} onChange={() => onChoose(o.w)} />
-          <span className={a.wayArt}><img src={o.art} alt="" width={80} height={80} /></span>
-          <span className={a.wayText}><strong>{t[o.w]}</strong><span>{x[o.w]}</span></span>
-          <span className={a.radioMark} aria-hidden="true">{choice === o.w ? <Icon name="check" size={16} strokeWidth={3} /> : null}</span>
-        </label>
-      ))}
-    </fieldset>
-  );
-}
-
-/**
- * Máy của bé ở đâu: "rieng" nếu bé đã có tài khoản (máy chủ biết), "chung" nếu ba mẹ đã chọn dùng chung trên máy này, null nếu chưa thiết lập.
- * `error`: không tải được tài khoản (khác với "chưa có tài khoản"): đừng hướng dẫn tạo lại; hiện thông báo và cho thử lại bằng `retry`.
- */
-export function useDeviceWay(childId: string | null | undefined): { way: Way | null; loaded: boolean; account: boolean; error: boolean; retry(): void } {
-  const { api, mode } = useStore();
-  const [state, setState] = useState<{ id: string | null; way: Way | null; loaded: boolean; account: boolean; error: boolean }>({ id: null, way: null, loaded: false, account: false, error: false });
-  const [tries, setTries] = useState(0);
-  useEffect(() => {
-    let alive = true;
-    if (!childId || mode === "demo") { setState({ id: childId ?? null, way: null, loaded: true, account: false, error: false }); return; }
-    setState({ id: childId, way: null, loaded: false, account: false, error: false });
-    api.childAccount(childId).then(
-      (s) => { if (alive) setState({ id: childId, way: savedWay(childId) ?? (s.exists ? "rieng" : null), loaded: true, account: s.exists, error: false }); },
-      () => { if (alive) setState({ id: childId, way: savedWay(childId), loaded: true, account: false, error: true }); },
-    );
-    return () => { alive = false; };
-  }, [api, childId, mode, tries]);
-  const retry = () => setTries((n) => n + 1);
-  return state.id === (childId ?? null) ? { way: state.way, loaded: state.loaded, account: state.account, error: state.error, retry } : { way: null, loaded: false, account: false, error: false, retry };
-}
-
 
 /** Hướng dẫn máy riêng: địa chỉ đầy đủ, dễ sao chép, và ba bước. Không dùng đường dẫn kỹ thuật trần. */
 export function DeviceGuide({ name }: { name: string }) {

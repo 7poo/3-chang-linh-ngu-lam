@@ -1,0 +1,2 @@
+.gameFace { display: grid; place-items: center; flex: none; overflow: hidden; border: 2.5px solid #33170d; border-radius: 30%; }
+.gameFace img { width: 86%; height: 86%; object-fit: contain; }

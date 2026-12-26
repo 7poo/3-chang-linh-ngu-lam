@@ -2,7 +2,7 @@
 // Trường không dùng thì để chuỗi rỗng hoặc mảng rỗng.
 export const BOARD_KINDS = ["bars", "shape", "line", "places", "fraction", "items", "sentence", "flow", "table"] as const;
 export const SUBJECTS = ["toan", "tieng-viet", "khoa-hoc", "su-dia", "tieng-anh", "khac"] as const;
-export const REASONS = ["unsafe", "not_school", "unclear", "need_picture"] as const;
+export const REASONS = ["unsafe", "not_school", "unclear", "need_picture", "nguy"] as const;
 
 const str = { type: "string" };
 const bool = { type: "boolean" };
@@ -40,4 +40,4 @@ export const LESSON_SCHEMA = obj({
 
 export const SOLVE_SCHEMA = obj({ solvable: bool, finals: strs });
 export const REVIEW_SCHEMA = obj({ ok: bool, doubt: bool });
-export const ASIDE_SCHEMA = obj({ on_topic: bool, lines: strs });
+export const ASIDE_SCHEMA = obj({ nguy: bool, on_topic: bool, lines: strs });

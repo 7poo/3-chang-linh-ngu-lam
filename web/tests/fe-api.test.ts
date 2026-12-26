@@ -35,7 +35,7 @@ test("friendly: thông báo có đường đi tiếp, phân biệt hết phiên,
   assert.match(friendly(new ApiError(401, "session_expired", "")), /đăng nhập lại/);
   assert.match(friendly(new ApiError(401, "session_revoked", "")), /mở lại cho con/);
   assert.match(friendly(new ApiError(409, "version_conflict", "")), /tải lại/);
-  assert.match(friendly(new ApiError(403, "purpose_denied", "")), /Hồ sơ và dữ liệu/);
+  assert.match(friendly(new ApiError(403, "purpose_denied", "")), /Cài đặt/);
   assert.match(friendly(new ApiError(0, "network", "")), /Thử lại/);
   assert.equal(friendly(new ApiError(401, "bad_credentials", "Sai tên đăng nhập hoặc PIN")), "Sai tên đăng nhập hoặc PIN");
   assert.equal(isSessionError(new ApiError(401, "bad_credentials", "")), false);

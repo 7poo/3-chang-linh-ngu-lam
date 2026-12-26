@@ -10,7 +10,7 @@ import { familyDate } from "../summary/service.ts";
 import { checkKey, validDate } from "../tasks/service.ts";
 import { hasDangerWords, isAspect, isMood, isParentReply, isTopic, MARKERS, TEXT_MAX, VISIBILITIES, type Aspect, type EntryKind, type Marker, type Mood, type ParentReply, type Visibility } from "../../lib/growth-catalog.ts";
 import { addDays, buildEvents, byTime, yearView, type EntryInput, type JourneyEvent, type LessonInput, type MineEntry, type Support, type TaskInput, type YearView } from "../../lib/growth.ts";
-import { outcomeOf } from "../../lib/journey.ts";
+import type { ProfileHistory } from "../../lib/api.ts";
 
 export const MAX_RANGE = 366;
 export const WRITE_LIMIT = 60;
@@ -242,6 +242,13 @@ function taskInputs(db: Db, familyId: string, childId: string, from: string, to:
   return rows.map((r) => ({ id: r.id, title: r.title, kind: r.kind, category: r.category, subject: r.subject, liked: journal && r.liked_at !== null, date: familyDate(r.at), time: hhmm(r.at) }));
 }
 
+/** Kết quả một bước Hỏi bài: tự làm = đúng ngay lần đầu không gợi ý; không đoán khi thiếu dữ liệu. */
+function outcomeOf(h: Pick<ProfileHistory, "first_try" | "after_help" | "support_level">): Support {
+  if (h.first_try === "correct" && h.support_level === "none") return "independent";
+  if (h.after_help === "correct" || h.first_try === "correct") return "supported";
+  if (h.first_try === "incorrect" || h.after_help === "incorrect") return "not_yet";
+  return "unknown";
+}
 const OPS = ["ADD", "SUB", "MUL", "DIV"] as const;
 const SUPPORT_ORDER: Support[] = ["independent", "unknown", "supported", "not_yet"];
 /** Bài Toán trong phạm vi quyền learning_profile, gộp theo bài trong ngày; lấy mức cần giúp nhiều nhất. */

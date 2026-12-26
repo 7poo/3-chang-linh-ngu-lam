@@ -9,7 +9,7 @@ export const TTL_MS = 3 * 3600_000;
 export const MAX_PER_CHILD = 20;
 export const MAX_ALL = 2000;
 
-export type Entry = { state: State; familyId: string; childId: string; expiresAt: number; /** phiên Hỏi bài để ba mẹ thấy; không có nếu không phải Toán */ study?: string; ended?: boolean };
+export type Entry = { state: State; familyId: string; childId: string; expiresAt: number; /** phiên Hỏi bài để ba mẹ thấy; không có nếu không phải Toán */ study?: string; ended?: boolean; /** đề "thử số khác": chỉ một câu hỏi đáp số */ quick?: boolean };
 
 const g = globalThis as unknown as { __lacTutor?: Map<string, Entry> };
 const all = (g.__lacTutor ??= new Map<string, Entry>());

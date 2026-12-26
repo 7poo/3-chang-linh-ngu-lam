@@ -14,7 +14,6 @@ const { purgeChild } = await import("../server/tasks/purge.ts");
 const { familyDate } = await import("../server/summary/service.ts");
 const { likedCategories, lapsedSelfPick, openSelfPick, pickFour, selfPickCategory, weekEnd } = await import("../lib/self-pick.ts");
 const { PLAN_TIMES, inLog, planSentence } = await import("../lib/tasks.ts");
-const { groupTasks, groupOf } = await import("../app/(child)/viec-hom-nay/groups.ts");
 const { actionBody, toTask } = await import("../lib/api.ts");
 type Task = import("../lib/tasks.ts").Task;
 
@@ -138,18 +137,6 @@ test("tự chọn kèm thời điểm; mã lạ không tạo việc; hẹn cuố
 
 const task = (id: string, over: Partial<Task> = {}): Task =>
   ({ id, title: id, kind: "hoc", status: "assigned", needsHelp: false, paused: false, steps: [], dueDate: "2026-12-24", version: 1, feedback: [], events: [], origin: "parent", ...over });
-
-test("màn Việc: việc kế tiếp đứng đầu, còn lại theo giờ hẹn sáng tới tối, chưa hẹn ở sau", () => {
-  const list = [task("khong"), task("toi", { plan: "after_dinner" }), task("sang", { plan: "morning" }), task("chieu", { plan: "after_school" })];
-  assert.deepEqual(groupTasks(list, "2026-12-24").today.map((t) => t.id), ["sang", "chieu", "toi", "khong"]);
-  const working = [...list, task("dang", { status: "in_progress", plan: "before_bed" })];
-  assert.deepEqual(groupTasks(working, "2026-12-24").today.map((t) => t.id), ["dang", "sang", "chieu", "toi", "khong"]);
-  const weekend = task("cuoi-tuan", { origin: "child", plan: "weekend" });
-  assert.equal(groupOf(weekend, "2026-12-26"), "today");
-  assert.equal(groupOf(weekend, "2026-12-28"), null);
-  assert.equal(lapsedSelfPick(weekend, "2026-12-27"), false);
-  assert.equal(openSelfPick(weekend, "2026-12-28"), false);
-});
 
 test("loại con thích lên trước trong bốn thẻ, vẫn còn loại khác; giá trị URL lạ bị bỏ qua", () => {
   const liked = likedCategories([

@@ -1,3 +1,0 @@
-/* Phòng cần cả bề ngang của màn rộng, không bó trong cột chữ. */
-.page { width: 100%; }
-:global(.child-col):has(> .page) { max-width: 1100px; }

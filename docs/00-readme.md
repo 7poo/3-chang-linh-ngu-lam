@@ -55,12 +55,15 @@ Web hiện có giao diện dùng dữ liệu giả. B01 còn thiếu chốt nhó
 | [29 — Giao diện Hành trình lớn lên](29-giao-dien-hanh-trinh.md) | Mô tả hình thức từng màn: bản đồ năm, lịch tháng, nhật ký ngày, sáu trang mảng | Dựng giao diện theo 28 |
 | [30 — Luồng của bé](30-luong-cua-be.md) | Đánh giá luồng của bé và cách sắp xếp lại: kể chuyện, ba mẹ đáp, tự chọn việc, căn phòng của tớ | Dựng hoặc xem lại màn của bé |
 | [31 — Bảng trắng và căn cứ](31-bang-trang-va-can-cu.md) | Hỏi bài bằng bảng trắng và trò chuyện; nghiên cứu và đề xuất cho từng màn của bé | Làm Hỏi bài, hoặc chọn việc tiếp theo cho màn của bé |
-| [32 — Đơn giản hóa cho bé](32-don-gian-hoa-cho-be.md) | Vì sao bé thấy rối, nghiên cứu, app cùng loại, tám luật và thiết kế mới cho từng màn của bé | Sửa bất kỳ màn nào của bé |
-| [33 — Bạn đồng hành](33-ban-dong-hanh.md) | Vì sao trải nghiệm của bé nông, nghiên cứu app AI cho trẻ, mười kịch bản giả lập, tab Chơi với sáu hoạt động, vai trò AI và hàng rào | Làm tab Chơi, thêm kịch bản, bật AI hoặc sửa trí nhớ khi chơi |
-| [34 — Làm cùng Lạc](34-lam-cung-lac.md) | Vì sao Việc, Của tớ, Hỏi bài dở dang; nghiên cứu; mặt bàn chung; đặc tả từng khu | Sửa ba khu này |
-| [35 — Hỏi bài mọi môn](35-hoi-bai-moi-mon.md) | Đề xuất chưa duyệt: bảng từng bước, giảng lại, vẽ hình, giọng nói, điều kiện nhà cung cấp | Trước khi bật AI cho Hỏi bài |
-| [36 — Lạc giảng bài](36-lac-giang-bai.md) | Hỏi như ChatGPT, Lạc vừa nói vừa viết từng bước, hình do code vẽ; nghiên cứu, luật, chia việc | Sửa Hỏi bài |
-| [37 — Mỗi ngày một khác](37-moi-ngay-mot-khac.md) | Đề xuất chưa duyệt: vì sao app nhanh chán, bốn nguồn nội dung mới, bốn đợt làm, cách đo | Thêm nội dung hoặc sửa đạo diễn |
+| [32 — Đơn giản hóa cho bé](32-don-gian-hoa-cho-be.md) | Vì sao bé thấy rối, nghiên cứu, app cùng loại, tám luật và thiết kế mới cho từng màn của bé | Sửa bất kỳ màn nào của bé. **Phía trẻ đã thay bằng [38](38-lac-va-xuong-tro-choi.md).** |
+| [33 — Bạn đồng hành](33-ban-dong-hanh.md) | Vì sao trải nghiệm của bé nông, nghiên cứu app AI cho trẻ, mười kịch bản giả lập, tab Chơi với sáu hoạt động, vai trò AI và hàng rào | Làm tab Chơi, thêm kịch bản, bật AI hoặc sửa trí nhớ khi chơi. **Phía trẻ đã thay bằng [38](38-lac-va-xuong-tro-choi.md).** |
+| [34 — Làm cùng Lạc](34-lam-cung-lac.md) | Vì sao Việc, Của tớ, Hỏi bài dở dang; nghiên cứu; mặt bàn chung; đặc tả từng khu | Sửa ba khu này. **Phía trẻ đã thay bằng [38](38-lac-va-xuong-tro-choi.md).** |
+| [35 — Hỏi bài mọi môn](35-hoi-bai-moi-mon.md) | Đề xuất chưa duyệt: bảng từng bước, giảng lại, vẽ hình, giọng nói, điều kiện nhà cung cấp | Trước khi bật AI cho Hỏi bài. **Phía trẻ đã thay bằng [38](38-lac-va-xuong-tro-choi.md).** |
+| [36 — Lạc giảng bài](36-lac-giang-bai.md) | Hỏi như ChatGPT, Lạc vừa nói vừa viết từng bước, hình do code vẽ; nghiên cứu, luật, chia việc | Sửa Hỏi bài. **Phía trẻ đã thay bằng [38](38-lac-va-xuong-tro-choi.md).** |
+| [37 — Mỗi ngày một khác](37-moi-ngay-mot-khac.md) | Đề xuất chưa duyệt: vì sao app nhanh chán, bốn nguồn nội dung mới, bốn đợt làm, cách đo | Thêm nội dung hoặc sửa đạo diễn. **Phía trẻ đã thay bằng [38](38-lac-va-xuong-tro-choi.md).** |
+| [38 — Một màn trò chuyện và Xưởng trò chơi](38-lac-va-xuong-tro-choi.md) | Phía trẻ còn một màn Lạc và xưởng trò chơi; phía ba mẹ còn một trang chính và Cài đặt; đồng ý AI gắn với nhà cung cấp | Sửa bất kỳ màn nào hiện nay. Bản thử, chỉ dữ liệu giả |
+| [39 — Đồng hành và lớn lên](39-dong-hanh-va-lon-len.md) | Con và ba mẹ có lại nhiều trang; hôm nay làm gì, năng lực, cảm xúc, cột mốc tự ghi từ việc có thật | Sửa trang Hôm nay, Lớn lên, Hành trình, hoặc thứ gì được ghi về con. **Sửa quyết định 1 và 5 của 38.** |
+| [40 — Làm lại Hôm nay, Hành trình](40-lam-lai-hom-nay-hanh-trinh.md) | Trang ba mẹ và bé dễ nhìn hơn, Lạc dẫn làm việc nhà từng màn, trang nhật ký, nói chuyện với Lạc | Sửa các trang này hoặc giọng nói |
 | [ideal-2 — Xưởng bài giảng AI](ideal-2/00-README.md) | Đề xuất của đồng đội, chưa duyệt: nhiều agent soạn bài, giáo viên duyệt, video, hỏi đáp giọng nói | Làm màn duyệt nội dung hoặc xưởng soạn bài |
 
 **Bổ sung thiết kế ngày 19/12/2026.** Khi code phần Toán, đọc 09 và F15 ở 02 rồi dùng 17–20 theo bảng. Lần theo ca ảnh B từ 17 đến 20. Đặc tả đề xuất này chi tiết hơn [bản thử B01](../prototype/index.html), vốn chỉ lưu trong tab. Không lấy thuật toán tạm trong bản thử làm quy tắc sản phẩm.

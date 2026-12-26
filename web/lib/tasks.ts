@@ -46,6 +46,10 @@ export type Task = {
   origin?: TaskOrigin;
   /** "Làm cùng người lớn nhé": luật từ khóa trên tên và các bước, tính khi đọc, không lưu. */
   needsAdult?: boolean;
+  /** Được gửi/xem ảnh cho việc này (nhà giả đã đồng ý ảnh). */
+  canPhoto?: boolean;
+  /** Đang có ảnh con gửi để xem. */
+  hasPhoto?: boolean;
   /** Thời điểm con hẹn làm việc này (không phải hạn). */
   plan?: PlanTime | null;
   needsHelp: boolean; paused: boolean; steps: Step[]; dueDate: string;
@@ -53,6 +57,8 @@ export type Task = {
 };
 export type TaskAction =
   | { type: "assign" | "start" | "ask_help" | "resolve_help" | "pause" | "resume" | "child_report_done" | "confirm" }
+  /** Màn Lạc (docs/38): con báo đã làm xong cả việc một lần; các bước giữ nguyên, không đánh dấu hộ. */
+  | { type: "child_report_all_done" }
   | { type: "mark_step_done" | "undo_step" | "ask_hint"; stepId: string }
   | { type: "edit"; title: string; dueDate: string; stepLabels: StepInput[]; category?: TaskCategory }
   | { type: "reopen"; stepId?: string; reason?: string }
@@ -77,6 +83,8 @@ const CHILD_EVENT_LABEL: Record<string, string> = { create: "Con chọn thẻ vi
 /** Chọn hay đổi thời điểm không vào nhật ký: ba mẹ chỉ thấy kế hoạch hiện tại, không đếm số lần đổi. */
 export const inLog = (e: { type: string; actor: string }): boolean => !(e.actor === "child" && (e.type === "create" || e.type === "set_plan"));
 export const eventLabel = (e: { type: string; actor: string }): string => (e.actor === "child" ? CHILD_EVENT_LABEL[e.type] : undefined) ?? actionLabel[e.type] ?? e.type;
+
+export const WHOLE_REPORT = "báo cả việc, không đánh dấu từng bước";
 
 export type Result = { ok: true; task: Task } | { ok: false; error: string };
 
@@ -135,6 +143,11 @@ export function applyAction(task: Task, actor: Actor, action: TaskAction, now = 
       if (task.steps.some((x) => !x.done)) return fail("Còn bước chưa đánh dấu xong.");
       next = { ...task, status: "child_reported_done", needsHelp: false, paused: false };
       break;
+    case "child_report_all_done":
+      if (!need("child", "assigned", "in_progress")) return fail(invalid);
+      detail = WHOLE_REPORT;
+      next = { ...task, status: "child_reported_done", needsHelp: false, paused: false };
+      break;
     case "confirm": if (!need("parent", "child_reported_done")) return fail(invalid); next = { ...task, status: "parent_confirmed" }; break;
     case "reopen":
       if (s !== "child_reported_done") return fail(invalid);
@@ -157,7 +170,7 @@ export function applyAction(task: Task, actor: Actor, action: TaskAction, now = 
       next = { ...task, status: "cancelled", needsHelp: false, paused: false };
       break;
   }
-  return { ok: true, task: { ...next, version: task.version + 1, events: [...task.events, { at: now, actor, type: action.type, detail }] } };
+  return { ok: true, task: { ...next, version: task.version + 1, events: [...task.events, { at: now, actor, type: action.type === "child_report_all_done" ? "child_report_done" : action.type, detail }] } };
 }
 
 /** Giữ nguyên bước (gợi ý, đã xong) nếu tên không đổi; gợi ý mới (khác rỗng) thay gợi ý cũ. Bước mới nhận id không trùng. */

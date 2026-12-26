@@ -1,6 +1,6 @@
 // Cổng chữ và số dùng chung cho bài giảng, câu trả lời thêm và ảnh đề.
 import { bannedIn } from "../../../lib/companion/check.ts";
-import { guardInput } from "../../../lib/companion/guard.ts";
+import { guardInput, keepSums } from "../../../lib/companion/guard.ts";
 import { hasDangerWords } from "../../../lib/growth-catalog.ts";
 import { vnNumber } from "../../../lib/talk.ts";
 import { type Q, parseQ, q } from "../../../lib/tutor/num.ts";
@@ -22,7 +22,8 @@ export function unsafeText(s: string): string | null {
 /** Che biệt danh, email, liên kết, số điện thoại trước khi gửi đi. Số lớn viết tách nhóm (25 000 000) không phải số điện thoại. */
 export function scrub(text: string, nickname?: string | null): string {
   const kept: string[] = [];
-  const masked = text.normalize("NFC").replace(/(?<![\d+]|\d[ .])[1-9]\d{0,2}([ .])\d{3}(?:\1\d{3})*(?!\d)/g, (m) => `\ue000${String.fromCharCode(0xe100 + kept.push(m) - 1)}\ue000`);
+  const hide = (m: string) => `\ue000${String.fromCharCode(0xe100 + kept.push(m) - 1)}\ue000`;
+  const masked = keepSums(text.normalize("NFC"), hide).replace(/(?<![\d+]|\d[ .])[1-9]\d{0,2}([ .])\d{3}(?:\1\d{3})*(?!\d)/g, hide);
   return scrubForProvider(masked, nickname).replace(/\ue000(.)\ue000/gu, (_, c: string) => kept[c.charCodeAt(0) - 0xe100]);
 }
 

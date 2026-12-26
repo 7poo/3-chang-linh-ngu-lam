@@ -5,7 +5,6 @@ import { getDb, mkReq, ctx, fullSetup } from "./helpers-a.ts";
 import { bank, photos } from "../lib/math.ts";
 import { pictureOf, reply, retell } from "../server/learning/tutor.ts";
 import { resolveProblemSpec } from "../server/learning/lesson-core.ts";
-import { bits, canFindAsk, countNumbers, pieces } from "../lib/read-problem.ts";
 import { speakable, understand, vnNumber } from "../lib/talk.ts";
 
 const media = await import("../server/media/service.ts");
@@ -38,13 +37,6 @@ test("hình đúng quan hệ của đề, chỉ dùng số trong đề", () => {
   assert.deepEqual(pic("Lan có 12 bút, Mai có ít hơn Lan 5 bút. Mai có bao nhiêu bút?"), { kind: "less", base: 12, diff: 5 });
   assert.deepEqual(pic("Lan có 6 bông hoa. Số hoa của Mai gấp 3 lần số hoa của Lan. Mai có mấy bông hoa?"), { kind: "groups", groups: 3, each: 6 });
   assert.match(retell({ kind: "groups", groups: 3, each: 6 }), /3 nhóm.*6/);
-});
-test("tách đề: câu hỏi, số, đề một câu", () => {
-  const q = bank[0].question;
-  assert.deepEqual(pieces(q).map((p) => p.ask), [false, true]);
-  assert.equal(pieces(q).map((p) => p.text).join(""), q); assert.equal(bits(q).map((x) => x.text).join(""), q);
-  assert.equal(countNumbers(q), 2); assert.ok(canFindAsk(q)); assert.ok(!canFindAsk("36 : 6"));
-  assert.ok(canFindAsk("Có 24 quả cam chia đều vào 4 hộp, mỗi hộp mấy quả?"));
 });
 test("hiểu câu nói: số chữ, phép tính, còn lại là câu hỏi", () => {
   for (const [s, n] of [["mười bảy", 17], ["hai mươi tư", 24], ["hai mươi mốt", 21], ["ba mươi lăm", 35], ["một trăm linh năm", 105], ["hai trăm mười ba", 213], ["mười", 10], ["không", 0], ["một nghìn", 1000], ["17", 17]] as const) assert.equal(vnNumber(s), n, s);

@@ -44,13 +44,7 @@ async function main() {
   assertDemoAllowed();
   const db = openDb();
   migrate(db);
-  // Mặc định kèm lịch sử ~2 tuần (việc, lời nhắn, hồ sơ học tập). `npm run seed:demo -- --basic` chỉ tạo gia đình trống.
-  if (process.argv.includes("--basic")) await seedDemo(db);
-  else {
-    const { seedDemoHistory } = await import("./seed-history.ts"); // nạp muộn để tránh vòng import tĩnh
-    const s = await seedDemoHistory(db);
-    console.log(`Lịch sử demo (ngày ${s.today}): ${s.tasksTotal} việc ${JSON.stringify(s.tasksByStatus)}, ${s.feedback} lời nhắn, ${s.studySessions} phiên hỏi bài, ${s.observations} quan sát ở ${s.tracks.length} bước.`);
-  }
+  await seedDemo(db);
   console.log(`Seed demo xong trong ${resolveDbPath()}: đăng nhập ${DEMO.login} / PIN ${DEMO.pin} (dữ liệu giả); bé: ${DEMO.childLogin} / PIN ${DEMO.childPin} ở /vao.`);
   db.close();
 }

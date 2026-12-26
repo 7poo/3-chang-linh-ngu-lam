@@ -3,10 +3,6 @@
 import type { PlanTime, StepInput, Task, TaskOrigin, TaskStatus } from "./tasks.ts";
 import type { TaskCategory, TaskSuggestion } from "./task-catalog.ts";
 export type { StepInput } from "./tasks.ts";
-import type { EntryInput, JourneyEvent, MineEntry, YearView } from "./growth.ts";
-import type { Aspect, Marker, Mood, ParentReply, Visibility } from "./growth-catalog.ts";
-export type ParentNote = { text: string; aspect: Aspect; topic: string | null; marker: Marker; visibility: Visibility; happened_on: string };
-export type ChildShare = { kind: "moment"; aspect: Aspect; text: string; mood?: Mood } | { kind: "mood"; mood: Mood; text?: string } | { kind: "reflection"; happy?: string; hard?: string; try?: string };
 export type { TaskCategory, TaskSuggestion, StepDraft } from "./task-catalog.ts";
 
 export class ApiError extends Error {
@@ -25,7 +21,7 @@ export class ApiError extends Error {
 import type { ProblemGradingView } from "./grading-view.ts";
 export type { ProblemGradingView } from "./grading-view.ts";
 export type ApiConsent = { granted: boolean; version: number };
-export type ApiChild = { id: string; nickname: string; age: number; consents: Record<string, ApiConsent | undefined> };
+export type ApiChild = { id: string; nickname: string; age: number; isDemo?: boolean; consents: Record<string, ApiConsent | undefined> };
 export type ApiMe = { familyId: string; role: "parent" | "child"; childId: string | null; purposes: string[]; expiresAt: number; nickname?: string | null };
 export type ApiTask = {
   id: string; child_id: string; title: string; kind: "hoc" | "cap"; status: TaskStatus; version: number;
@@ -37,6 +33,8 @@ export type ApiTask = {
   origin?: TaskOrigin;
   plan?: PlanTime;
   needs_adult?: boolean;
+  /** Máy chủ cũ: không có. */
+  canPhoto?: boolean; hasPhoto?: boolean;
   needs_help: boolean; paused: boolean; due_date: string;
   steps: { id: string; label: string; hint: string; done: boolean }[];
   feedback: { at: string; text: string }[];
@@ -136,7 +134,7 @@ export async function endSession(fn: () => Promise<unknown>): Promise<string | n
 }
 
 export const toTask = (t: ApiTask): Task => ({
-  id: t.id, title: t.title, kind: t.kind, ...(t.category ? { category: t.category } : {}), ...(t.subject ? { subject: t.subject } : {}), ...(t.liked ? { liked: true } : {}), ...(t.plan ? { plan: t.plan } : {}), origin: t.origin ?? "parent", needsAdult: !!t.needs_adult, status: t.status, needsHelp: t.needs_help, paused: t.paused,
+  id: t.id, title: t.title, kind: t.kind, ...(t.category ? { category: t.category } : {}), ...(t.subject ? { subject: t.subject } : {}), ...(t.liked ? { liked: true } : {}), ...(t.plan ? { plan: t.plan } : {}), origin: t.origin ?? "parent", needsAdult: !!t.needs_adult, canPhoto: !!t.canPhoto, hasPhoto: !!t.hasPhoto, status: t.status, needsHelp: t.needs_help, paused: t.paused,
   steps: t.steps, dueDate: t.due_date, version: t.version, feedback: t.feedback, events: (t.events ?? []).map((e) => ({ ...e })),
 });
 
@@ -173,6 +171,11 @@ type Fetch = typeof fetch;
 const TIMEOUT_MS = 15000;
 
 /** Gọi một route. Lỗi mạng/quá giờ thành ApiError(status 0). Lỗi máy chủ giữ nguyên {code, message}. */
+type Write = { method: string; path: string; body: unknown; result: unknown };
+const watchers = new Set<(w: Write) => void>();
+/** Nghe các lần ghi đã thành công (vd màn Lạc nghe xưởng cất trò). Trả hàm thôi nghe. */
+export function watchCalls(fn: (w: Write) => void): () => void { watchers.add(fn); return () => { watchers.delete(fn); }; }
+
 export async function call<T>(method: string, path: string, body?: unknown, headers: Record<string, string> = {}, f: Fetch = fetch): Promise<T> {
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), TIMEOUT_MS);
@@ -194,6 +197,7 @@ export async function call<T>(method: string, path: string, body?: unknown, head
     const err = (data as { error?: { code?: string; message?: string; reason?: string } } | null)?.error;
     throw new ApiError(res.status, err?.code ?? "http_" + res.status, err?.message ?? "Lỗi máy chủ", typeof err?.reason === "string" ? err.reason : undefined);
   }
+  if (method !== "GET") for (const fn of watchers) fn({ method, path, body, result: data });
   return data as T;
 }
 
@@ -227,7 +231,7 @@ export function friendly(e: unknown): string {
   if (e.code === "version_conflict") return "Việc này vừa được cập nhật ở nơi khác. Mình đã tải lại bản mới nhất, bạn xem rồi làm lại nhé.";
   if (e.code === "invalid_transition") return "Việc này đã đổi trạng thái nên thao tác này không còn dùng được. Mình đã tải lại bản mới nhất.";
   if (e.code === "idempotency_conflict") return "Yêu cầu này đã dùng cho một nội dung khác. Bạn bấm lại từ đầu nhé.";
-  if (e.code === "consent_missing" || e.code === "purpose_denied") return "Ba mẹ chưa đồng ý mục này, nên chưa dùng được. Ba mẹ có thể bật trong “Hồ sơ và dữ liệu”.";
+  if (e.code === "consent_missing" || e.code === "purpose_denied") return "Ba mẹ chưa đồng ý mục này, nên chưa dùng được. Ba mẹ có thể bật trong “Cài đặt”.";
   if (e.code === "forbidden_role") return "Tài khoản hiện tại không được làm thao tác này.";
   if (e.code === "cross_origin") return "Yêu cầu bị chặn vì đến từ trang khác. Hãy mở lại ứng dụng từ địa chỉ chính.";
   if (e.code === "expired" || e.status === 410) return "Ảnh này đã hết hạn nên mình không còn giữ. Con chụp lại hoặc gõ đề nhé.";
@@ -281,11 +285,11 @@ export function createApi(f: Fetch = fetch) {
     setConsent: (childId: string, purpose: Purpose, granted: boolean) =>
       c<{ child: ApiChild }>("PUT", `/api/family/children/${encodeURIComponent(childId)}/consents`, { purpose, granted }),
     // Thu hồi/cấp đồng ý qua dịch vụ có sổ cái, audit và hủy việc nền (PATCH /api/consent/:childId). Không dùng PUT .../consents.
-    updateConsent: (childId: string, purpose: Purpose, granted: boolean) =>
+    updateConsent: (childId: string, purpose: Purpose, granted: boolean, aiProvider?: string) =>
       c<{ child_id: string; access_epoch: number; purposes: { purpose: Purpose; status: "granted" | "revoked" }[] }>(
-        "PATCH", `/api/consent/${encodeURIComponent(childId)}`, { purpose, status: granted ? "granted" : "revoked", policy_version: POLICY_VERSION }),
-    /** ai_available: máy chủ có bật AI cho khu Chơi không (để hiện công tắc companion_ai và tutor_ai). */
-    consentState: (childId: string) => c<{ ai_available?: boolean }>("GET", `/api/consent/${encodeURIComponent(childId)}`),
+        "PATCH", `/api/consent/${encodeURIComponent(childId)}`, { purpose, status: granted ? "granted" : "revoked", policy_version: POLICY_VERSION, ...(aiProvider ? { ai_provider: aiProvider } : {}) }),
+    /** Trạng thái đồng ý: máy chủ đang dùng công ty AI nào, và đồng ý nào phải hỏi lại (docs/38). */
+    consentState: (childId: string) => c<{ ai_available?: boolean; ai_provider?: "anthropic" | "deepseek" | null; purposes: { purpose: Purpose; status: "granted" | "revoked"; needs_reconfirm?: boolean }[] }>("GET", `/api/consent/${encodeURIComponent(childId)}`),
     // Xóa dữ liệu theo phạm vi. Cùng khóa gửi lại thì máy chủ trả đúng yêu cầu cũ, không tạo thêm.
     requestDeletion: (childId: string, scope: DeletionScope, key: string) =>
       withRetry(() => c<DeletionRequest>("POST", `/api/consent/${encodeURIComponent(childId)}/deletion-requests`, { scope }, { "idempotency-key": key })),
@@ -355,21 +359,7 @@ export function createApi(f: Fetch = fetch) {
     profile: (childId: string) => safe(() => c<ApiProfile>("GET", `/api/learning/${encodeURIComponent(childId)}/profile?domain=math`)),
     dispute: (observationId: string, key: string, reasonCode: string) =>
       withRetry(() => c<{ observation_id: string; status: string }>("POST", `/api/learning/observations/${encodeURIComponent(observationId)}/disputes`, { reason_code: reasonCode }, { "idempotency-key": key })),
-    // ---- Hành trình lớn lên (docs/28). Giao diện dùng useStore().journal thay vì gọi trực tiếp. ----
-    journalRange: (childId: string, from: string, to: string) =>
-      safe(() => c<{ journal: boolean; learning: boolean; events: JourneyEvent[] }>("GET", `/api/journal/${encodeURIComponent(childId)}?from=${from}&to=${to}`)),
-    journalYear: (childId: string, year: number, aspect?: string) =>
-      safe(() => c<YearView & { journal: boolean; learning: boolean; timeline: JourneyEvent[] }>("GET", `/api/journal/${encodeURIComponent(childId)}/year?year=${year}${aspect ? `&aspect=${aspect}` : ""}`)),
-    journalCreate: (childId: string, key: string, b: ParentNote) =>
-      withRetry(() => c<{ entry: EntryInput }>("POST", `/api/journal/${encodeURIComponent(childId)}`, b, { "idempotency-key": key })),
-    journalUpdate: (id: string, b: ParentNote) => c<{ entry: EntryInput }>("PATCH", `/api/journal/entries/${encodeURIComponent(id)}`, b),
-    journalDelete: (id: string) => c<{ deleted: boolean }>("DELETE", `/api/journal/entries/${encodeURIComponent(id)}`),
-    journalMine: () => safe(() => c<{ entries: MineEntry[]; hasNewMail: boolean }>("GET", "/api/journal/mine")),
-    journalSeen: () => withRetry(() => c<{ seen: boolean }>("POST", "/api/journal/mine/seen", {})),
-    journalReply: (id: string, reply: ParentReply | null) => withRetry(() => c<{ entry: EntryInput }>("PUT", `/api/journal/entries/${encodeURIComponent(id)}/reply`, { reply })),
     selfPickTask: (key: string, templateId: string, plan?: string | null) => withRetry(() => c<ApiTask>("POST", "/api/tasks/self", { template_id: templateId, ...(plan ? { plan } : {}) }, { "idempotency-key": key })),
-    journalShare: (key: string, b: ChildShare) => withRetry(() => c<{ entry: EntryInput; safety: boolean }>("POST", "/api/journal/mine", b, { "idempotency-key": key })),
-    likeTask: (id: string, liked: boolean) => c<{ liked: boolean }>("PUT", `/api/tasks/${encodeURIComponent(id)}/like`, { liked }),
     summary: (childId: string, date: string) => safe(() => c<ApiSummary>("GET", `/api/summary/${encodeURIComponent(childId)}?date=${date}`)),
   };
 }

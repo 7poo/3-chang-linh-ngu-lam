@@ -11,17 +11,18 @@ import { assertSessionLive } from "../auth/guard.ts";
 import { applyAction, bagSteps, isPlanTime, stepsFromLabels, type Actor, type PlanTime, type StepInput, type Task, type TaskAction, type TaskOrigin, type TaskStatus } from "../../lib/tasks.ts";
 import { pickUntil, selfPickCard, SELF_PICK_MAX } from "../../lib/self-pick.ts";
 import { taskNeedsAdult } from "../../lib/task-templates.ts";
+import { photoFlags, removeTaskPhoto } from "./task-photo.ts";
 import { familyDate } from "../summary/service.ts";
 import { isSubject } from "../../lib/growth-catalog.ts";
 import { CATEGORY_INFO, categoryOf, SUGGEST_LIMITS, type TaskCategory } from "../../lib/task-catalog.ts";
 
 export type ApiAction =
-  | "assign" | "start" | "pause" | "resume" | "request_help" | "resolve_help" | "child_report_done"
+  | "assign" | "start" | "pause" | "resume" | "request_help" | "resolve_help" | "child_report_done" | "child_report_all_done"
   | "parent_confirm" | "reopen" | "reopen_confirmed" | "cancel" | "mark_step_done" | "undo_step" | "ask_hint" | "set_plan";
 
 const PARENT_ACTIONS = new Set<ApiAction>(["assign", "parent_confirm", "reopen", "reopen_confirmed", "cancel"]);
 // Trẻ có thể mở lại việc mình đã báo xong (luật applyAction: chỉ từ child_reported_done); không bao giờ tự xác nhận.
-const CHILD_ACTIONS = new Set<ApiAction>(["reopen", "start", "pause", "resume", "request_help", "resolve_help", "child_report_done", "mark_step_done", "undo_step", "ask_hint",
+const CHILD_ACTIONS = new Set<ApiAction>(["reopen", "start", "pause", "resume", "request_help", "resolve_help", "child_report_done", "child_report_all_done", "mark_step_done", "undo_step", "ask_hint",
   "cancel", // chỉ việc con tự chọn; kiểm lại theo origin ở performAction và applyAction
   "set_plan",
 ]);
@@ -46,6 +47,8 @@ export interface ApiTask {
   plan?: PlanTime;
   /** Tính khi đọc bằng luật từ khóa; không lưu. */
   needs_adult: boolean;
+  /** Nhà giả đang cho gửi ảnh việc này; `hasPhoto`: đang có ảnh để xem (khỏi xin rồi nhận 404). */
+  canPhoto: boolean; hasPhoto: boolean;
   steps: { id: string; label: string; hint: string; done: boolean }[];
   feedback: { at: string; text: string }[];
   events: { at: string; actor: Actor; type: string; detail?: string }[];
@@ -87,14 +90,14 @@ function eventsOf(db: Db, taskId: string, role: Principal["role"]): ApiTask["eve
   });
 }
 
-function toApi(db: Db, r: TaskRow, role: Principal["role"]): ApiTask {
+function toApi(db: Db, r: TaskRow, p: Principal): ApiTask {
   const t = toDomain(db, r);
   const feedback = all<{ at: number; detail: string }>(db, "SELECT at, detail FROM task_events WHERE task_id = ? AND type = 'feedback' ORDER BY at, rowid", r.id).map((f) => ({ at: iso(f.at), text: f.detail }));
   const liked = r.liked_at !== null && !!get(db, "SELECT 1 AS x FROM consents WHERE child_id = ? AND purpose = 'growth_journal' AND granted = 1", r.child_id);
-  return { ...(r.subject ? { subject: r.subject } : {}), ...(r.plan ? { plan: r.plan } : {}), ...(liked ? { liked: true } : {}), id: r.id, child_id: r.child_id, title: r.title, kind: r.kind, category: categoryOf(r), origin: r.origin, needs_adult: taskNeedsAdult(r.title, t.steps), status: r.status, version: r.version, needs_help: t.needsHelp, paused: t.paused, due_date: r.due_date, steps: t.steps, feedback, events: eventsOf(db, r.id, role) };
+  return { ...(r.subject ? { subject: r.subject } : {}), ...(r.plan ? { plan: r.plan } : {}), ...(liked ? { liked: true } : {}), id: r.id, child_id: r.child_id, title: r.title, kind: r.kind, category: categoryOf(r), origin: r.origin, needs_adult: taskNeedsAdult(r.title, t.steps), status: r.status, version: r.version, needs_help: t.needsHelp, paused: t.paused, due_date: r.due_date, steps: t.steps, feedback, events: eventsOf(db, r.id, p.role), ...photoFlags(db, p, r.id, r.child_id) };
 }
 
-const fresh = (db: Db, id: string, role: Principal["role"]): ApiTask => toApi(db, get<TaskRow>(db, "SELECT id, family_id, child_id, title, kind, status, needs_help, paused, due_date, version, category, subject, liked_at, origin, plan FROM tasks WHERE id = ?", id)!, role);
+const fresh = (db: Db, id: string, p: Principal): ApiTask => toApi(db, get<TaskRow>(db, "SELECT id, family_id, child_id, title, kind, status, needs_help, paused, due_date, version, category, subject, liked_at, origin, plan FROM tasks WHERE id = ?", id)!, p);
 
 function insertEvent(db: Db, r: { id: string; family_id: string; child_id: string }, actor: Actor, type: string, detail: string | null, version: number, at: number): string {
   const id = "evt_" + randomUUID();
@@ -126,7 +129,7 @@ function idempotent(db: Db, p: Principal, key: string, childId: string, fingerpr
       const saved = JSON.parse(prev.response) as { task: ApiTask; status: number };
       // Phản hồi lưu trước migration 950 chưa có hai trường này.
       const task: ApiTask = { ...saved.task, origin: saved.task.origin ?? "parent", needs_adult: saved.task.needs_adult ?? taskNeedsAdult(saved.task.title, saved.task.steps) };
-      return { status: saved.status, task, replayed: true };
+      return { status: saved.status, task: { ...task, ...photoFlags(db, p, task.id, task.child_id) }, replayed: true }; // cờ ảnh tính lại lúc đọc
     }
     const out = fn();
     run(db, "INSERT INTO task_idempotency (family_id, key, child_id, request_hash, task_id, response, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)", p.familyId, key, childId, rh, out.task.id, JSON.stringify(out), now());
@@ -155,11 +158,11 @@ export function listTasks(db: Db, p: Principal, o: { date?: string; from?: strin
   const params: string[] = [p.familyId, from, to];
   if (p.role === "child") { sql += " AND child_id = ? AND status <> 'draft'"; params.push(p.childId!); }
   else if (o.childId) { assertChildInFamily(db, p.familyId, o.childId); sql += " AND child_id = ?"; params.push(o.childId); }
-  return all<TaskRow>(db, sql + " ORDER BY due_date, created_at, id", ...params).map((r) => toApi(db, r, p.role));
+  return all<TaskRow>(db, sql + " ORDER BY due_date, created_at, id", ...params).map((r) => toApi(db, r, p));
 }
 
 export function getTask(db: Db, p: Principal, taskId: string): ApiTask {
-  return toApi(db, loadRow(db, p, taskId), p.role);
+  return toApi(db, loadRow(db, p, taskId), p);
 }
 
 // ---- Tạo / sửa ---------------------------------------------------------------------------------------------------
@@ -208,7 +211,7 @@ export function createTask(db: Db, p: Principal, key: string, input: CreateInput
       run(db, "UPDATE tasks SET status = ?, version = ? WHERE id = ?", r.task.status, r.task.version, id);
       insertEvent(db, ref, "parent", "assign", null, r.task.version, t);
     }
-    return { task: fresh(db, id, p.role), status: 201 };
+    return { task: fresh(db, id, p), status: 201 };
   });
 }
 
@@ -225,7 +228,7 @@ export function updateTask(db: Db, p: Principal, taskId: string, o: { expectedVe
     if (!r.ok) throw failToHttp(r.error);
     if (r.task.title.length > 120 || r.task.steps.some((s) => s.label.length > 120) || !validDate(r.task.dueDate)) throw errors.unprocessable("invalid_task", "Tiêu đề, bước hoặc ngày không hợp lệ");
     persist(db, row, task, r.task, "parent", "edit", null);
-    return fresh(db, taskId, p.role);
+    return fresh(db, taskId, p);
   });
 }
 
@@ -270,7 +273,7 @@ export function createSelfTask(db: Db, p: Principal, key: unknown, templateId: u
     const ref = { id, family_id: p.familyId, child_id: childId };
     insertEvent(db, ref, "child", "create", null, 1, t);
     insertEvent(db, ref, "child", "assign", null, 2, t);
-    return { task: fresh(db, id, p.role), status: 201 };
+    return { task: fresh(db, id, p), status: 201 };
   });
 }
 
@@ -340,7 +343,8 @@ function idempotentAction(db: Db, p: Principal, taskId: string, a: ActionInput, 
     if (!r.ok) throw failToHttp(r.error);
     const ev = r.task.events[r.task.events.length - 1];
     persist(db, row, before, r.task, actor, ev.type, ev.detail ?? null);
-    return { task: fresh(db, taskId, p.role), status: 200 };
+    if (r.task.status !== "child_reported_done") removeTaskPhoto(taskId);
+    return { task: fresh(db, taskId, p), status: 200 };
   });
 }
 
@@ -357,6 +361,6 @@ export function addFeedback(db: Db, p: Principal, taskId: string, key: string, t
   return idempotent(db, p, key, probe.child_id, ["feedback", taskId, clean], () => {
     const row = loadRow(db, p, taskId);
     insertEvent(db, row, "parent", "feedback", clean, row.version, now());
-    return { task: fresh(db, taskId, p.role), status: 201 };
+    return { task: fresh(db, taskId, p), status: 201 };
   });
 }

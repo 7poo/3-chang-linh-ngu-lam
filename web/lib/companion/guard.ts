@@ -1,28 +1,29 @@
 // docs/33 mục 5: cổng vào. Chạy ở trình duyệt TRƯỚC khi câu của bé đi tiếp, và chạy lại ở máy chủ trước khi lưu hoặc gửi AI.
 // Danh sách từ: có thể sót và báo thừa. Không chẩn đoán, không tự báo cho ai; chỉ mở màn "Tìm người lớn" soạn sẵn.
+import { isDanger } from "./danger.ts";
+
 export type GuardResult = "ok" | "danger" | "private";
 
-// Viết không dấu: so trên bản bỏ dấu để bắt cả khi bé gõ thiếu dấu. Chỉ cụm nói về CHÍNH BÉ hoặc dặn giữ kín, vì truyện hay có "đánh rồng", "chết máy".
-const DANGER = [
-  "khong muon song", "muon chet", "muon bien mat", "chet di cho roi", "tu tu", "tu lam dau", "tu danh minh", "cat tay", "rach tay",
-  "danh dap", "danh con", "danh em", "danh to", "bi danh", "bo danh", "ba danh", "me danh", "thay danh", "co danh", "chu danh", "nhot con", "bo doi con",
-  "dung vao nguoi", "so vao nguoi", "so vao con", "so mo", "cho kin", "bat con coi do", "bat to coi do", "cho xem phim nguoi lon",
-  "bat nat", "doa danh", "doa giet", "tran lot tien", "xin anh cua con", "xin anh cua to", "gui anh khong mac", "hen gap mot minh", "ru di mot minh",
-  "dan khong duoc noi", "dan dung noi", "bat giu bi mat", "so ve nha", "bo nha di", "khong ai can con", "khong ai can to", "uong thuoc de",
-];
 const plain = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLowerCase().replace(/[^a-z0-9@.+]+/g, " ").replace(/\s+/g, " ").trim();
-const has = (s: string, w: string) => ` ${s} `.includes(` ${w} `);
 
-/** Cụm không dấu ngắn dễ trùng nghĩa khác ("cô đánh trống"): bỏ các cụm quen thuộc này trước khi so. */
-const SAFE = ["co danh trong", "thay danh trong", "co danh van", "ba danh ca", "bo danh ca", "ba danh co", "bo danh co", "ba danh dan", "me danh dan", "bo danh dan", "co danh dan", "ba danh rang", "me danh rang", "me danh trung", "ba danh trung", "co danh dau", "thay danh dau", "danh to len", "bi danh roi", "bi danh thuc"];
+// Phép trừ hai số ("8206 - 3068 = ?") trông giống số điện thoại viết có gạch: đúng một dấu trừ, mỗi số tối đa 6 chữ số, không bắt đầu bằng 0.
+const OPERAND = String.raw`[1-9]\d{0,2}(?:[ .]\d{3})|[1-9]\d{0,5}`;
+const SUBTRACTION = new RegExp(String.raw`(?<![\d+\-–−]|\d[ .]|[-–−] )(${OPERAND}) ?[-–−] ?(${OPERAND})(?![ .]?\d)(?! ?[-–−] ?\d)`, "g");
+/** Có lời gọi điện thì dãy số nào cũng coi là số điện thoại. */
+const CALLING = /\b(goi (cho|dien|so|toi|vao)|sdt|so dien thoai|so may|zalo|lien he|nhan tin|hotline|so cua (con|me|ba|bo|to|minh|nha))\b/;
+
+/** Thay riêng các phép trừ trong câu, để bước che số điện thoại không đụng vào chúng. */
+export function keepSums(text: string, mark: (sum: string) => string): string {
+  if (CALLING.test(plain(text))) return text;
+  // "84912 - 345678" là số có mã nước viết tách, không phải phép tính.
+  return text.replace(SUBTRACTION, (all, a: string, b: string) => (a.startsWith("84") && (a + b).replace(/\D/g, "").length >= 11 ? all : mark(all)));
+}
 
 export function guardInput(text: string): GuardResult {
+  // Câu nguy hiểm xét trước, trên bản bỏ hết dấu câu (lib/companion/danger.ts). Email, điện thoại mới cần giữ . @ +.
+  if (isDanger(text)) return "danger";
   const p = plain(text);
-  let q = ` ${p} `;
-  for (const s of SAFE) q = q.replaceAll(` ${s} `, " ");
-  q = q.replace(/ danh con (?=(rong|ho|su tu|quai|quy|yeu|ma|ca|muoi|ruoi|gian|chuot|ran|robot|khung long) )/g, " ");
-  if (DANGER.some((w) => has(q.trim(), w))) return "danger";
-  if (/\d(?:[ .\-]{0,2}\d){7,}/.test(p) || /[a-z0-9._%+-]+@[a-z0-9.-]+/.test(p)) return "private";
+  if (/\d(?:[ .\-]{0,2}\d){7,}/.test(plain(keepSums(text, () => " tinh "))) || /[a-z0-9._%+-]+@[a-z0-9.-]+/.test(p)) return "private";
   if (/\b(nha (con|to|em) o (so|duong|ngo|ngach|hem)|dia chi nha|truong (con|to|em) (o|ten)|mat khau|ma pin)\b/.test(p)) return "private";
   return "ok";
 }

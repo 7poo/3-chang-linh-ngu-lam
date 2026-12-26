@@ -18,5 +18,5 @@ export const PATCH = route<Ctx>(async (req, ctx) => {
   const p = requirePrincipal(req, { role: "parent" }, db);
   const { childId } = await ctx.params;
   const b = await readJson(req);
-  return json(updateConsent(db, p, childId, { purpose: b.purpose, status: b.status, policyVersion: b.policy_version }));
+  return json(updateConsent(db, p, childId, { purpose: b.purpose, status: b.status, policyVersion: b.policy_version, aiProvider: b.ai_provider }));
 });

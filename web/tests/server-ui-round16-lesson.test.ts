@@ -169,7 +169,7 @@ function importsOf(file: string): string[] {
     return "";
   }).filter(Boolean);
 }
-test("P1-d: mã client không import kho đầy đủ/chấm của máy chủ, trừ bản demo nạp động", () => {
+test("P1-d: mã client không import kho đầy đủ/chấm của máy chủ", () => {
   const FORBIDDEN = ["lib/math.ts", "lib/math-eval.ts", "lib/lesson-demo.ts"].map((x) => join(WEB, x).replaceAll("\\", "/"));
   const roots = [...walk(join(WEB, "app")).filter((f) => !f.replaceAll("\\", "/").includes("/app/api/")), ...walk(join(WEB, "components")), ...walk(join(WEB, "lib")).filter((f) => !/(math\.ts|math-eval\.ts|lesson-demo\.ts|curriculum\.ts)$/.test(f))];
   const bad: string[] = [];
@@ -177,11 +177,7 @@ test("P1-d: mã client không import kho đầy đủ/chấm của máy chủ, t
     if (/\/(lib\/curriculum)\.ts$/.test(f.replaceAll("\\", "/"))) continue;
     for (const imp of importsOf(f)) { const n = imp.replaceAll("\\", "/"); if (FORBIDDEN.includes(n) || n.includes("/server/")) bad.push(`${f} -> ${imp}`.replaceAll("\\", "/")); }
   }
-  // Ngoại lệ duy nhất: lib/lesson-demo.ts chỉ được nạp động ở useLesson, sau cờ build demo.
-  const allowed = bad.filter((b) => !/hoi-bai\/luyen\/useLesson\.ts -> .*lesson-demo\.ts$/.test(b));
-  assert.deepEqual(allowed, []);
-  const ul = readFileSync(join(WEB, "app/(child)/hoi-bai/luyen/useLesson.ts"), "utf8");
-  assert.match(ul, /process\.env\.NEXT_PUBLIC_LAC_MODE === "demo"\)\s*return demo\(\(await import\("@\/lib\/lesson-demo"\)\)/);
+  assert.deepEqual(bad, []);
 });
 
 // Thư mục build thực tế: LAC_DIST_DIR (nếu đặt) hoặc .next — cùng quy tắc với next.config.mjs.

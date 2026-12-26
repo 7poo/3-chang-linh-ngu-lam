@@ -3,13 +3,14 @@ import { randomUUID } from "node:crypto";
 import { all, get, run, tx, type Db } from "../db/index.ts";
 import { errors, HttpError } from "../http.ts";
 import { now } from "../clock.ts";
-import { isPurpose, PURPOSES, type Principal, type Purpose } from "../auth/principal.ts";
+import { AI_PURPOSES, isPurpose, providerTag, PURPOSES, staleConsents, type Principal, type Purpose } from "../auth/principal.ts";
 import { assertSessionLive, checkAccess } from "../auth/guard.ts";
 import { assertChildInFamily, assertChildInFamilyAny, revokeChildSessions, setConsent } from "../auth/service.ts";
 import { closeLearningGrant } from "../learning/generation.ts";
 import { residualDetailSql } from "../learning/detail-codes.ts";
 import { COMPANION_TABLES } from "../companion/purge.ts";
-import { companionAiReady } from "../companion/ai/config.ts";
+import { companionAiConfig } from "../companion/ai/config.ts";
+import { purgeTaskPhotos } from "../tasks/task-photo.ts";
 import { defaultRegistry, ModuleMissing, SCOPE_STEPS, type DeletionScope, type Registry } from "./purge.ts";
 
 export const MAX_ATTEMPTS = 5;
@@ -29,31 +30,36 @@ export function getConsentState(db: Db, p: Principal, childId: string) {
   parentOnly(p);
   assertChildInFamily(db, p.familyId, childId);
   const epoch = get<{ access_epoch: number }>(db, "SELECT access_epoch FROM children WHERE id = ?", childId)!.access_epoch;
+  const stale = new Set(staleConsents(db, childId));
   const purposes = PURPOSES.map((purpose) => {
     const l = get<{ status: string; policy_version: string; sequence: number }>(db, "SELECT status, policy_version, sequence FROM consent_ledger WHERE child_id = ? AND purpose = ? ORDER BY sequence DESC LIMIT 1", childId, purpose);
     const c = get<{ granted: number }>(db, "SELECT granted FROM consents WHERE child_id = ? AND purpose = ?", childId, purpose);
     // bảng consents là nguồn sự thật cho quyền; sổ cái là lịch sử chỉ thêm.
-    return { purpose, status: c?.granted === 1 ? "granted" : "revoked", policy_version: l?.policy_version ?? "p0.1", sequence: l?.sequence ?? 0 };
+    return { purpose, status: c?.granted === 1 ? "granted" : "revoked", policy_version: l?.policy_version ?? "p0.1", sequence: l?.sequence ?? 0, needs_reconfirm: stale.has(purpose) };
   });
-  return { child_id: childId, access_epoch: epoch, purposes, ai_available: companionAiReady() };
+  const ai = companionAiConfig();
+  return { child_id: childId, access_epoch: epoch, purposes, ai_available: ai !== null, ai_provider: ai?.provider ?? null };
 }
 
 /** Đổi đồng ý. Thu hồi: tăng access_epoch (qua setConsent của auth) nên mọi lượt/phiên đang chạy bị chặn ở lần kiểm kế tiếp, và hủy job của mục đích đó. */
-export function updateConsent(db: Db, p: Principal, childId: string, o: { purpose: unknown; status: unknown; policyVersion: unknown }) {
+export function updateConsent(db: Db, p: Principal, childId: string, o: { purpose: unknown; status: unknown; policyVersion: unknown; aiProvider?: unknown }) {
   parentOnly(p);
   if (!isPurpose(o.purpose)) throw errors.unprocessable("validation_failed", "purpose không hợp lệ");
   if (o.status !== "granted" && o.status !== "revoked") throw errors.unprocessable("validation_failed", "status không hợp lệ");
   if (typeof o.policyVersion !== "string" || !/^[\w.-]{1,32}$/.test(o.policyVersion)) throw errors.unprocessable("validation_failed", "policy_version không hợp lệ");
   const purpose: Purpose = o.purpose, granted = o.status === "granted", policy = o.policyVersion;
   assertChildInFamily(db, p.familyId, childId);
+  // docs/38: đồng ý AI ghi kèm nhà cung cấp đang dùng. Màn của ba mẹ gửi tên đã hiện; lệch (máy chủ vừa đổi) thì không ghi.
+  const tag = granted && AI_PURPOSES.includes(purpose) ? providerTag() : null;
+  if (tag && o.aiProvider !== undefined && `@${String(o.aiProvider)}` !== tag) throw errors.conflict("provider_changed", "Máy chủ vừa đổi công ty AI. Ba mẹ đọc lại rồi bật lại nhé.");
   tx(db, () => {
     assertSessionLive(db, p); // N-02: phiên có thể đã bị thu hồi từ lúc route xác thực tới lúc ghi
     assertChildInFamily(db, p.familyId, childId);
     const cur = get<{ granted: number }>(db, "SELECT granted FROM consents WHERE child_id = ? AND purpose = ?", childId, purpose);
-    if ((cur?.granted === 1) === granted) return; // không đổi: không tăng epoch, gửi lại an toàn
+    if ((cur?.granted === 1) === granted && !(tag && staleConsents(db, childId).includes(purpose))) return; // không đổi: không tăng epoch, gửi lại an toàn
     setConsent(db, p, childId, purpose, granted);
     const seq = (get<{ s: number | null }>(db, "SELECT MAX(sequence) AS s FROM consent_ledger WHERE child_id = ? AND purpose = ?", childId, purpose)?.s ?? 0) + 1;
-    run(db, "INSERT INTO consent_ledger (family_id, child_id, purpose, status, policy_version, sequence, actor_session, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", p.familyId, childId, purpose, granted ? "granted" : "revoked", policy, seq, p.sessionId, now());
+    run(db, "INSERT INTO consent_ledger (family_id, child_id, purpose, status, policy_version, sequence, actor_session, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", p.familyId, childId, purpose, granted ? "granted" : "revoked", policy + (tag ?? ""), seq, p.sessionId, now());
     if (!granted) cancelJobs(db, childId, purpose);
     audit(db, p, childId, granted ? "consent_granted" : "consent_revoked", purpose);
   });
@@ -121,6 +127,7 @@ export function createDeletionRequest(db: Db, p: Principal, childId: string, o: 
     // Chặn đọc ngay: thu hồi phiên trẻ và tăng access_epoch (code auth sẵn có), hủy job.
     revokeChildSessions(db, p.familyId, childId, "deletion_requested");
     cancelJobs(db, childId, scope === "child_all" ? undefined : scope === "media" ? "photo" : "learning_profile");
+    if (scope === "child_all" || scope === "media") purgeTaskPhotos(p.familyId, childId);
     // BL-01: xóa toàn bộ thì đánh dấu hồ sơ đang xóa ngay lúc tiếp nhận, chặn mọi phiên mới và mọi đọc/ghi sau đó.
     if (scope === "child_all") run(db, "UPDATE children SET deleting_at = COALESCE(deleting_at, ?) WHERE id = ?", t, childId);
     audit(db, p, childId, "deletion_requested", id);
@@ -240,7 +247,7 @@ const RESIDUAL_TABLES: Record<string, { table: string; col: string }[]> = {
     // R7-03: dữ liệu dẫn xuất từ media (kể cả mồ côi khi phiên nguồn đã mất) cũng phải hết trước khi báo xong
     { table: "lrn_observations", col: "child_id" }, { table: "lrn_attempts", col: "child_id" }, { table: "lrn_opportunities", col: "child_id" }, { table: "lrn_problem_versions", col: "child_id" }, { table: "lrn_snapshots", col: "child_id" }],
   context: [{ table: "declared_context", col: "child_id" }],
-  journal: [{ table: "journal_entries", col: "child_id" }, { table: "journal_idempotency", col: "child_id" },
+  journal: [{ table: "journal_entries", col: "child_id" }, { table: "private_diary_entries", col: "child_id" }, { table: "journal_idempotency", col: "child_id" }, { table: "lac_activity", col: "child_id" }, { table: "lac_play", col: "child_id" }, { table: "lac_study_time", col: "child_id" },
     ...COMPANION_TABLES.map((table) => ({ table, col: "child_id" }))],
   tasks: [{ table: "tasks", col: "child_id" }, { table: "task_events", col: "child_id" }, { table: "task_idempotency", col: "child_id" }],
   learning: [{ table: "lrn_observations", col: "child_id" }, { table: "lrn_attempts", col: "child_id" }, { table: "lrn_problem_versions", col: "child_id" }, { table: "lrn_snapshots", col: "child_id" }],

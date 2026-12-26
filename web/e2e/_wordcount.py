@@ -100,7 +100,7 @@ HEIGHT_JS = """() => {
 
 def start_server():
     db = os.path.join(tempfile.mkdtemp(prefix="lac-wc-"), "e2e.sqlite")
-    env = dict(os.environ, LAC_DB=db, LAC_SESSION_SECRET=secrets.token_hex(32))
+    env = dict(os.environ, LAC_AI_MODE="mock", LAC_DB=db, LAC_SESSION_SECRET=secrets.token_hex(32))
     env.pop("NODE_ENV", None)
     subprocess.run("node scripts/seed-demo.ts", shell=True, cwd=WEB, env=env, check=True, stdout=subprocess.DEVNULL)
     env["NODE_ENV"] = "production"

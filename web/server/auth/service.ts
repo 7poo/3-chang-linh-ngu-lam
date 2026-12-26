@@ -6,8 +6,9 @@ import { hashPin, verifyPin } from "./crypto.ts";
 import { assertSessionLive } from "./guard.ts";
 import { purgeChild as purgeJournal } from "../journal/purge.ts";
 import { purgeChild as purgeCompanion } from "../companion/purge.ts";
+import { purgeTaskPhotos } from "../tasks/task-photo.ts";
 import { closeLearningGrant, openLearningGrant } from "../learning/generation.ts";
-import { isPurpose, PURPOSES, type Principal, type Purpose } from "./principal.ts";
+import { isPurpose, PURPOSES, type Principal, type Purpose, staleConsents } from "./principal.ts";
 
 export const PARENT_TTL_MS = 12 * 3600_000;
 export const CHILD_TTL_DEFAULT_MIN = 30;
@@ -98,8 +99,10 @@ export function assertChildInFamilyAny(db: Db, familyId: string, childId: string
 }
 
 export function listChildren(db: Db, familyId: string) {
+  const isDemo = !!get<{ is_demo: number }>(db, "SELECT is_demo FROM families WHERE id = ?", familyId)?.is_demo;
   return all<{ id: string; nickname: string; age: number }>(db, "SELECT id, nickname, age FROM children WHERE family_id = ? AND deleting_at IS NULL ORDER BY created_at, id", familyId).map((c) => ({
     ...c,
+    isDemo,
     consents: Object.fromEntries(
       all<{ purpose: string; granted: number; version: number }>(db, "SELECT purpose, granted, version FROM consents WHERE child_id = ?", c.id).map((r) => [r.purpose, { granted: r.granted === 1, version: r.version }]),
     ),
@@ -118,6 +121,8 @@ export function setConsent(db: Db, p: Principal, childId: string, purpose: Purpo
     if (purpose === "learning_profile") { if (granted) openLearningGrant(db, p.familyId, childId); else closeLearningGrant(db, p.familyId, childId, "revoked"); }
     // docs/28: thu hồi nhật ký thì xóa ngay, trong cùng giao dịch, cho mọi đường đổi đồng ý.
     if (purpose === "growth_journal" && !granted) purgeJournal(db, { childId, familyId: p.familyId });
+    if (purpose === "photo" && !granted) purgeTaskPhotos(p.familyId, childId);
+    if (purpose === "guidance" && !granted) run(db, "DELETE FROM lac_study_time WHERE family_id = ? AND child_id = ?", p.familyId, childId);
     // docs/33: tắt "Lạc nhớ khi chơi" là quên hết, cùng giao dịch.
     if (purpose === "companion" && !granted) purgeCompanion(db, { childId, familyId: p.familyId });
     // BL-02: mọi đường đổi đồng ý đều hủy job của mục đích bị thu hồi, không chỉ đường có sổ cái.
@@ -137,6 +142,8 @@ export function issueChildSession(db: Db, p: Principal, childId: string, o: { tt
     for (const x of o.purposes) if (!granted.includes(x)) throw errors.forbidden("consent_missing", `Chưa có đồng ý cho ${x}`);
     purposes = [...new Set(o.purposes)];
   }
+  const stale = new Set(staleConsents(db, childId)); // đồng ý AI của nhà cung cấp cũ không vào phiên
+  purposes = purposes.filter((x) => !stale.has(x));
   return tx(db, () => {
     assertSessionLive(db, p); // N-02
     const c = get<{ access_epoch: number; deleting_at: number | null }>(db, "SELECT access_epoch, deleting_at FROM children WHERE id = ?", childId);

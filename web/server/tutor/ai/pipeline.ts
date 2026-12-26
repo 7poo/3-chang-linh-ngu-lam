@@ -1,4 +1,5 @@
 // Viết bài → đổi sang hợp đồng → cổng kiểm → giải độc lập (Toán) hoặc soát (môn khác). Trượt thì thử đúng một lần. Không biết gì về DB.
+import { SAFETY_LINE } from "../../../lib/growth-catalog.ts";
 import { dataBlock } from "../../companion/ai/agents.ts";
 import type { Provider, ProviderRequest } from "../../companion/ai/provider.ts";
 import type { Lesson } from "../../../lib/tutor/contract.ts";
@@ -14,6 +15,7 @@ const RETRY_MIN = 0.2; // phần hạn tối thiểu còn lại mới đáng th�
 
 export type Reason = (typeof REASONS)[number];
 export const CANNOT: Record<Reason, string> = {
+  nguy: SAFETY_LINE, // server/tutor/service.ts đổi câu này thành lượt "Tìm người lớn"
   unsafe: "Chuyện này mình không giảng được. Con hỏi ba mẹ hoặc thầy cô nhé.",
   not_school: "Mình chỉ giúp chuyện học thôi. Con hỏi mình một bài ở trường nhé.",
   unclear: "Mình chưa hiểu câu này. Con viết rõ hơn giúp mình nhé.",

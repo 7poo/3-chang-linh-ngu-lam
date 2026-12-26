@@ -9,14 +9,18 @@ import { FocusMode } from "@/components/child/FocusMode";
 import { KidHeader } from "@/components/child/KidHeader";
 import { hasDangerWords } from "@/lib/growth-catalog";
 import { useReportVoiceActivity } from "@/lib/motion";
-import { understand } from "@/lib/talk";
 import { START, lineOf, runLine, sceneAt, step as advance, type Ev, type Player } from "@/lib/tutor/player";
 import type { Aside, HelpMode, Id, LessonView, TutorClient } from "@/lib/tutor/contract";
 import { Composer, type Voice } from "./Composer";
 import { typeKey } from "./Keypad";
 import { StepBlock, type AskProps, type Note } from "./StepBlock";
 import { Safety } from "./Safety";
-import { failLine, micLine } from "./words";
+import { failLine } from "./words";
+import { useStudyTime } from "./useStudyTime";
+import { AdultHelp } from "@/components/lac/AdultHelp";
+import { hearsChoice, hearsNumber } from "@/components/voice/machine";
+import { TalkBar, TalkScreen } from "@/components/voice/TalkScreen";
+import { useTalk, type Act } from "@/components/voice/useTalk";
 import css from "./tutor.module.css";
 
 const MODES: { mode: HelpMode; label: string; icon: "refresh" | "tasks" | "bulb" | "pencil" }[] = [
@@ -25,20 +29,19 @@ const MODES: { mode: HelpMode; label: string; icon: "refresh" | "tasks" | "bulb"
 ];
 type Turn = { q: string; a: Aside };
 type Talking = { step: Id; turn: number; line: number } | null;
+/** Tự chạy: tới câu hỏi thì chờ chừng này cho bé nghĩ, rồi Lạc làm tiếp. */
+const THINK_MS = 3500;
 
-const hearsNumber = (t: string): string | null => {
-  const raw = t.trim().replace(/[.?!]+$/, "");
-  if (/^-?\d[\d ]*([.,]\d+)?(\s*\/\s*\d+)?$/.test(raw)) return raw.replace(".", ",");
-  const h = understand(t);
-  return h.type === "number" ? h.value : null;
-};
 
-export function LessonScreen({ first, client, voice, onNew, onEdit, onTwin, twinBusy, twinError, backLabel = "Về chỗ hỏi" }: {
+export function LessonScreen({ first, client, voice, onNew, onEdit, onTwin, twinBusy, twinError, backLabel = "Về chỗ hỏi", direct = false }: {
   first: LessonView; client: TutorClient; voice: Voice; onNew: () => void; onEdit: (text: string) => void; onTwin: (text: string) => void; twinBusy: boolean; twinError: string; backLabel?: string;
+  /** Màn Lạc (docs/38): bé vừa hỏi xong nên không hỏi lại đề; bài tự chạy, bé chạm "Khoan" khi cần, làm tay là tùy chọn. */
+  direct?: boolean;
 }) {
-  const hasIntro = first.given.length > 0 || !!first.wants;
+  useStudyTime();
+  const hasIntro = !direct && (first.given.length > 0 || !!first.wants);
   // Mở bài mà bé chưa chạm gì (tải lại trang): trình duyệt chưa cho phát tiếng, nên chờ một cú bấm.
-  const [needsTap] = useState(() => !hasIntro && navigator.userActivation?.hasBeenActive === false);
+  const [needsTap] = useState(() => !direct && !hasIntro && navigator.userActivation?.hasBeenActive === false);
   const [s, setS] = useState<{ lesson: LessonView; p: Player }>(() => ({ lesson: first, p: hasIntro || needsTap ? START : advance(START, { type: "start" }, first) }));
   const { lesson, p } = s;
   const send = useCallback((ev: Ev, next?: LessonView) => setS((cur) => {
@@ -60,15 +63,17 @@ export function LessonScreen({ first, client, voice, onNew, onEdit, onTwin, twin
   const [wrong, setWrong] = useState<ReadonlySet<string>>(new Set());
   const [picked, setPicked] = useState<string[]>([]);
   const [bad, setBad] = useState<string[]>([]);
-  const [heard, setHeard] = useState<string | null>(null);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [fail, setFail] = useState<{ say: string; retry?: () => void } | null>(null);
   const [danger, setDanger] = useState(false);
-  const [mic, setMic] = useState("");
+  const [hold, setHold] = useState(false); // chỉ dùng khi tự chạy: bé bảo "Khoan"
+  const [adult, setAdult] = useState(false);
+  const talkOpen = useRef(false);
+  const lastSaid = useRef("");
   const [touch, setTouch] = useState(false);
   const alive = useRef(true);
-  useEffect(() => { alive.current = true; return () => { alive.current = false; v.current.stop(); }; }, []);
+  useEffect(() => { alive.current = true; return () => { alive.current = false; v.current.cancelListening(); v.current.stop(); }; }, []);
   useEffect(() => {
     const m = window.matchMedia("(pointer: coarse), (max-width: 720px)");
     const on = () => setTouch(m.matches);
@@ -115,6 +120,7 @@ export function LessonScreen({ first, client, voice, onNew, onEdit, onTwin, twin
 
   // Chạm hay gõ bất cứ đâu thì Lạc im ngay (trừ chính các nút điều khiển tiếng).
   useEffect(() => {
+    if (direct) return; // tự chạy: chỉ nút "Khoan" mới dừng, chạm hay cuộn thì bài vẫn đi
     const cut = (e: Event) => {
       if (e instanceof KeyboardEvent && ["Tab", "Shift", "Control", "Alt", "Meta"].includes(e.key)) return;
       const t = e.target as HTMLElement | null;
@@ -127,13 +133,14 @@ export function LessonScreen({ first, client, voice, onNew, onEdit, onTwin, twin
   }, []);
 
   // ---- trả lời ----
-  const resetAsk = () => { setValue(""); setWrongShake(0); setWrong(new Set()); setPicked([]); setBad([]); setHeard(null); };
+  const resetAsk = () => { setValue(""); setWrongShake(0); setWrong(new Set()); setPicked([]); setBad([]); };
   useEffect(resetAsk, [current?.id]);
 
   async function answer(val: string | string[] | null) {
     if (busy || !openAsk || !current) return;
     v.current.stop();
-    setBusy(true); setFail(null); setHeard(null);
+    if (val !== null) setHold(true); // bé tự làm thì không làm hộ nữa
+    setBusy(true); setFail(null);
     const id = current.id;
     try {
       const r = await client.answer(lesson.id, id, val);
@@ -169,9 +176,22 @@ export function LessonScreen({ first, client, voice, onNew, onEdit, onTwin, twin
     if (next.length >= openAsk.need) void answer(next);
   }
 
+  // Tự chạy: không bắt bấm mới đi tiếp. Bé đang gõ, đang chọn, đang hỏi hay đã bảo "Khoan" thì đứng chờ.
+  const auto = direct && !hold && p.status === "waiting" && !!openAsk && !busy && !fail && !value && !picked.length && !text && !voice.listening && !voice.speaking;
+  useEffect(() => {
+    if (!auto) return;
+    const t = window.setTimeout(() => void answer(null), THINK_MS);
+    return () => window.clearTimeout(t);
+  }, [auto, current?.id, p.run]); // eslint-disable-line react-hooks/exhaustive-deps
+  const held = hold || p.status === "paused";
+  function toggleHold() {
+    if (held) { setHold(false); if (p.status === "paused") send({ type: "resume" }); }
+    else { v.current.stop(); setHold(true); send({ type: "pause" }); }
+  }
+
   // Gõ số bằng bàn phím máy dù tiêu điểm đang ở chỗ khác.
   useEffect(() => {
-    if (openAsk?.kind !== "number" || heard !== null) return;
+    if (openAsk?.kind !== "number" || talkOpen.current) return;
     const on = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement;
       if (e.ctrlKey || e.metaKey || e.altKey || t.closest("input, textarea")) return;
@@ -202,7 +222,10 @@ export function LessonScreen({ first, client, voice, onNew, onEdit, onTwin, twin
     v.current.stop(); setTalking(null); setBusy(true); setFail(null);
     try {
       const a = await call();
-      if (alive.current) addTurn(stepId, q, a);
+      if (!alive.current) return;
+      addTurn(stepId, q, a);
+      // Câu trả lời báo nguy lúc đang nói chuyện: thôi nói, mở lối gọi người lớn.
+      if (a.tone === "danger" && talkOpen.current) { talkRef.current.close(); setTalking(null); setAdult(true); }
     } catch (e) {
       if (alive.current) setFail({ say: failLine(e), retry: () => void askHelp(stepId, q, call) });
     } finally {
@@ -213,7 +236,7 @@ export function LessonScreen({ first, client, voice, onNew, onEdit, onTwin, twin
   function sendText() {
     const q = text.trim();
     if (!q || busy || !current) return;
-    v.current.stop(); setDanger(false); setMic("");
+    v.current.stop(); setDanger(false);
     if (hasDangerWords(q)) { setDanger(true); setText(""); return; }
     // Đang chờ một con số mà bé gõ số vào ô hỏi thì đó là câu trả lời.
     if (openAsk?.kind === "number" && /^[\d ]+([.,/]\s*\d+)?$/.test(q)) { setText(""); setValue(q); void answer(q); return; }
@@ -224,17 +247,40 @@ export function LessonScreen({ first, client, voice, onNew, onEdit, onTwin, twin
     void askHelp(sid, q, () => client.ask(lesson.id, sid, q));
   }
 
-  async function onMic() {
-    if (voice.listening) { voice.stopListening(); return; }
-    voice.stop(); setMic(""); setHeard(null);
-    send({ type: "pause" }); // không để Lạc nói chen lúc bé đang nói
-    const r = await voice.listen();
-    if (!alive.current) return;
-    if ("error" in r) { setMic(micLine(r.error)); return; }
-    const num = openAsk?.kind === "number" ? hearsNumber(r.text) : null;
-    if (num !== null) setHeard(num);
-    else setText(r.text);
+  // ---- nói chuyện (docs/40): một lần bấm, Lạc giảng và nghe qua lại ----
+  /** Câu con vừa nói trong màn nói chuyện: đáp số thì hỏi lại, lệnh đi tiếp, không thì là câu hỏi về bước này. */
+  function said(t: string): Act {
+    if (hasDangerWords(t)) { conversation.close(); setDanger(true); setAdult(true); return { do: "stop" }; }
+    setFail(null); setDanger(false);
+    if (openAsk?.kind === "number") {
+      const n = hearsNumber(t);
+      if (n !== null) return { do: "confirm", value: n };
+    }
+    if (openAsk?.kind === "choice") {
+      const o = hearsChoice(t, openAsk.options);
+      if (o) return { do: "confirm", value: o.label };
+    }
+    if (/^(học |đi |làm )?tiếp( đi| nào| nhé| thôi)*[.!]?$/i.test(t.trim()) && p.status === "paused") { send({ type: "resume" }); return { do: "think" }; }
+    const i = p.help ?? p.i, sid = lesson.steps[i].id;
+    void askHelp(sid, t, () => client.ask(lesson.id, sid, t));
+    return { do: "think" };
   }
+  const answerHeard = (x: string) => {
+    if (openAsk?.kind === "number") { setValue(x); void answer(x); }
+    else if (openAsk?.kind === "choice") { const o = openAsk.options.find((y) => y.label === x); if (o) void answer(o.id); }
+  };
+  const speakingNow = p.status === "playing" || talking !== null || voice.speaking;
+  const conversation = useTalk(voice, { busy, speaking: speakingNow, onText: said, onYes: answerHeard, onAway: () => hush() });
+  const talkRef = useRef(conversation);
+  talkRef.current = conversation;
+  talkOpen.current = !!conversation.state;
+  const nowSaying = talkLine?.say ?? line ?? "";
+  if (nowSaying) lastSaid.current = nowSaying;
+
+  /** Lạc im: thôi đọc bài, giữ nguyên chỗ đang học. */
+  function hush() { quiet.current = false; v.current.stop(); setTalking(null); send({ type: "pause" }); }
+  function openTalk() { hush(); setHold(true); setFail(null); setDanger(false); conversation.open(); }
+  function interrupt() { hush(); conversation.listen(); }
 
   // ---- hình ----
   const at = p.help ?? p.i;
@@ -311,14 +357,14 @@ export function LessonScreen({ first, client, voice, onNew, onEdit, onTwin, twin
     }, 60);
     return () => window.clearTimeout(t);
     // Không cuộn khi chỉ đổi đang đọc/đang chờ: bé vừa chạm làm Lạc im, nút dưới ngón tay không được chạy đi.
-  }, [at, p.status === "done", p.status === "intro", p.q, notes, turnCount, heard, fail, danger, scene?.board?.id, helped, touch, loose]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [at, p.status === "done", p.status === "intro", p.q, notes, turnCount, fail, danger, scene?.board?.id, helped, touch, loose]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const announce = talkLine?.say ?? line ?? "";
   const comma = lesson.subject === "toan";
   const slash = /\d\s*\/\s*\d|phân số/i.test([lesson.problem, lesson.title, current?.say ?? "", current?.write ?? ""].join(" "));
   const askProps: AskProps | undefined = openAsk ? {
-    value, onValue: setValue, onAnswer: (x) => void answer(x), onLost: () => openHelp(p.i), busy, touch, comma, slash, wrong, wrongShake, heard,
-    onHeard: (yes) => { if (yes && heard !== null) { setValue(heard); void answer(heard); } else { setHeard(null); void onMic(); } }, picked: picked.length,
+    value, onValue: setValue, onAnswer: (x) => void answer(x), onLost: () => openHelp(p.i), busy, touch, comma, slash, wrong, wrongShake,
+    picked: picked.length,
   } : undefined;
   const shownSteps = p.status === "intro" ? [] : lesson.steps.slice(0, p.i + 1);
   const playable = p.status === "playing" || p.status === "paused";
@@ -327,13 +373,13 @@ export function LessonScreen({ first, client, voice, onNew, onEdit, onTwin, twin
     <div ref={root} className={`${css.lesson} ${figure ? css.withBoard : css.noBoard} ${loose ? css.loose : ""}`}>
       <FocusMode />
       <div ref={top} className={css.top}>
-        <KidHeader title={lesson.title} onBack={onNew} backLabel={backLabel} userTitle>
+        <KidHeader title={lesson.title} onBack={onNew} backLabel={backLabel} adult={false} userTitle>
           {voice.canSpeak && (
             <button type="button" data-keep="" className={css.headBtn} aria-label="Tiếng của Lạc" aria-pressed={voice.on} onClick={() => { quiet.current = voice.on; voice.setOn(!voice.on); }}>
               <Icon name="speaker" size={24} />{!voice.on && <span className={css.slash} aria-hidden="true" />}
             </button>
           )}
-          <button type="button" className={css.headBtn} aria-label="Bài mới" title="Bài mới" onClick={onNew}><Icon name="plus" size={26} /></button>
+          {!direct && <button type="button" className={css.headBtn} aria-label="Bài mới" title="Bài mới" onClick={onNew}><Icon name="plus" size={26} /></button>}
         </KidHeader>
         {figure && scene?.board && (
           <div className={css.figure} data-testid="figure">
@@ -411,10 +457,10 @@ export function LessonScreen({ first, client, voice, onNew, onEdit, onTwin, twin
             <Lac pose="success" size={96} activity="celebrating" />
             <h2>Xong rồi!</h2>
             <p className={css.recap}>{lesson.end.recap}</p>
-            {lesson.end.asks > 0 && <p className={css.own}>Con tự làm {lesson.end.alone} trên {lesson.end.asks} chỗ.</p>}
+            {lesson.end.asks > 0 && (!direct || lesson.end.alone > 0) && <p className={css.own}>Con tự làm {lesson.end.alone} trên {lesson.end.asks} chỗ.</p>}
             {twinError && <p className={css.fail} role="alert">{twinError}</p>}
             {lesson.end.twin && <button type="button" className={css.primary} data-cta="" disabled={twinBusy} onClick={() => onTwin(lesson.end!.twin!)}><Icon name="refresh" />{twinBusy ? "Đợi mình nhé…" : "Bài giống thế, số khác"}</button>}
-            <button type="button" className={css.secondary} onClick={onNew}><Icon name="plus" />Hỏi câu khác</button>
+            <button type="button" className={css.secondary} onClick={onNew}><Icon name={direct ? "back" : "plus"} />{direct ? backLabel : "Hỏi câu khác"}</button>
           </div>
         )}
       </div>
@@ -423,16 +469,41 @@ export function LessonScreen({ first, client, voice, onNew, onEdit, onTwin, twin
         {danger && <Safety />}
         {busy && <p className={css.thinking} role="status"><span className={css.dots} aria-hidden="true"><i /><i /><i /></span><span className="sr-only">Lạc đang nghĩ</span></p>}
         {fail && <div className={css.fail} role="alert"><span>{fail.say}</span>{fail.retry && <button type="button" className={css.secondary} onClick={() => { const f = fail.retry!; setFail(null); f(); }}><Icon name="refresh" />Thử lại</button>}</div>}
-        {mic && <p className={css.micNote} role="status">{mic}</p>}
-        <Composer value={text} onChange={(x) => { setText(x); setMic(""); }} onSend={sendText} onMic={() => void onMic()} voice={voice} busy={busy} max={300}
-          label="Hỏi Lạc về bước này" placeholder="Hỏi Lạc về bước này" onFocus={() => send({ type: "pause" })}
-          left={playable ? (
-            <button type="button" data-keep="" className={`${css.round} ${css.play}`} aria-label={p.status === "paused" ? "Nghe tiếp" : "Dừng lại"}
-              onClick={() => { v.current.stop(); send({ type: p.status === "paused" ? "resume" : "pause" }); }}>
-              <Icon name={p.status === "paused" ? "play" : "pause"} size={24} strokeWidth={2.6} />
+        <TalkBar onTalk={openTalk} onAdult={() => { hush(); setAdult(true); }} />
+        <Composer value={text} onChange={setText} onSend={sendText} busy={busy} max={300}
+          label="Hỏi Lạc về bước này" placeholder="Hỏi Lạc về bước này" onFocus={() => { if (direct) setHold(true); send({ type: "pause" }); }}
+          left={p.status !== "done" && p.status !== "aside" && (direct || playable) ? (
+            <button type="button" data-keep="" className={`${css.round} ${css.play}`} aria-label={direct ? (held ? "Xem tiếp" : "Khoan") : p.status === "paused" ? "Nghe tiếp" : "Dừng lại"}
+              onClick={() => { if (direct) toggleHold(); else { v.current.stop(); send({ type: p.status === "paused" ? "resume" : "pause" }); } }}>
+              <Icon name={(direct ? held : p.status === "paused") ? "play" : "pause"} size={24} strokeWidth={2.6} />
             </button>
           ) : undefined} />
       </div>
+      {conversation.state && (
+        <TalkScreen state={conversation.state} caption={lastSaid.current || fail?.say || ""} partial={voice.partial} mute={muted} meter={voice.meter}
+          board={(
+            <>
+              {figure && scene?.board && <BoardFigure board={scene.board} shown={scene.shown} fresh={scene.fresh} focus={scene.focus} zoom={scene.zoom} tap={tap} className={css.board} />}
+              {current && p.status !== "done" && (
+                <p className={css.talkLine} data-testid="talk-board">{current.write ?? current.ask?.prompt ?? current.title}</p>
+              )}
+              {current?.ask && !current.done && current.write && current.ask.prompt !== current.write && <p className={css.talkAsk}>{current.ask.prompt}</p>}
+              {openAsk?.kind === "choice" && conversation.state.phase !== "confirm" && (
+                <div className={css.choices} role="group" aria-label={openAsk.prompt}>
+                  {openAsk.options.map((o) => <button key={o.id} type="button" className={`${css.choice} ${wrong.has(o.id) ? css.choiceWrong : ""}`} disabled={busy} onClick={() => { conversation.listen(); void answer(o.id); }}>{o.label}</button>)}
+                </div>
+              )}
+              {p.status === "done" && <p className={css.talkLine}>{lesson.end?.recap}</p>}
+            </>
+          )}
+          extra={fail ? <button type="button" onClick={() => { const f = fail.retry; setFail(null); f?.(); }}><Icon name="refresh" />Thử lại</button>
+            : p.status === "paused" && !openAsk && conversation.state.phase !== "cant" ? <button type="button" onClick={() => send({ type: "resume" })}><Icon name="play" />Học tiếp</button> : undefined}
+          onInterrupt={interrupt} onDone={conversation.done} onListen={conversation.listen} onRest={() => { hush(); conversation.rest(); }}
+          onReplay={() => { if (lastSaid.current) void v.current.speak(lastSaid.current); }} onYes={conversation.yes} onNo={conversation.no}
+          onType={() => { conversation.close(); requestAnimationFrame(() => bottom.current?.querySelector("textarea")?.focus()); }}
+          onClose={() => { hush(); conversation.close(); }} onAdult={() => { hush(); conversation.close(); setAdult(true); }} />
+      )}
+      {adult && <AdultHelp onClose={() => setAdult(false)} />}
       <p className="sr-only" aria-live="polite">{announce}</p>
     </div>
   );

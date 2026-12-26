@@ -1,58 +1,67 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+// docs/39: khu của con có bốn trang. Thanh dưới ở điện thoại, thanh bên ở máy tính. Xưởng và bài giảng mở bằng <dialog> nên tự che thanh.
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useSlidingPill } from "@/lib/motion";
-import { Icon, type IconName } from "./Icon";
+import { useState } from "react";
+import { ActArt, Scene, Tree } from "@/components/scene";
 import { SystemBanners } from "./Banners";
-import r from "./child/rail.module.css";
+import { HandBack } from "./HandBack";
+import { Icon } from "./Icon";
+import { AdultHelp } from "./lac/AdultHelp";
+import s from "./lac/shell.module.css";
 
-// Năm mục, Chơi ở giữa (docs/33). Soạn cặp mở từ Nhà nên thuộc “Nhà”; lịch sử và Về Lạc thuộc “Của tớ”.
-const nav: { href: string; icon: IconName; label: string; short: string; also: string[] }[] = [
-  { href: "/", icon: "home", label: "Nhà, trang chính", short: "Nhà", also: ["/chuan-bi-cap"] },
-  { href: "/hoi-bai", icon: "bookOpen", label: "Hỏi bài", short: "Hỏi bài", also: [] },
-  { href: "/choi", icon: "smileStar", label: "Chơi với Lạc", short: "Chơi", also: [] },
-  { href: "/viec-hom-nay", icon: "tasks", label: "Việc hôm nay", short: "Việc", also: [] },
-  { href: "/tien-bo", icon: "bookHeart", label: "Của tớ", short: "Của tớ", also: ["/gioi-thieu"] },
+const TABS = [
+  { href: "/", label: "Lạc", art: <img src="/lac/avatar.webp" alt="" aria-hidden="true" width={40} height={40} /> },
+  { href: "/hom-nay", label: "Hôm nay", art: <Sun /> },
+  { href: "/tro-cua-con", label: "Trò của con", art: <ActArt kind="tro" size={40} /> },
+  { href: "/lon-len", label: "Lớn lên", art: <Tree skill="toan" stage={3} size={40} /> },
 ];
 
 export function ChildShell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
-  const railRef = useRef<HTMLElement>(null);
-  const { ready, style } = useSlidingPill(railRef, 'a[aria-current="page"]', [path]);
-  const [animatePill, setAnimatePill] = useState(false);
-
-  // Enable sliding transitions only after the first measured position paints so the pill never flies from (0,0) on mount.
-  useEffect(() => {
-    if (!ready) {
-      setAnimatePill(false);
-      return;
-    }
-    const raf = window.requestAnimationFrame(() => setAnimatePill(true));
-    return () => window.cancelAnimationFrame(raf);
-  }, [ready]);
-
+  const home = path === "/";
+  const tab = TABS.some((t) => t.href === path);
+  const [adult, setAdult] = useState(false);
+  const [error, setError] = useState("");
   return (
-    <div className="shell child-theme">
-      <nav ref={railRef} className={`rail ${r.rail} ${ready ? r.hasPill : ""}`} aria-label="Điều hướng">
-        <span
-          aria-hidden="true"
-          className={`${r.pill} ${ready ? r.pillReady : ""} ${animatePill ? r.pillAnimate : ""}`}
-          style={style}
-        />
-        {nav.map((n) => {
-          const active = path === n.href || [...(n.href === "/" ? [] : [n.href]), ...n.also].some((h) => path === h || path.startsWith(h + "/"));
-          return (
-            <Link key={n.href} href={n.href} className={`navlink ${n.href === "/choi" ? "play" : ""} ${active ? "active" : ""}`} aria-label={n.label} title={n.label} aria-current={active ? "page" : undefined}>
-              {n.href === "/choi" ? <span className="play-dot"><Icon name={n.icon} size={28} /></span> : <Icon name={n.icon} size={24} />}<span className="rail-label">{n.short}</span>
-            </Link>
-          );
-        })}
-      </nav>
-      <main className="main" id="noi-dung" tabIndex={-1}>
+    <div className={`shell child-theme ${s.shell}`}>
+      <main className={`${s.main} ${home ? s.bare : ""}`} id="noi-dung" tabIndex={-1}>
+        {tab && <Scene variant="full" />}
         <SystemBanners />
-        <div className="child-col">{children}</div>
+        {home ? children : (
+          <div className={s.page}>
+            <header className={s.head}>
+              {!tab && <Link href="/" className={s.back}><Icon name="back" size={20} />Về Lạc</Link>}
+              <span className={s.grow} />
+              <button type="button" className={s.round} aria-label="Tìm người lớn" title="Tìm người lớn" onClick={() => setAdult(true)}><Icon name="family" size={24} /></button>
+              <HandBack onError={setError} />
+            </header>
+            {error && <p role="alert" className={s.alert}>{error}</p>}
+            {children}
+          </div>
+        )}
       </main>
+      <nav className={s.nav} aria-label="Các trang của con">
+        {TABS.map((t) => (
+          <Link key={t.href} href={t.href} className={s.tab} aria-current={path === t.href ? "page" : undefined}>
+            <span aria-hidden="true">{t.art}</span>
+            <b>{t.label}</b>
+          </Link>
+        ))}
+      </nav>
+      {adult && <AdultHelp onClose={() => setAdult(false)} />}
     </div>
+  );
+}
+
+function Sun() {
+  return (
+    <svg viewBox="0 0 64 64" width="40" height="40" aria-hidden="true">
+      <g stroke="#33170d" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M32 4v8M10 14l6 6M54 14l-6 6M2 34h8M54 34h8" fill="none" />
+        <path d="M14 44a18 18 0 0 1 36 0Z" fill="#ffc53d" />
+        <path d="M4 50q14-8 28 0t28 0v8H4Z" fill="#8cbc4c" />
+      </g>
+    </svg>
   );
 }

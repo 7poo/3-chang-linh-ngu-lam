@@ -7,7 +7,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { spoken } from "./speech.ts";
 
 export type SpeakResult = "ended" | "stopped" | "failed" | "off";
-export type ListenResult = { text: string } | { error: "denied" | "none" | "network" | "unsupported" };
+export type ListenResult = { text: string } | { error: "denied" | "none" | "network" | "unsupported" | "nomic" };
+/** Vì sao không nghe được: trang không an toàn (không có micro cho web), hoặc không có bộ nghe nào. null là nghe được. */
+export type Deaf = "insecure" | "noear" | null;
 
 type Rec = {
   lang: string; interimResults: boolean; maxAlternatives: number; processLocally?: boolean; start(): void; stop(): void; abort(): void;
@@ -42,14 +44,16 @@ function wav16k(samples: Float32Array): Blob {
 }
 
 /** Thu một câu: tự dừng sau 1,2 giây im lặng hoặc 12 giây. Luôn nhả micro. Trả null nếu không nghe thấy gì. */
-async function record(ctx: AudioContext, handle: { stop: () => void; cancelled: boolean }): Promise<Blob | null> {
+async function record(ctx: AudioContext, handle: { stop: () => void; cancelled: boolean }, level: (x: number) => void): Promise<Blob | null> {
   const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } });
   try {
     if (handle.cancelled) return null;
     await ctx.resume();
+    if (handle.cancelled) return null; // đóng màn đúng lúc đang mở mic: không thu nữa
     const meter = ctx.createAnalyser();
     meter.fftSize = 2048;
-    ctx.createMediaStreamSource(stream).connect(meter);
+    const tap = ctx.createMediaStreamSource(stream);
+    tap.connect(meter);
     const rec = new MediaRecorder(stream), parts: Blob[] = [], buf = new Float32Array(meter.fftSize);
     rec.ondataavailable = (e) => { parts.push(e.data); };
     let heard = false;
@@ -62,6 +66,7 @@ async function record(ctx: AudioContext, handle: { stop: () => void; cancelled: 
       meter.getFloatTimeDomainData(buf);
       const loud = Math.sqrt(buf.reduce((s, x) => s + x * x, 0) / buf.length), t = performance.now();
       floor = Math.min(floor, loud);
+      level(Math.min(1, loud * 9));
       if (loud > Math.min(0.05, Math.max(0.012, floor * 3))) { heard = true; last = t; }
       if ((heard && t - last > 1200) || (!heard && t - started > 6000) || t - started > 12000) stop();
     }, 100);
@@ -75,8 +80,25 @@ async function record(ctx: AudioContext, handle: { stop: () => void; cancelled: 
     src.buffer = audio; src.connect(off.destination); src.start();
     return wav16k((await off.startRendering()).getChannelData(0));
   } finally {
+    level(0);
     for (const t of stream.getTracks()) t.stop();
   }
+}
+
+/** Đo độ to cho sóng khi bộ nghe của trình duyệt đang chạy (nó không đưa tiếng ra). Trả hàm nhả micro. */
+function watchLevel(ctx: AudioContext, level: (x: number) => void): () => void {
+  let off = false, timer = 0, stream: MediaStream | null = null;
+  navigator.mediaDevices?.getUserMedia({ audio: true }).then(async (m) => {
+    stream = m;
+    if (off) return m.getTracks().forEach((t) => t.stop());
+    await ctx.resume();
+    const meter = ctx.createAnalyser(), buf = new Float32Array(2048);
+    meter.fftSize = 2048;
+    ctx.createMediaStreamSource(m).connect(meter);
+    if (off) return;
+    timer = window.setInterval(() => { meter.getFloatTimeDomainData(buf); level(Math.min(1, Math.sqrt(buf.reduce((s, x) => s + x * x, 0) / buf.length) * 9)); }, 100);
+  }).catch(() => { /* không đo được thì sóng đứng yên */ });
+  return () => { off = true; clearInterval(timer); level(0); stream?.getTracks().forEach((t) => t.stop()); };
 }
 
 export function useSpeech() {
@@ -95,7 +117,12 @@ export function useSpeech() {
     audio: null as HTMLAudioElement | null, clips: new Map<string, Promise<string | null>>(),
     finish: null as ((x: SpeakResult) => void) | null,
     hear: null as { stop: () => void; abort: () => void } | null,
+    ctx: null as AudioContext | null, meters: new Set<(x: number) => void>(),
   });
+  const audioContext = useCallback(() => (r.current.ctx ??= new AudioContext()), []);
+  const level = useCallback((x: number) => { for (const f of r.current.meters) f(x); }, []);
+  /** Nghe độ to của mic (0 đến 1) để vẽ sóng. Trả hàm thôi nghe. */
+  const meter = useCallback((f: (x: number) => void) => { r.current.meters.add(f); return () => { r.current.meters.delete(f); }; }, []);
 
   const setServerState = useCallback((s: Server) => { r.current.known = true; r.current.server = s; setServer(s); }, []);
 
@@ -115,12 +142,23 @@ export function useSpeech() {
 
   const stop = useCallback(() => { r.current.finish?.("stopped"); }, []);
   const stopListening = useCallback(() => { r.current.hear?.stop(); }, []);
+  const cancelListening = useCallback(() => { r.current.hear?.abort(); }, []);
 
   useEffect(() => () => {
     const s = r.current;
     s.finish?.("stopped"); s.hear?.abort();
+    void s.ctx?.close().catch(() => {}); s.ctx = null;
     for (const c of s.clips.values()) void c.then((url) => { if (url) URL.revokeObjectURL(url); });
     s.clips.clear();
+  }, []);
+
+  // Rời tab, khóa màn, rời trang: nhả micro ngay.
+  useEffect(() => {
+    const away = () => { if (document.hidden) r.current.hear?.abort(); };
+    const leave = () => r.current.hear?.abort();
+    document.addEventListener("visibilitychange", away);
+    window.addEventListener("pagehide", leave);
+    return () => { document.removeEventListener("visibilitychange", away); window.removeEventListener("pagehide", leave); };
   }, []);
 
   /** Một đoạn tiếng từ máy giọng, giữ sẵn tối đa 12 đoạn. null: máy giọng không trả được. */
@@ -192,6 +230,16 @@ export function useSpeech() {
     });
   }, [clip]);
 
+  /** Gọi trong lúc bé chạm, để Safari cho phát tiếng khi câu trả lời về sau. */
+  const unlock = useCallback(() => {
+    const s = r.current;
+    if (!s.on || s.unlocked || s.finish || (s.known && !s.server.tts)) return;
+    const audio = (s.audio ??= new Audio());
+    s.unlocked = true;
+    audio.src = SILENCE;
+    audio.play().catch(() => { s.unlocked = false; });
+  }, []);
+
   const prefetch = useCallback((texts: string[]) => {
     const s = r.current;
     if (!s.on || (s.known && !s.server.tts)) return;
@@ -209,11 +257,12 @@ export function useSpeech() {
   const browserListen = useCallback((R: RecCtor, inDevice: boolean, download: boolean): Promise<ListenResult> => {
     const s = r.current;
     return new Promise((resolve) => {
-      let rec: Rec | null = null, done = false, final = "", live = "", error: ListenResult | null = null, timer = 0;
+      let rec: Rec | null = null, done = false, final = "", live = "", error: ListenResult | null = null, timer = 0, quiet = () => {};
       const finish = (x: ListenResult) => {
         if (done) return;
         done = true; clearTimeout(timer);
         if (rec) { rec.onresult = rec.onerror = rec.onend = null; rec.abort(); }
+        quiet();
         if (s.hear === handle) { s.hear = null; setListening(false); setPartial(""); }
         resolve(x);
       };
@@ -238,7 +287,7 @@ export function useSpeech() {
         };
         x.onend = () => finish(result());
         timer = window.setTimeout(() => finish(result()), 15_000);
-        try { x.start(); } catch { finish({ error: "unsupported" }); }
+        try { x.start(); quiet = watchLevel(audioContext(), level); } catch { finish({ error: "unsupported" }); }
       };
       s.hear = handle;
       setListening(true);
@@ -253,11 +302,12 @@ export function useSpeech() {
         start();
       }, () => finish({ error: "network" }));
     });
-  }, []);
+  }, [audioContext, level]);
 
   const serverListen = useCallback((): Promise<ListenResult> => {
-    const s = r.current, ctx = new AudioContext(); // tạo ngay trong lúc chạm
+    const s = r.current, ctx = audioContext(); // một bản dùng chung, đã mở trong lúc bé chạm
     const rec = { stop: () => { rec.cancelled = true; }, cancelled: false };
+    const request = new AbortController();
     return new Promise((resolve) => {
       let done = false;
       const finish = (x: ListenResult) => {
@@ -266,37 +316,52 @@ export function useSpeech() {
         if (s.hear === handle) { s.hear = null; setListening(false); setPartial(""); }
         resolve(x);
       };
-      const handle = { stop: () => rec.stop(), abort: () => { rec.cancelled = true; rec.stop(); finish({ error: "none" }); } };
+      const handle = { stop: () => rec.stop(), abort: () => { rec.cancelled = true; rec.stop(); request.abort(); finish({ error: "none" }); } };
       s.hear = handle;
       setListening(true); setPartial("");
-      record(ctx, rec)
+      record(ctx, rec, level)
         .then(async (wav): Promise<ListenResult> => {
           if (!wav || done) return { error: "none" };
-          const res = await fetch("/api/tutor/listen", { method: "POST", headers: { "content-type": "audio/wav" }, body: wav, signal: AbortSignal.timeout(15_000) });
+          const res = await fetch("/api/tutor/listen", { method: "POST", headers: { "content-type": "audio/wav" }, body: wav, signal: AbortSignal.any([request.signal, AbortSignal.timeout(15_000)]) });
           if (!res.ok) return { error: res.status === 404 ? "unsupported" : "network" };
           const text = ((await res.json()) as { text?: string }).text?.trim();
           return text ? { text } : { error: "none" };
         })
         .catch((e: unknown): ListenResult => {
           const name = (e as { name?: string }).name;
-          return { error: name === "NotAllowedError" || name === "SecurityError" ? "denied" : name === "NotFoundError" || name === "NotReadableError" ? "unsupported" : "network" };
+          return { error: name === "NotAllowedError" || name === "SecurityError" ? "denied" : name === "NotFoundError" || name === "NotReadableError" ? "nomic" : "network" };
         })
-        .then((x) => { void ctx.close().catch(() => {}); finish(x); });
+        .then(finish);
     });
-  }, []);
+  }, [audioContext, level]);
 
-  const listen = useCallback((): Promise<ListenResult> => {
+  const listen = useCallback((options?: { localOnly?: boolean }): Promise<ListenResult> => {
     const s = r.current, R = recCtor();
     s.finish?.("stopped"); // bé muốn nói thì Lạc im ngay
     s.hear?.abort();
-    if (R && (s.onDevice === "available" || s.onDevice === "downloadable" || s.onDevice === "downloading")) return browserListen(R, true, s.onDevice !== "available");
+    if (R && s.onDevice === "available") return browserListen(R, true, false);
+    // Có máy nghe của mình thì dùng ngay, không bắt bé ngồi đợi trình duyệt tải bộ nghe (có khi không tải được).
     if (s.server.stt && canRecord()) return serverListen();
-    if (R && adultMic) return browserListen(R, false, false);
+    if (R && (s.onDevice === "downloadable" || s.onDevice === "downloading")) return browserListen(R, true, true);
+    if (R && adultMic && !options?.localOnly) return browserListen(R, false, false);
     return Promise.resolve({ error: "unsupported" });
   }, [browserListen, serverListen]);
 
+  /** Gọi trong lúc bé chạm nút nói: mở sẵn tiếng ra và bộ đo, rồi hỏi lại xem bây giờ nghe được không. */
+  const ready = useCallback(async (): Promise<Deaf> => {
+    const s = r.current;
+    unlock();
+    if (typeof AudioContext !== "undefined") void audioContext().resume().catch(() => {});
+    const h = (await fetch(API).then((x) => (x.ok ? x.json() : null)).catch(() => null)) as Server | null;
+    setServerState({ tts: h?.tts === true, stt: h?.stt === true });
+    if (recCtor() && (s.onDevice !== "unavailable" || adultMic)) return null;
+    if (!navigator.mediaDevices?.getUserMedia) return "insecure";
+    return s.server.stt && canRecord() ? null : "noear";
+  }, [unlock, audioContext, setServerState]);
+
   const canSpeak = mounted && (server.tts || local);
   const canListen = mounted && ((!!recCtor() && (onDevice !== "unavailable" || adultMic)) || (server.stt && canRecord()));
-  return useMemo(() => ({ canSpeak, on, setOn, speaking, speak, stop, prefetch, canListen, listening, partial, listen, stopListening }),
-    [canSpeak, on, setOn, speaking, speak, stop, prefetch, canListen, listening, partial, listen, stopListening]);
+  const canListenLocal = mounted && ((!!recCtor() && onDevice !== "unavailable") || (server.stt && canRecord()));
+  return useMemo(() => ({ canSpeak, on, setOn, speaking, speak, stop, unlock, prefetch, canListen, canListenLocal, listening, partial, listen, stopListening, cancelListening, ready, meter }),
+    [canSpeak, on, setOn, speaking, speak, stop, unlock, prefetch, canListen, canListenLocal, listening, partial, listen, stopListening, cancelListening, ready, meter]);
 }

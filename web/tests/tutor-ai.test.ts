@@ -119,7 +119,8 @@ test("AI tắt hoặc thiếu đồng ý tutor_ai: không gọi gì; companion_a
   assert.equal(calls.length, 0);
   const ready = async (s: Setup) => (await readyApi.GET(mkReq("GET", undefined, s.child), undefined)).json();
   assert.deepEqual(await ready(old), { ai: false, photo: false });
-  assert.deepEqual(await ready(yes), { ai: true, photo: true });
+  assert.deepEqual(await ready(yes), { ai: false, photo: false }, "đồng ý ghi khi máy chủ chưa có nhà cung cấp không tính cho nhà cung cấp nào");
+  assert.deepEqual(await ready(await fullSetup(PURPOSES)), { ai: true, photo: true });
 });
 
 test("bài đạt được giảng từ đầu đến cuối; đáp số không rời máy chủ trước khi trả lời", async () => {

@@ -1,0 +1,31 @@
+{
+  "feature_id": "B01",
+  "criteria": [
+    {
+      "id": "B01-1",
+      "evidence": "26/12/2026, dữ liệu giả từ node web/scripts/seed-journey.ts với SQLite tạm. Playwright Python trên Edge, 390×844, 127.0.0.1:3100, AI mock. Hôm nay hiện 12 phút và 1 việc xác nhận. Hành trình tháng có 17 ngày và 22 lượt trong vườn, chọn tuần còn 6 ngày và 11 lượt. Chọn Toán, Sách, Vở cho ra Sách Toán và Vở Toán. Một lượt báo xong riêng với PNG hình vuông giả trả 200, ảnh phía phụ huynh rộng tự nhiên 100px. Lưu, tải lại và xóa nhật ký riêng thành công, GET bằng phụ huynh trả 403, nội dung không có trong API ngày. Mở đề phép nhân, bật rồi tắt chế độ nói, số giây học tăng từ 720 đến 735. Chưa thử mic thật, provider thật hay thiết bị thật. Hướng dẫn việc bằng mẫu, ảnh chỉ cho nhà demo. Đã tạo lại dữ liệu mẫu sau kiểm tra.",
+      "files": [
+        "web/components/journey/parent/ParentToday.tsx",
+        "web/components/journey/parent/ActivityProgress.tsx",
+        "web/components/journey/TaskGuide.tsx",
+        "web/components/journey/TaskPhoto.tsx",
+        "web/components/journey/Diary.tsx",
+        "web/components/tutor/LessonScreen.tsx",
+        "web/components/tutor/useStudyTime.ts",
+        "web/scripts/seed-journey.ts",
+        "web/tests/parent-today-summary.test.ts",
+        "web/tests/parent-activity-progress.test.ts",
+        "web/tests/task-guide.test.ts",
+        "web/tests/task-photo.test.ts",
+        "web/tests/private-diary.test.ts",
+        "web/tests/study-time.test.ts",
+        "web/tests/seed-journey-fixture.test.ts"
+      ]
+    },
+    {
+      "id": "B01-2",
+      "evidence": "Chưa thử với trẻ và phụ huynh thật. B01 vẫn mở.",
+      "files": ["docs/39-dong-hanh-va-lon-len.md"]
+    }
+  ]
+}

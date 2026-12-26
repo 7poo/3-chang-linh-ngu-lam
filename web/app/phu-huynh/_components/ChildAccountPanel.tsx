@@ -7,10 +7,10 @@ import { friendly, isSessionError, type ChildAccountStatus } from "@/lib/api";
 import { Latest } from "@/lib/stale";
 import { useStore } from "@/lib/store";
 import { ConfirmAct } from "./ConfirmAct";
-import { DURATIONS } from "./HandOver";
 import { DeviceGuide } from "./DeviceWay";
 import a from "../phA.module.css";
 
+const DURATIONS = [{ min: 15, label: "15 phút", short: "15p" }, { min: 30, label: "30 phút", short: "30p" }, { min: 60, label: "1 giờ", short: "1h" }, { min: 120, label: "2 giờ", short: "2h" }];
 const mmss = (ms: number) => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
 
 /**

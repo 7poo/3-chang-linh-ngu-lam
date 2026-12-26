@@ -265,3 +265,12 @@ export interface TutorClient {
 /** Một bộ giải: đọc được đề thì trả bài, không chắc thì null. KHÔNG đoán. `ask`: hiểu một phần, cần hỏi lại. */
 export type SolveResult = { lesson: Lesson } | { ask: { say: string; choices?: { label: string; text: string }[] } } | null;
 export type Solver = { id: string; solve(problem: string): SolveResult };
+
+// ---- Thử số khác trong khung chat (docs/39) -------------------------------------------------------------------------------
+
+export type TryView = { id: Id; problem: string; unit?: string; comma: boolean; slash: boolean; picture: import("./similar.ts").Picture | null };
+export type TryReply =
+  | { kind: "right" } | { kind: "wrong" }
+  | { kind: "over"; right: boolean; answer: string; lines: string[] } // đã chấm rồi (phản hồi trước thất lạc)
+  | { kind: "unread"; say: string }
+  | { kind: "shown"; answer: string; lines: string[] };

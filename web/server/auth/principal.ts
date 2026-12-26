@@ -2,11 +2,33 @@ import { get, all, getDb, type Db } from "../db/index.ts";
 import { errors } from "../http.ts";
 import { now } from "../clock.ts";
 import { SESSION_COOKIE, verifyToken } from "./crypto.ts";
+import { companionAiConfig } from "../companion/ai/config.ts";
 
 export type Role = "parent" | "child";
 export const PURPOSES = ["guidance", "photo", "learning_profile", "growth_journal", "companion", "companion_ai", "tutor_ai"] as const;
 export type Purpose = (typeof PURPOSES)[number];
 export const isPurpose = (v: unknown): v is Purpose => typeof v === "string" && (PURPOSES as readonly string[]).includes(v);
+
+/** docs/38: các mục đích có dữ liệu đi ra nhà cung cấp AI. Đồng ý của ba mẹ gắn với đúng nhà cung cấp đã nêu lúc bật. */
+export const AI_PURPOSES: readonly Purpose[] = ["photo", "companion_ai", "tutor_ai"];
+/** Đuôi policy_version trong sổ đồng ý khi máy chủ đang dùng một nhà cung cấp; null nếu không có ai nhận dữ liệu. */
+export const providerTag = (): string | null => { const ai = companionAiConfig(); return ai ? `@${ai.provider}` : null; };
+
+/** Đồng ý AI đang bật nhưng cấp cho nhà cung cấp khác (hoặc chưa hề nêu nhà cung cấp): chưa có hiệu lực, phải hỏi lại. */
+export function staleConsents(db: Db, childId: string): Purpose[] {
+  const tag = providerTag();
+  if (!tag) return [];
+  return AI_PURPOSES.filter((purpose) => {
+    if (get<{ granted: number }>(db, "SELECT granted FROM consents WHERE child_id = ? AND purpose = ?", childId, purpose)?.granted !== 1) return false;
+    return !get<{ policy_version: string }>(db, "SELECT policy_version FROM consent_ledger WHERE child_id = ? AND purpose = ? ORDER BY sequence DESC LIMIT 1", childId, purpose)?.policy_version.endsWith(tag);
+  });
+}
+
+/** Đồng ý đang CÓ HIỆU LỰC của một bé. Mọi nơi tính quyền đi qua đây. */
+export function livePurposes(db: Db, childId: string): Purpose[] {
+  const stale = new Set(staleConsents(db, childId));
+  return all<{ purpose: string }>(db, "SELECT purpose FROM consents WHERE child_id = ? AND granted = 1", childId).map((r) => r.purpose).filter((p): p is Purpose => isPurpose(p) && !stale.has(p));
+}
 
 export interface Principal {
   familyId: string;
@@ -46,7 +68,7 @@ export function resolveSession(db: Db, role: Role, sid: string): SessionCheck {
   if (!s) return { ok: false, reason: "unknown" };
   if (s.revoked_at !== null || s.access_epoch !== s.child_epoch || s.deleting_at !== null) return { ok: false, reason: "revoked" };
   if (s.expires_at <= t) return { ok: false, reason: "expired" };
-  const live = new Set(all<{ purpose: string }>(db, "SELECT purpose FROM consents WHERE child_id = ? AND granted = 1", s.child_id).map((r) => r.purpose));
+  const live = new Set<string>(livePurposes(db, s.child_id));
   let scope: unknown = [];
   try { scope = JSON.parse(s.purposes); } catch { /* rỗng */ }
   const purposes = (Array.isArray(scope) ? scope : []).filter((p): p is Purpose => isPurpose(p) && live.has(p));

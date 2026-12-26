@@ -1,0 +1,119 @@
+.shop { position: fixed; inset: 0; z-index: 60; background: #fff6e6; color: #1f2a44; overflow: hidden; font-family: "Baloo 2", "Nunito", system-ui, sans-serif; }
+.shop button { font: inherit; cursor: pointer; }
+.shop button:focus-visible, .shop input:focus-visible { outline: 4px solid #3a86ff; outline-offset: 2px; }
+
+.stage { position: absolute; inset: 0; touch-action: none; user-select: none; -webkit-user-select: none; }
+.canvas { display: block; width: 100%; height: 100%; }
+/* Nằm TRÊN bảng kết quả: màn nào của xưởng cũng thoát được bằng ✕. */
+.tools { position: absolute; top: 8px; right: 8px; display: flex; gap: 6px; z-index: 5; }
+.tools button, .close { width: 44px; height: 44px; border-radius: 14px; border: 3px solid #1f2a44; background: #fff; font-size: 18px; line-height: 1; color: #1f2a44; padding: 0; }
+.close { position: absolute; top: 10px; right: 10px; z-index: 3; }
+
+.go { position: absolute; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); transform: translateX(-50%); min-width: 200px; min-height: 62px; border: 4px solid #1f2a44; border-radius: 999px; background: #ffc53d; box-shadow: 0 6px 0 #1f2a44; font-size: 28px !important; font-weight: 800 !important; color: #1f2a44; }
+
+.board { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 14px; padding: 64px 18px 28px; overflow: auto; text-align: center; }
+.quote { font-size: clamp(22px, 5vw, 30px); font-weight: 800; max-width: 560px; margin: 0; overflow-wrap: anywhere; }
+.small { margin: 0; font-size: 17px; opacity: .75; }
+.title { margin: 0; font-size: clamp(32px, 8vw, 56px); line-height: 1.1; font-weight: 800; color: #fff; -webkit-text-stroke: 7px #1f2a44; paint-order: stroke fill; animation: pop .5s cubic-bezier(.2, 1.6, .4, 1) both; }
+.hello { margin: 0; background: #fff; border: 3px solid #1f2a44; border-radius: 20px; padding: 10px 18px; font-size: 19px; font-weight: 700; max-width: 440px; }
+
+.cast { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; max-width: 640px; }
+.cast li { width: 104px; display: flex; flex-direction: column; align-items: center; gap: 2px; background: #fff; border: 3px solid #1f2a44; border-radius: 20px; padding: 8px 4px 6px; font-size: 14px; font-weight: 700; animation: pop .45s cubic-bezier(.2, 1.6, .4, 1) both; }
+.cast li.star { width: 100%; max-width: 224px; font-size: 18px; margin: 0 40px; }
+.cast li.foe { background: #ffe6e8; }
+.cast li > svg, .cast li > span:first-child { width: 90px; height: 90px; }
+.cast li.star > svg, .cast li.star > span:first-child { width: 180px; height: 180px; }
+
+.sketch { display: block; }
+.sketch svg { width: 100%; height: 100%; overflow: visible; }
+.sketch path, .sketch circle, .sketch ellipse, .sketch rect, .sketch polygon, .sketch polyline, .sketch line { stroke-dasharray: 1 1; stroke-dashoffset: 1; fill-opacity: 0; animation: draw .7s ease-out forwards, fill .45s ease-in .75s forwards; }
+.scribble path, .scribbleBig path { fill: none; stroke: #1f2a44; stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1 1; animation: loop 1.8s ease-in-out infinite; }
+.scribble { width: 90px; height: 90px; opacity: .55; }
+.scribbleBig { width: min(56vw, 240px); height: min(56vw, 240px); }
+
+.veil { position: absolute; inset: 0; display: flex; overflow: auto; background: rgba(20, 26, 60, .45); padding: 60px 12px 12px; }
+.card { margin: auto; width: min(420px, 100%); background: #fff6e6; border: 4px solid #1f2a44; border-radius: 28px; padding: 14px 16px 16px; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; box-shadow: 0 14px 0 rgba(31, 42, 68, .25); animation: pop .4s cubic-bezier(.2, 1.5, .4, 1) both; }
+.card h2 { margin: 0; font-size: 24px; line-height: 1.2; font-weight: 800; }
+.face { width: 104px; height: 104px; animation: hop 1.1s ease-in-out infinite; }
+.fallen { animation: none; transform: rotate(80deg); }
+.score { margin: 0; font-size: 26px; font-weight: 800; color: #b86e00; }
+.score b { color: #e0316b; }
+.score span { font-size: 17px; color: #475a78; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+.big, .second { border: 3px solid #1f2a44; border-radius: 999px; padding: 10px 26px; min-height: 52px; font-size: 21px !important; font-weight: 800 !important; color: #1f2a44; }
+.big { background: #ffc53d; box-shadow: 0 5px 0 #1f2a44; margin-bottom: 5px; }
+.big:active { transform: translateY(4px); box-shadow: 0 1px 0 #1f2a44; }
+.second { background: #fff; }
+.more { display: flex; flex-direction: column; gap: 7px; width: 100%; }
+.more button { min-height: 46px; border: 3px solid #1f2a44; border-radius: 16px; background: #fff; color: #1f2a44; font-size: 16px; font-weight: 700; padding: 6px 12px; }
+.more button:nth-child(1) { background: #e3f6ff; }
+.more button:nth-child(2) { background: #e9ffe3; }
+.more button:nth-child(3) { background: #ffeaf4; }
+.ask { display: flex; gap: 8px; width: 100%; }
+.ask input { flex: 1; min-width: 0; min-height: 48px; border: 3px solid #1f2a44; border-radius: 16px; padding: 0 14px; font: inherit; font-size: 17px; background: #fff; color: #1f2a44; }
+.ask button { width: 52px; border: 3px solid #1f2a44; border-radius: 16px; background: #3a86ff; color: #fff; font-size: 20px; }
+.ask button:disabled { opacity: .4; }
+.picks { width: 100%; display: flex; flex-direction: column; gap: 6px; font-weight: 800; }
+.picks div { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
+.picks button { min-width: 56px; min-height: 48px; border: 3px solid #1f2a44; border-radius: 16px; background: #fff; color: #1f2a44; font-size: 17px; font-weight: 800; padding: 4px 10px; }
+
+/* Danh sách manh mối dài: nút "Xong đề" bám đáy màn để không phải cuộn tìm. */
+.done { position: sticky; bottom: 4px; z-index: 2; }
+.done:disabled { opacity: 1; background: #e4e4ea; }
+.status { margin: 0; font-weight: 800; font-size: 17px; }
+.suspects { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; width: 100%; }
+.suspects button { border: 3px solid #1f2a44; border-radius: 16px; background: #fff; padding: 2px; }
+.suspects canvas { display: block; width: 100%; height: auto; }
+.suspects button[aria-pressed="true"] { background: #ffd166; box-shadow: 0 0 0 4px #e0316b; }
+.suspects .out { opacity: .3; }
+.clues { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.clues button { min-height: 44px; border: 3px solid #1f2a44; border-radius: 14px; background: #fff; color: #1f2a44; font-size: 15px; font-weight: 700; padding: 4px 10px; }
+.clues button[aria-pressed="true"] { background: #ffd166; }
+.clues button:disabled, .big:disabled { opacity: .45; }
+.maze { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; width: min(100%, 300px); }
+.maze button { aspect-ratio: 1; min-height: 48px; border: 3px solid #1f2a44; border-radius: 12px; background: #e9f6dc; font-size: 28px; padding: 3px; color: #1f2a44; }
+.maze img { width: 100%; height: 100%; }
+.toast { position: absolute; left: 12px; right: 12px; bottom: 14px; margin: 0 auto; max-width: 420px; background: #fff; border: 3px solid #1f2a44; border-radius: 18px; padding: 10px 14px; font-weight: 700; text-align: center; z-index: 4; }
+
+.samples { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.sample { width: 148px; min-height: 168px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 2px; border: 3px solid #1f2a44; border-radius: 22px; padding: 8px; color: #1f2a44; }
+.sample img, .noart { width: 100px; height: 100px; font-size: 56px; }
+.sample span:not(.noart) { background: #fff; border-radius: 12px; padding: 2px 8px; font-size: 14px; font-weight: 800; line-height: 1.25; }
+.sample small { background: #fff0c4; border-radius: 10px; padding: 0 8px; font-weight: 800; }
+.shelf { position: absolute; inset: 0; overflow: auto; padding: 16px 14px 32px; text-align: center; }
+.shelf h2 { margin: 4px 48px 14px; font-size: 28px; }
+.shelf h3 { margin: 24px 0 10px; font-size: 19px; }
+.shelf ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; }
+.shelf li { position: relative; }
+.drop { position: absolute; top: -8px; right: -8px; min-width: 36px; height: 36px; border-radius: 18px; border: 3px solid #1f2a44; background: #fff; color: #1f2a44; font-size: 14px; padding: 0 6px; }
+.sure { background: #ff4d6d; color: #fff; font-weight: 800; }
+
+@keyframes pop { from { transform: scale(.5); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+@keyframes fill { to { fill-opacity: 1; } }
+@keyframes loop { 0% { stroke-dashoffset: 1; } 55% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: -1; } }
+@keyframes hop { 0%, 100% { transform: translateY(0) scale(1); } 45% { transform: translateY(-10px) rotate(-6deg); } 70% { transform: translateY(0) scale(1.08, .9); } }
+@media (prefers-reduced-motion: reduce) {
+  .title, .cast li, .card, .face, .scribble path, .scribbleBig path { animation: none; }
+  .scribble path, .scribbleBig path { stroke-dasharray: none; }
+  .sketch path, .sketch circle, .sketch ellipse, .sketch rect, .sketch polygon, .sketch polyline, .sketch line { animation: none; stroke-dashoffset: 0; fill-opacity: 1; }
+}
+
+/* Bốn lựa chọn lúc hết ván, xếp dọc; nút đầu là việc nên làm tiếp. */
+.choices { display: flex; flex-direction: column; gap: 8px; width: 100%; }
+.choices button { width: 100%; line-height: 1.25; padding-inline: 14px; }
+.choices .second { font-size: 18px !important; min-height: 48px; }
+
+/* Ra đề mật mã và cân. */
+.slots, .symbols, .odds { display: grid; gap: 6px; width: 100%; }
+.slots { grid-template-columns: repeat(4, 1fr); max-width: 260px; }
+.symbols { grid-template-columns: repeat(6, 1fr); }
+.odds { grid-template-columns: repeat(3, 1fr); max-width: 240px; }
+.slots button, .symbols button { aspect-ratio: 1; min-width: 0; min-height: 44px; padding: 0; border: 0; border-radius: 14px; background: transparent; color: #1f2a44; font-size: 26px; font-weight: 800; }
+.slots button:disabled { border: 3px dashed #1f2a44; }
+.symbols button:disabled { opacity: .4; }
+.slots canvas, .symbols canvas { display: block; width: 100%; height: auto; }
+.odds button { display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 52px; padding: 2px; border: 3px solid #1f2a44; border-radius: 14px; background: #fff; color: #1f2a44; font-weight: 800; }
+.odds img { width: 40px; height: 40px; }
+.odds button[aria-pressed="true"], .picks button[aria-pressed="true"] { background: #ffd166; box-shadow: 0 0 0 3px #e0316b; }
+.lesson { margin: 0; background: #fff; border: 3px solid #1f2a44; border-radius: 16px; padding: 8px 12px; font-size: 16px; font-weight: 700; line-height: 1.35; }

@@ -154,11 +154,3 @@ test("tách chỗ trống trong dòng viết vở", () => {
   assert.deepEqual(splitBlank("? m"), ["", " m"]);
   assert.equal(splitBlank("8 + 5"), null);
 });
-
-test("mọi gợi ý ở màn hỏi đều mở được một bài thật", async () => {
-  const { openText } = await import("../lib/tutor/open.ts");
-  const { GROUPS } = await import("../components/tutor/suggestions.ts");
-  assert.ok(GROUPS.flat().length >= 16);
-  const fail = GROUPS.flat().filter((s) => openText(s.text)?.kind !== "lesson").map((s) => s.text);
-  assert.deepEqual(fail, []);
-});

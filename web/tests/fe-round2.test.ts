@@ -117,15 +117,7 @@ test("N-06: yêu cầu dang dở được khôi phục theo từng phạm vi (b�
 });
 
 // ---- N-05 (phần FE) ----
-import { bankIdOf } from "../app/(child)/hoi-bai/luyen/flow.ts";
 import { friendly } from "../lib/api.ts";
-test("N-05: chỉ bài lấy từ kho mới gửi bank_item_id; gõ tay hay ảnh thì không", () => {
-  const it = bank[0];
-  assert.equal(bankIdOf(it, "bank"), it.id);
-  assert.equal(bankIdOf(it, "text"), undefined);
-  assert.equal(bankIdOf(it, "photo"), undefined);
-  assert.equal(bankIdOf({ ...it, id: "khong-co-trong-kho" }, "bank"), undefined);
-});
 test("N-05: confirmTextProblem gửi bank_item_id khi có", async () => {
   let body: unknown;
   const f = (async (_u: string, init: RequestInit) => { body = JSON.parse(String(init.body)); return json(201, { problem_key: "k", version: 1, text: "t", quantities: [] }); }) as unknown as typeof fetch;

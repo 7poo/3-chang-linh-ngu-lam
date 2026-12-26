@@ -1,0 +1,100 @@
+/* Nút "Nói với Lạc" và màn nói chuyện (docs/40, mẫu màn 8). */
+.bar { display: flex; align-items: stretch; gap: 8px; width: 100%; }
+.talkBtn { display: inline-flex; flex: 1; align-items: center; justify-content: center; gap: 10px; min-height: 56px; padding: 6px 16px; border: 0; border-radius: 999px; background: #1c7a43; color: #fff; font: inherit; font-weight: 800; font-size: 1.1875rem; white-space: nowrap; cursor: pointer; }
+.help { display: inline-flex; flex: none; align-items: center; gap: 6px; min-height: 56px; white-space: nowrap; padding: 4px 12px; border: 1px solid #ecdcc4; border-radius: 999px; background: #fff; color: #8a1c13; font: inherit; font-weight: 800; font-size: .875rem; line-height: 1.2; cursor: pointer; }
+
+.full.full { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; padding: 0; border: 0; overflow: hidden; background: #17463d; color: #fff; }
+.full[open] { display: flex; flex-direction: column; }
+.talk { display: flex; flex: 1; flex-direction: column; gap: 8px; width: 100%; max-width: 560px; min-height: 0; margin: 0 auto; padding: calc(8px + env(safe-area-inset-top)) 16px calc(12px + env(safe-area-inset-bottom)); }
+.head { display: grid; grid-template-columns: 56px 1fr 56px; align-items: center; text-align: center; }
+.head h2 { margin: 0; color: inherit; font-size: 1rem; }
+.icon, .type { display: grid; place-items: center; min-width: 48px; min-height: 48px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: inherit; font: inherit; font-weight: 800; font-size: 1rem; cursor: pointer; }
+.icon { justify-self: start; }
+.type { justify-self: end; }
+/* Nút Đóng ở trên và nút nói ở dưới luôn thấy; phần giữa dài thì tự cuộn. */
+.middle { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: safe center; gap: 12px; min-height: 0; overflow-y: auto; padding: 4px 2px; text-align: center; }
+.middle > * { flex: none; }
+.board { flex: 0 1 auto; min-height: 0; overflow-y: auto; padding: 10px; border-radius: 18px; background: #fff; color: #22304f; text-align: center; }
+.board p { margin: 0; }
+.board svg { max-height: 24dvh; }
+.board [role="group"] { gap: 6px; margin-top: 6px; }
+.board [role="group"] button { min-height: 44px; padding: 4px 10px; font-size: 1rem; line-height: 1.25; }
+.lac { display: grid; flex: none; place-items: center; padding: 14px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .08); box-shadow: 0 0 0 12px rgba(255, 255, 255, .05); cursor: pointer; }
+.status { width: 100%; }
+.status p { margin: 0; }
+.title { font-size: 1.5rem; font-weight: 800; line-height: 1.35; }
+.title b { color: #ffd65c; font-size: 2rem; }
+.title b[data-long] { font-size: 1.5rem; }
+.caption { font-size: 1.25rem; line-height: 1.5; }
+.parent { margin-top: 12px !important; font-size: .9375rem; line-height: 1.45; color: #cfe6dc; }
+.sub { margin: 0; font-size: .9375rem; color: #cfe6dc; }
+.quote { margin: 0; font-size: 1.0625rem; color: #e6f3ee; overflow-wrap: anywhere; }
+.wave { display: flex; align-items: center; justify-content: center; gap: 5px; height: 48px; }
+.wave i { width: 6px; height: 6px; border-radius: 3px; background: #ffd65c; transition: height .1s linear; }
+.dots { display: flex; justify-content: center; gap: 8px; padding: 8px; }
+.dots i { width: 14px; height: 14px; border-radius: 50%; background: #ffd65c; }
+.extra { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.extra button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; padding: 8px 20px; border: 0; border-radius: 999px; background: #fff; color: #17463d; font: inherit; font-weight: 800; cursor: pointer; }
+.foot { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.controls { display: grid; grid-template-columns: 1fr 1.4fr 1fr; align-items: end; width: 100%; }
+.side, .main { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 700; font-size: .875rem; line-height: 1.25; cursor: pointer; }
+.side span { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: rgba(255, 255, 255, .14); }
+.side:disabled { opacity: .4; cursor: default; }
+.main span { display: grid; place-items: center; width: 88px; height: 88px; border-radius: 50%; background: #ffc53d; color: #22304f; }
+.yesno { display: flex; gap: 12px; width: 100%; }
+.yes, .no { display: inline-flex; flex: 1; align-items: center; justify-content: center; gap: 8px; min-height: 72px; border: 0; border-radius: 22px; font: inherit; font-weight: 800; font-size: 1.375rem; cursor: pointer; }
+.yes { background: #ffc53d; color: #22304f; }
+.no { background: #fff; color: #22304f; }
+.adult { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 18px; border: 1px solid rgba(255, 255, 255, .6); border-radius: 999px; background: transparent; color: #fff; font: inherit; font-weight: 800; cursor: pointer; }
+.full button:focus-visible { outline: 3px solid #ffd65c !important; outline-offset: 2px !important; }
+
+/* Có bảng trên điện thoại: thu bảng và Lạc lại để bảng, lựa chọn và nút nói cùng nằm trọn một màn, không phải cuộn. */
+@media (max-width: 899px) {
+  .withBoard .board svg { max-height: 17dvh; }
+  .withBoard .lac { padding: 4px; box-shadow: 0 0 0 5px rgba(255, 255, 255, .05); }
+  .withBoard .lac :global(img.lac) { width: 68px !important; }
+  .withBoard .middle { gap: 6px; }
+  .withBoard .title { font-size: 1.25rem; }
+  .withBoard .wave { height: 36px; }
+  .withBoard .main span { width: 68px; height: 68px; }
+  .withBoard .side span { width: 48px; height: 48px; }
+  .withBoard .foot { gap: 8px; }
+}
+@media (max-height: 700px) {
+  .talk { gap: 4px; padding-top: calc(4px + env(safe-area-inset-top)); padding-bottom: calc(6px + env(safe-area-inset-bottom)); }
+  .lac { padding: 6px; box-shadow: 0 0 0 6px rgba(255, 255, 255, .05); }
+  .lac :global(img.lac) { width: 92px !important; }
+  .middle { gap: 4px; }
+  .title { font-size: 1.25rem; }
+  .main span { width: 72px; height: 72px; }
+  .foot { gap: 6px; }
+  .yes, .no { min-height: 56px; }
+}
+@media (max-width: 899px) and (max-height: 700px) {
+  .withBoard .board { padding: 6px; }
+  .withBoard .board svg { max-height: 13dvh; }
+  .withBoard .board [role="group"] { gap: 4px; margin-top: 4px; }
+  .withBoard .lac { display: none; }
+  .withBoard .title { font-size: 1.125rem; }
+  .withBoard .wave { height: 24px; }
+  .withBoard .main span { width: 56px; height: 56px; }
+  .withBoard .side span { width: 44px; height: 44px; }
+  .withBoard .side, .withBoard .main { gap: 2px; }
+}
+/* Màn rộng: bảng và lựa chọn bên trái, Lạc và nút nói bên phải. */
+@media (min-width: 900px) {
+  .talk.withBoard { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "head head" "board middle" "board foot"; column-gap: 32px; max-width: 1200px; height: 100%; }
+  .withBoard .head { grid-area: head; }
+  .withBoard .board { grid-area: board; align-self: center; max-height: 100%; padding: 20px; }
+  .withBoard .board svg { max-height: 52dvh; }
+  .withBoard .board [role="group"] button { min-height: 52px; font-size: 1.125rem; }
+  .withBoard .middle { grid-area: middle; }
+  .withBoard .foot { grid-area: foot; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes dot { 0%, 100% { translate: 0 0; opacity: .4; } 40% { translate: 0 -8px; opacity: 1; } }
+  .dots i { animation: dot 1s ease-in-out infinite; }
+  .dots i:nth-child(2) { animation-delay: .15s; }
+  .dots i:nth-child(3) { animation-delay: .3s; }
+}

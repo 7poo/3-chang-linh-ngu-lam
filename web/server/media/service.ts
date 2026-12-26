@@ -17,7 +17,7 @@ import { gradingView, resolveProblemSpec } from "../learning/lesson-core.ts";
 export const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
 export const UPLOAD_TTL_MS = 24 * 3600_000; // ADR-005: ảnh đề tối đa 24 giờ
 export const PROBLEM_TTL_MS = 30 * 24 * 3600_000; // đề và lời giải 30 ngày
-export const MAX_ACTIVE_UPLOADS = 10;
+export const MAX_ACTIVE_UPLOADS = 30;
 /** Tệp chưa có dòng DB chỉ bị coi là mồ côi sau thời gian này: ghi tệp trước, DB sau nên tiến trình khác không được xóa tệp đang nhận (M-03). */
 export const ORPHAN_GRACE_MS = 10 * 60_000;
 /** Số lần thử đã chấm tối đa cho mỗi bước của mỗi phiên (chống dò đáp án qua sự kiện). */
