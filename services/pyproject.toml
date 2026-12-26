@@ -1,0 +1,44 @@
+[project]
+name = "lac-local"
+version = "0.1.0"
+description = "Máy đọc ảnh đề (SenOCR-Vi + OpenCV) và máy giọng nói (VieNeu-TTS, Zipformer-vi + Silero VAD) tự chạy cho Lạc"
+requires-python = ">=3.12,<3.13"
+dependencies = ["numpy>=1.26"]
+
+[project.optional-dependencies]
+# GPU: SenOCR-Vi bf16 cần ~2,3 GB VRAM. OpenCV chỉ để nắn trang.
+reader = [
+    "torch>=2.7",
+    "torchvision",
+    "transformers>=5.0.0,<6",
+    "accelerate",
+    "pillow>=10",
+    "sentencepiece",
+    "einops",
+    "opencv-python-headless>=4.9",
+]
+# CPU: VieNeu chạy ONNX int8, không cần torch; sherpa-onnx cho Zipformer và Silero VAD.
+voice = [
+    "vieneu==3.8.5",
+    "sherpa-onnx>=1.12",
+    "soxr",
+]
+
+[dependency-groups]
+dev = ["pytest>=8", "opencv-python-headless>=4.9", "pillow>=10"]
+
+[tool.uv]
+package = false
+
+[[tool.uv.index]]
+name = "pytorch-cu128"
+url = "https://download.pytorch.org/whl/cu128"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cu128" }
+torchvision = { index = "pytorch-cu128" }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
